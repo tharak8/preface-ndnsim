@@ -1,0 +1,171 @@
+# bin/ — moved 2026-08-25. Nothing here is referenced by pacer_short.tex or pacer.tex.
+# Restore with:  mv bin/<path> <original location>
+
+bin/./results
+    was: results
+    why: superseded by results_learning_v2 (see pacer_short.tex preamble)
+bin/./results_v3
+    was: results_v3
+    why: superseded; REVISION.md pointed here before the duty-cycle fix
+bin/data/2026_1caching_calu_reuse.csv
+    was: data/2026_1caching_calu_reuse.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1caching_inmodel.csv
+    was: data/2026_1caching_inmodel.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1caching_isolated.csv
+    was: data/2026_1caching_isolated.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1caching_isolated_link_sweep.csv
+    was: data/2026_1caching_isolated_link_sweep.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1caching_isolated_mapping.csv
+    was: data/2026_1caching_isolated_mapping.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1caching_retention_decorrelated.csv
+    was: data/2026_1caching_retention_decorrelated.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1caching_retention_fixed.csv
+    was: data/2026_1caching_retention_fixed.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_HR_energy.csv
+    was: data/2026_1forwarding_HR_energy.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_HR_gamma.csv
+    was: data/2026_1forwarding_HR_gamma.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_RToF_cache.csv
+    was: data/2026_1forwarding_RToF_cache.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_RToF_producers_fixedratio.csv
+    was: data/2026_1forwarding_RToF_producers_fixedratio.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_RToF_skew.csv
+    was: data/2026_1forwarding_RToF_skew.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_SAT_cache.csv
+    was: data/2026_1forwarding_SAT_cache.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_diagnostics.csv
+    was: data/2026_1forwarding_diagnostics.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_dual_convergence.csv
+    was: data/2026_1forwarding_dual_convergence.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_energy_sensitivity.csv
+    was: data/2026_1forwarding_energy_sensitivity.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_fairness.csv
+    was: data/2026_1forwarding_fairness.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_frontier_envelope.csv
+    was: data/2026_1forwarding_frontier_envelope.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_lambda_vs_budget.csv
+    was: data/2026_1forwarding_lambda_vs_budget.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_nfd_frontier.csv
+    was: data/2026_1forwarding_nfd_frontier.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_strategies.csv
+    was: data/2026_1forwarding_strategies.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1forwarding_waste_energy.csv
+    was: data/2026_1forwarding_waste_energy.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_HR_vs_oracle.csv
+    was: data/2026_1learning_HR_vs_oracle.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_J_vs_oracle.csv
+    was: data/2026_1learning_J_vs_oracle.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_SAT_vs_oracle.csv
+    was: data/2026_1learning_SAT_vs_oracle.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_exploration_cost.csv
+    was: data/2026_1learning_exploration_cost.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_identifiability.csv
+    was: data/2026_1learning_identifiability.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_pit_bias.csv
+    was: data/2026_1learning_pit_bias.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_pit_bias_impact.csv
+    was: data/2026_1learning_pit_bias_impact.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/2026_1learning_regret.csv
+    was: data/2026_1learning_regret.csv
+    why: not plotted; identical copy in results_learning_v2/
+bin/data/_pre_p0_backup
+    was: data/_pre_p0_backup
+    why: pre-energy-model backup; superseded by the re-run
+bin/images/Absorbing_MC2.eps
+    was: images/Absorbing_MC2.eps
+    why: not referenced by either manuscript
+bin/images/Layers.svg
+    was: images/Layers.svg
+    why: not referenced by either manuscript
+bin/images/Layers1.svg
+    was: images/Layers1.svg
+    why: not referenced by either manuscript
+bin/images/MACLaRN_forwarding.svg
+    was: images/MACLaRN_forwarding.svg
+    why: not referenced by either manuscript
+bin/images/MACLarN_DDPCF.pdf
+    was: images/MACLarN_DDPCF.pdf
+    why: not referenced by either manuscript
+bin/images/NDN_packetprocessing_RL.svg
+    was: images/NDN_packetprocessing_RL.svg
+    why: not referenced by either manuscript
+bin/images/NDN_pkt_forwarding2.svg
+    was: images/NDN_pkt_forwarding2.svg
+    why: not referenced by either manuscript
+bin/images/PCF_DCF.pdf
+    was: images/PCF_DCF.pdf
+    why: not referenced by either manuscript
+bin/images/PCF_DCF.png
+    was: images/PCF_DCF.png
+    why: not referenced by either manuscript
+bin/images/Packet_genModel.svg
+    was: images/Packet_genModel.svg
+    why: not referenced by either manuscript
+bin/images/RToF.eps
+    was: images/RToF.eps
+    why: not referenced by either manuscript
+bin/images/Sequence FRESH.svg
+    was: images/Sequence FRESH.svg
+    why: not referenced by either manuscript
+bin/images/Sequence MACLaRN.svg
+    was: images/Sequence MACLaRN.svg
+    why: not referenced by either manuscript
+bin/images/TBTT.png
+    was: images/TBTT.png
+    why: not referenced by either manuscript
+bin/images/Thresholds.svg
+    was: images/Thresholds.svg
+    why: not referenced by either manuscript
+bin/images/super_frame.svg
+    was: images/super_frame.svg
+    why: not referenced by either manuscript
+bin/./REVISION.md
+    was: REVISION.md
+    why: superseded by REVISION2.md; points at results_v3/
+bin/./RESULTS.md
+    was: RESULTS.md
+    why: superseded by the current results tree
+bin/./pacer_PREVIEW.pdf
+    was: pacer_PREVIEW.pdf
+    why: stale preview build (2 Aug)
+bin/./output_calu.png
+    was: output_calu.png
+    why: stray plot, not referenced
+bin/./System model.pdf
+    was: System model.pdf
+    why: duplicate of images/System model.pdf
+bin/./NDN_pkt_forwarding.svg
+    was: NDN_pkt_forwarding.svg
+    why: duplicate of images/NDN_pkt_forwarding.svg
+bin/experiments/run_r21_energy_sensitivity.py
+    was: experiments/run_r21_energy_sensitivity.py
+    why: superseded by run_r36_energy_premium.py (20 worlds, 5 axes, error bars)

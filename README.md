@@ -1,6 +1,13 @@
 ndnSIM
 ======
 
+> **This fork adds a MACLaRN/PACER port** — an energy-budgeted, demand-weighted
+> threshold-probing forwarding strategy and matching cache policy, ported from
+> `python_code/2026_Forwarding/pacer/engine.py` and validated against it. See
+> [`docs/MACLARN.md`](docs/MACLARN.md) for what's new, how to build it, and
+> [`docs/VALIDATION.md`](docs/VALIDATION.md) for the ndnSIM-vs-Python comparison. Everything
+> below this point is upstream ndnSIM's own README.
+
 [![Build Status](https://travis-ci.org/named-data-ndnSIM/ndnSIM.svg)](https://travis-ci.org/named-data-ndnSIM/ndnSIM)
 
 A new release of [NS-3 based Named Data Networking (NDN) simulator](http://ndnsim.net/)

@@ -1,0 +1,68 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=4.5pt]},
+  blk/.style={draw,rounded corners=1pt,align=center,minimum height=5.6mm,inner xsep=3pt,inner ysep=2pt},
+  store/.style={blk,fill=red!14,minimum width=8mm},
+  tbl/.style={blk,fill=black!8,minimum width=8mm},
+  conv/.style={blk,fill=black!8,minimum width=38mm},
+  priced/.style={blk,fill=blue!12,draw=blue!55!black,very thick,minimum width=38mm},
+  lam/.style={draw=orange!75!black,fill=orange!16,rounded corners=2pt,very thick,align=center},
+  sm/.style={font=\scriptsize,align=center,inner sep=1pt},
+  ti/.style={font=\footnotesize\bfseries},
+]
+\def\ok{\textcolor{green!55!black}{$\checkmark$}}
+\def\no{\textcolor{red!72!black}{$\times$}}
+
+%% ---------------- (a) upstream: the forwarding decision ----------------
+\node[ti] at (3.5,2.30) {(a) upstream: which producer to probe, and for how long};
+\node[sm]    (ain)  at (-0.25,0) {Interest};
+\node[store] (cs1)  at (1.05,0) {CS};
+\node[tbl]   (pit1) at (2.75,0) {PIT};
+\coordinate  (br)   at (3.75,0);
+\node[conv]   (fib)  at (6.05, 1.25) {conventional FIB\\[-2pt]\scriptsize next hop by reachability;\\[-3pt]\scriptsize retransmit until the Interest expires};
+% formula on its own line: set inline it overruns the 38mm box on both sides
+\node[priced] (pfib) at (6.05,-1.25) {priced FIB~\eqref{eq:threshold}\\[-2pt]\scriptsize probe while\\[0pt]\scriptsize $\rho_c\,\bel\,n_i(R_D-t)\ \ge\ \lambda\ep$};
+
+\draw[->] (ain) -- (cs1);
+\draw[->] (cs1) -- node[sm,above=-1pt]{\no} node[sm,below=0pt]{miss} (pit1);
+\draw[->] (pit1) -- node[sm,above=-1pt]{\no} (br);
+\draw[->] (br) |- (fib);
+\draw[->] (br) |- (pfib);
+\draw[->] (cs1)  -- ++(0,-0.8) node[sm,below]{\ok\ return\\data};
+\draw[->] (pit1) -- ++(0,-0.8) node[sm,below]{\ok\ add\\interface};
+\draw[->] (fib.east)  -- node[sm,above]{probe} ++(0.7,0);
+\draw[->] (pfib.east) -- node[sm,above]{probe} ++(0.7,0);
+\node[sm,anchor=north] at ($(fib.south)+(0,-0.10)$)  {\no\,$n_i$\quad\no\,$R$\quad\no\,$\lambda\ep$};
+\node[sm,anchor=north] at ($(pfib.south)+(0,-0.10)$) {\ok\,$n_i$\quad\ok\,$R$\quad\ok\,$\lambda\ep$};
+
+%% ---------------- (b) downstream: the retention decision ----------------
+\begin{scope}[xshift=9.65cm]
+\node[ti] at (3.3,2.30) {(b) downstream: which item to keep, and for how long};
+\node[sm]  (bin)  at (7.15,0) {Data};
+\node[tbl] (pit2) at (6.05,0) {PIT};
+\coordinate (br2) at (5.05,0);
+\node[conv]   (cs2) at (2.55, 1.25) {conventional CS\\[-2pt]\scriptsize admit always;\\[-3pt]\scriptsize evict the least recently used};
+\node[priced] (pcs) at (2.55,-1.25) {priced CS~\eqref{eq:lu}\\[-2pt]\scriptsize admit iff $U_c=\rho_cR_c/n_i^{\alpha}$ beats\\[-3pt]\scriptsize the weakest resident, which it evicts};
+
+\draw[<-] (pit2) -- (bin);
+\draw[->] (pit2) -- node[sm,above=-1pt]{\ok} (br2);
+\draw[->] (br2) |- (cs2);
+\draw[->] (br2) |- (pcs);
+\draw[->] (pit2) -- ++(0,-0.8) node[sm,below]{\no\ drop};
+\draw[->] (cs2.west) -- ++(-0.7,0) node[sm,anchor=north east,yshift=-1pt]{forward};
+\draw[->] (pcs.west) -- ++(-0.7,0) node[sm,anchor=north east,yshift=-1pt]{forward};
+\node[sm,anchor=north] at ($(cs2.south)+(0,-0.10)$) {\no\,$\rho_c$\quad\no\,$R_c$\quad\no\,$n_i$};
+\node[sm,anchor=north] at ($(pcs.south)+(0,-0.10)$) {\ok\,$\rho_c$\quad\ok\,$R_c$\quad\ok\,$n_i$};
+\end{scope}
+
+%% ---------------- the single price that couples the two ----------------
+\node[lam] (lam) at (8.55,-2.85) {one price $\lambda$~\eqref{eq:dual}\\[-2pt]\scriptsize set by the energy budget $B$};
+\draw[->,orange!75!black,very thick] ($(lam.north west)+(0.2,0)$) -- ($(pfib.south east)+(-0.35,0)$);
+\draw[->,orange!75!black,very thick] ($(lam.north east)+(-0.2,0)$) -- ($(pcs.south west)+(0.35,0)$);
+% The two glyphs carry two readings in this figure, so both are stated.
+% On the pipeline arrows they are the lookup outcome; beneath each rule box
+% they mark which quantities that rule consults.
+\node[sm,anchor=north,align=center] at (8.55,-3.55)
+  {on the lookup path:\ \ok\ hit \quad \no\ miss\\[2pt]
+   beneath each rule:\ \ok\ consulted by it \quad \no\ ignored by it};
+\end{tikzpicture}

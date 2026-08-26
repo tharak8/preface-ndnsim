@@ -1,0 +1,72 @@
+diff --git a/src/lr-wpan/model/lr-wpan-net-device.cc b/src/lr-wpan/model/lr-wpan-net-device.cc
+index dd0506097..d67e513d2 100644
+--- a/src/lr-wpan/model/lr-wpan-net-device.cc
++++ b/src/lr-wpan/model/lr-wpan-net-device.cc
+@@ -466,27 +466,38 @@ LrWpanNetDevice::SetReceiveCallback (ReceiveCallback cb)
+ void
+ LrWpanNetDevice::SetPromiscReceiveCallback (PromiscReceiveCallback cb)
+ {
+-  // This method basically assumes an 802.3-compliant device, but a raw
+-  // 802.15.4 device does not have an ethertype, and requires specific
+-  // McpsDataIndication parameters.
+-  // For further study:  how to support these methods somehow, such as
+-  // inventing a fake ethertype and packet tag for McpsDataRequest
+-  NS_LOG_WARN ("Unsupported; use LrWpan MAC APIs instead");
++  // [ndnSIM MACLaRN patch, see PATCHES.md] This used to be an unconditional NS_LOG_WARN
++  // no-op ("Unsupported; use LrWpan MAC APIs instead"), which silently discarded every
++  // promiscuous-mode registration -- including ndnSIM's NetDeviceTransport, which registers
++  // this way on every device type it's given, lr-wpan included. Actually store it, as
++  // SetReceiveCallback() already does, so McpsDataIndication() below can deliver to it.
++  m_promiscReceiveCallback = cb;
+ }
+ 
+ void
+ LrWpanNetDevice::McpsDataIndication (McpsDataIndicationParams params, Ptr<Packet> pkt)
+ {
+   NS_LOG_FUNCTION (this);
+-  // TODO: Use the PromiscReceiveCallback if the MAC is in promiscuous mode.
+ 
+-  if (params.m_dstAddrMode == SHORT_ADDR)
++  Address from = (params.m_dstAddrMode == SHORT_ADDR)
++                   ? BuildPseudoMacAddress (params.m_srcPanId, params.m_srcAddr)
++                   : Address (params.m_srcExtAddr);
++
++  // [ndnSIM MACLaRN patch, see PATCHES.md] Prefer the promiscuous callback when one is
++  // registered (previously never possible -- see SetPromiscReceiveCallback() above). A raw
++  // 802.15.4 frame carries no ethertype/protocol field the way Ethernet/PPP framing does, so
++  // there is no real protocol number to report; 0x7777 is ns3::ndn::L3Protocol::
++  // ETHERNET_FRAME_TYPE, ndnSIM's own pseudo-ethertype for exactly this "device has no real
++  // one" situation, hardcoded here (rather than making lr-wpan depend on ndnSIM) since NDN
++  // traffic is the only thing this patch's promiscuous path exists to carry.
++  if (!m_promiscReceiveCallback.IsNull ())
+     {
+-      m_receiveCallback (this, pkt, 0, BuildPseudoMacAddress (params.m_srcPanId, params.m_srcAddr));
++      const uint16_t protocol = 0x7777;
++      m_promiscReceiveCallback (this, pkt, protocol, from, GetAddress (), PACKET_HOST);
+     }
+   else
+     {
+-      m_receiveCallback (this, pkt, 0, params.m_srcExtAddr);
++      m_receiveCallback (this, pkt, 0, from);
+     }
+ }
+ 
+diff --git a/src/lr-wpan/model/lr-wpan-net-device.h b/src/lr-wpan/model/lr-wpan-net-device.h
+index 437165e1d..100a76a4f 100644
+--- a/src/lr-wpan/model/lr-wpan-net-device.h
++++ b/src/lr-wpan/model/lr-wpan-net-device.h
+@@ -272,6 +272,14 @@ private:
+    */
+   ReceiveCallback m_receiveCallback;
+ 
++  /**
++   * [ndnSIM MACLaRN patch] Upper layer promiscuous-mode receive callback. Stock lr-wpan left
++   * SetPromiscReceiveCallback() as an unimplemented stub, so nothing using ns-3's generic
++   * promiscuous NetDevice API (e.g. ndnSIM's NetDeviceTransport, which registers this way on
++   * every device type) ever received anything over lr-wpan. See PATCHES.md.
++   */
++  PromiscReceiveCallback m_promiscReceiveCallback;
++
+   /**
+    * How the pseudo MAC address is created.
+    *

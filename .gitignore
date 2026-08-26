@@ -6,3 +6,31 @@
 docs/doxygen.warnings.log
 docs/introspected-doxygen.hpp
 docs/ndnSIM.tag
+
+# --- MACLaRN/PACER port additions (see docs/MACLARN.md) ---
+# ns-3 and pybindgen are separate build-tool checkouts this port compiles against, not part of
+# the port itself (see ndnsim/PATCHES.md); ns-3/ alone is multiple GB with build artifacts.
+/ns-3/
+/pybindgen/
+__pycache__/
+*.pyo
+
+# LaTeX build byproducts under python_code/2026_Forwarding (the paper's source tree) -- keep the
+# .tex/.bib sources and rendered PDFs, drop everything latexmk regenerates.
+*.aux
+*.auxlock
+*.fdb_latexmk
+*.fls
+*.blg
+*.bbl
+*.dpth
+*.md5
+*.log
+.ipynb_checkpoints/
+
+# Raw ndnSIM trace dumps (large, regenerable by re-running the sweep scripts) -- keep the
+# derived CSVs/plots/JSON summaries, not the per-run rate-trace.txt/app-delays.txt/cs-trace.txt.
+/results/raw/
+/results/matched_check/raw/
+/results/matched_check/raw2/
+/results/csv/baseline_rates.csv

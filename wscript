@@ -128,7 +128,7 @@ def build(bld):
         VERSION_MINOR=str(vminor),
         VERSION_PATCH=str(vpatch))
 
-    deps = ['core', 'network', 'point-to-point', 'topology-read', 'mobility', 'internet']
+    deps = ['core', 'network', 'point-to-point', 'topology-read', 'mobility', 'internet', 'lr-wpan']
     if 'ns3-visualizer' in bld.env['NS3_ENABLED_MODULES']:
         deps.append('visualizer')
 

@@ -1,0 +1,46 @@
+[
+  {
+    "N": 25,
+    "C_H": 5,
+    "C": 100,
+    "oracle_wall_s": 0.12440220802091062,
+    "oracle_us_per_slot": 24.880441604182124,
+    "oracle_peak_rss_mb": 78.921728,
+    "learned_wall_s": 0.14028083300217986,
+    "learned_us_per_slot": 28.056166600435972,
+    "learned_peak_rss_mb": 78.921728
+  },
+  {
+    "N": 50,
+    "C_H": 10,
+    "C": 200,
+    "oracle_wall_s": 0.1791871669702232,
+    "oracle_us_per_slot": 35.83743339404464,
+    "oracle_peak_rss_mb": 78.921728,
+    "learned_wall_s": 0.20096141699468717,
+    "learned_us_per_slot": 40.192283398937434,
+    "learned_peak_rss_mb": 78.938112
+  },
+  {
+    "N": 100,
+    "C_H": 20,
+    "C": 400,
+    "oracle_wall_s": 0.2792549580335617,
+    "oracle_us_per_slot": 55.85099160671234,
+    "oracle_peak_rss_mb": 78.954496,
+    "learned_wall_s": 0.3110626250272617,
+    "learned_us_per_slot": 62.21252500545234,
+    "learned_peak_rss_mb": 78.97088
+  },
+  {
+    "N": 200,
+    "C_H": 40,
+    "C": 800,
+    "oracle_wall_s": 0.5043215419864282,
+    "oracle_us_per_slot": 100.86430839728564,
+    "oracle_peak_rss_mb": 79.036416,
+    "learned_wall_s": 0.5127215830143541,
+    "learned_us_per_slot": 102.54431660287082,
+    "learned_peak_rss_mb": 79.0528
+  }
+]

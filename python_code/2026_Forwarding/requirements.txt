@@ -1,0 +1,12 @@
+# PACER simulator dependencies.
+#
+# This is everything pacer/, experiments/, tests/ and tools/ actually import.
+# The checked-in .venv additionally carries a full JupyterLab stack (~330 MB)
+# that only the MACLaRN_*.ipynb notebooks need; see requirements-notebooks.txt.
+#
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+#
+numpy==2.5.2
+scipy==1.18.0        # pacer/metrics.py, pacer/estimators.py, run_r25
+pandas==3.0.5        # experiments/run_r6_analytical.py only
+pytest==8.3.4        # tests/ — not currently installed in .venv, so tests cannot run
