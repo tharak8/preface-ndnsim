@@ -33,4 +33,7 @@ __pycache__/
 /results/raw/
 /results/matched_check/raw/
 /results/matched_check/raw2/
+/results/matched_check/before_mustbefresh_fix/
+/results/matched_check_full/raw/
+/results/matched_check_full/archive_v1_buggy/
 /results/csv/baseline_rates.csv

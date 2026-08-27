@@ -9,8 +9,10 @@
  * see MaclarnStrategy's header comment. N single-content producers with independent duty-cycle
  * on/off behavior and lossy links, C Zipf-popular consumers issuing slotted-Bernoulli Interest
  * traffic, a MACLaRN forwarding strategy (demand-weighted, energy-budgeted threshold probing) at
- * the router, and a MACLaRN cache policy (popularity x residual-freshness, optionally
- * channel-aware) at the router's Content Store.
+ * the router, and a Content Store replacement policy at the router -- plain LRU by default
+ * (--cachePolicy=lru, matching forwarding_suite()'s RETENTION default so the forwarding-strategy
+ * comparison isn't confounded by a smarter cache), or MaclarnLuPolicy's popularity x
+ * residual-freshness rule, optionally channel-aware (--cachePolicy=lu|calu, Eq. 12/18).
  *
  * Topology: a single star -- one router, N producer leaves, C consumer leaves.
  *
@@ -73,7 +75,11 @@ main(int argc, char* argv[])
   double lambda = 2.0;         // LAM: Lagrange shadow price
   double dutyLow = 0.3, dutyHigh = 0.9;     // D_TRUE range
   double linkLow = 0.5, linkHigh = 0.95;    // N_LINK range
-  bool useCalu = false;        // channel-aware caching (Eq. 18) vs. plain LU (Eq. 12)
+  std::string cachePolicy = "lru"; // "lru" (nfd::cs::lru -- pacer/config.py's forwarding_suite()
+                                    // RETENTION default; see its comment: "every number in
+                                    // results_learning_v2/ was produced under LRU, NOT under the
+                                    // paper's U_c rule") | "lu" (Eq. 12, MaclarnLuPolicy) |
+                                    // "calu" (Eq. 18, MaclarnLuPolicy + 1/N_LINK weight)
   bool popularityLinkCorr = false; // force popularity/link-quality anti-correlation (Remark 4:
                                     // "popular = lossy") instead of independent random draws
   bool oracleInfo = true;      // wire SetOracleInfo()/SetOracleRho() (see file header comment)
@@ -98,7 +104,7 @@ main(int argc, char* argv[])
   cmd.AddValue("dutyHigh", "Upper bound of producer duty-cycle probability D_TRUE", dutyHigh);
   cmd.AddValue("linkLow", "Lower bound of per-producer link success probability N_LINK", linkLow);
   cmd.AddValue("linkHigh", "Upper bound of per-producer link success probability N_LINK", linkHigh);
-  cmd.AddValue("useCalu", "Weight cache utility by 1/N_LINK (CALU) instead of plain LU", useCalu);
+  cmd.AddValue("cachePolicy", "Content Store replacement policy: lru | lu | calu", cachePolicy);
   cmd.AddValue("popularityLinkCorr",
               "Force popular content (low producer index) onto the worst links instead of "
               "drawing link quality independently of popularity (Remark 4's regime)",
@@ -180,7 +186,7 @@ main(int argc, char* argv[])
     contentName.appendSequenceNumber(i);
     producerNames[i] = contentName;
 
-    if (useCalu) {
+    if (cachePolicy == "calu") {
       nfd::cs::MaclarnLuPolicy::SetLinkWeight(contentName, 1.0 / linkSuccessRates[i]);
     }
 
@@ -213,7 +219,7 @@ main(int argc, char* argv[])
   leafHelper.Install(consumers);
 
   ndn::StackHelper routerHelper;
-  routerHelper.setPolicy("nfd::cs::maclarn-lu");
+  routerHelper.setPolicy(cachePolicy == "lru" ? "nfd::cs::lru" : "nfd::cs::maclarn-lu");
   routerHelper.setCsSize(cacheSize);
   routerHelper.Install(router);
 
@@ -232,7 +238,19 @@ main(int argc, char* argv[])
   strategyName.append("slot-duration~" + std::to_string(static_cast<int64_t>(slot.GetMilliSeconds())));
   strategyName.append("period~" + std::to_string(static_cast<int64_t>(period.GetMilliSeconds())));
   strategyName.append(std::string("demand-weighted~") + (demandWeighted ? "1" : "0"));
-  ndn::StrategyChoiceHelper::InstallAll(rootPrefix, strategyName);
+  // Install(node, ...), NOT InstallAll() -- InstallAll() is Install(NodeContainer::GetGlobal(),
+  // ...), i.e. it puts a *separate* MaclarnStrategy instance (its own token bucket, its own
+  // per-name belief map) on every node in the topology, producers and consumers included, not
+  // just the router. A consumer's own outgoing Interest is a locally-incoming Interest to its
+  // own node's forwarding pipeline (m_appLink->onReceiveInterest), so with InstallAll() every
+  // consumer was independently gain-checking and budget-throttling its own traffic before it
+  // ever reached the router -- 200+ extra, uncoordinated copies of the energy-budget policy the
+  // model only intends to run once, at the router. Confirmed via NS_LOG=ndn-cxx.nfd.MaclarnStrategy:
+  // the constructor log line fired once per node (matching node count exactly), and belief was
+  // visibly resetting to the fresh D_TRUE prior between consecutive requests for the same name --
+  // each node's own instance, touched rarely, never accumulated state the way the router's
+  // instance should. See docs/VALIDATION.md.
+  ndn::StrategyChoiceHelper::Install(router, rootPrefix, strategyName);
 
   // ---------------- Global routing ----------------
   ndn::GlobalRoutingHelper globalRouting;

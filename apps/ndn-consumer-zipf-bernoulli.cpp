@@ -99,6 +99,13 @@ ConsumerZipfBernoulli::SendPacket()
   interest->setNonce(m_rand->GetValue(0, std::numeric_limits<uint32_t>::max()));
   interest->setName(*nameWithSequence);
   interest->setCanBePrefix(false);
+  // pacer/engine.py's expire_cache() actively evicts a cached copy once its residual freshness
+  // hits 0, forcing a re-fetch through the duty-cycle/link-loss process again -- regardless of
+  // cache pressure. Without MustBeFresh, NFD's ContentStore instead keeps serving an *expired*
+  // Data indefinitely once resident (cs-entry.cpp only refuses a stale match when the Interest
+  // asks for freshness), which silently inflates SAT/HR whenever cache capacity is large
+  // relative to the catalogue (see docs/VALIDATION.md's fig:producers N=10 finding).
+  interest->setMustBeFresh(true);
   interest->setInterestLifetime(::ndn::time::milliseconds(m_interestLifeTime.GetMilliSeconds()));
 
   NS_LOG_INFO("> Interest for " << seq << ", Total: " << m_seq << ", face: " << m_face->getId());

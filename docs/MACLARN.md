@@ -94,6 +94,7 @@ that matter for matching a `pacer/config.py` `SimConfig`:
 | `--nSlots` | `T_SLOTS` | simulated horizon, in slots |
 | `--demandWeighted=false` | `use_rho_weight=False` (FRESH) | `--demandWeighted=true` is oracle-PACER |
 | `--oracleInfo=false` | (no equivalent — see below) | reproduces this file's pre-fix flat-globals fallback, for comparison only |
+| `--cachePolicy=lru\|lu\|calu` | `RETENTION` | default `lru` matches `forwarding_suite()`'s default; `lu`/`calu` use `MaclarnLuPolicy` (Eq. 12/18) instead |
 
 ### Slot/period mapping
 
@@ -144,6 +145,19 @@ know the world" comparison, not as a stand-in for oracle info.
   (dated Jul 24, vs. the fix on Aug 25) and do not reflect the current, oracle-faithful
   strategy — see `results/README.md`'s note and [VALIDATION.md](VALIDATION.md) for the
   corrected numbers. Kept for the historical record, not as current results.
+- **An unresolved SAT/probe-count gap between ndnSIM and the Python reference**, found and
+  narrowed (but not closed) across six real bug fixes — see [VALIDATION.md](VALIDATION.md)'s
+  "Open issue" section. ndnSIM over-delivers relative to Python with multi-producer caching, but
+  *under*-delivers (and issues far fewer probe attempts than demand volume implies) in an
+  isolated single-producer, no-cache case. The leading remaining hypothesis is something in
+  NFD's own PIT-entry/retransmission lifecycle, not `MaclarnStrategy`'s decision logic, but this
+  is not confirmed. Qualitative claims (oracle-PACER beats FRESH; demand-weighting concentrates
+  probes on popular content) hold throughout; exact magnitudes do not yet match the paper's
+  Python-generated figures.
+- **`examples/ndn-maclarn-contention.cpp` was not touched by this session's fixes** and likely
+  shares at least the `StrategyChoiceHelper::InstallAll()`-installs-on-every-node bug (bug #6
+  above) — it wires up `MaclarnStrategy` the same way. Not verified or fixed here; flagged for
+  whoever next works on that scenario.
 
 ## Provenance
 

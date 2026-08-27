@@ -179,13 +179,21 @@ MaclarnStrategy::getOrCreateState(const Name& name)
 void
 MaclarnStrategy::refreshPeriod(const Name& name, NameState& state, time::steady_clock::TimePoint now)
 {
-  if (now - state.periodStart >= m_dutyPeriod) {
+  auto elapsed = now - state.periodStart;
+  if (elapsed >= m_dutyPeriod) {
     // rolled into a new duty-cycle period (Assumption 2): redraw the prior belief to the true
     // D_TRUE[c] (_ensure_period_state's d0_fn(c) for oracle info), forget the previous
-    // period's "confirmed on" status
+    // period's "confirmed on" status. Advance periodStart by exactly the number of whole
+    // periods elapsed -- NOT to `now` -- so it stays phase-locked to this name's original
+    // first-touch boundary. Setting it to `now` would make an idle name's belief re-draw a
+    // fresh, optimistic prior on *every* touch after any gap, regardless of how many real
+    // periods actually passed while it sat idle (world.PERIOD_ON's periods are fixed-length and
+    // phase-locked from world creation in pacer/world.py; nothing here should drift relative to
+    // that once a name's phase is established).
+    auto periods = elapsed / m_dutyPeriod; // integer number of whole periods elapsed
+    state.periodStart += periods * m_dutyPeriod;
     state.belief = oracleInfo(name).dutyCycle;
     state.confirmedUntil = time::steady_clock::TimePoint::min();
-    state.periodStart = now;
   }
 }
 
@@ -235,16 +243,22 @@ MaclarnStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoi
   refreshPeriod(name, state, now);
 
   OracleInfo info = oracleInfo(name);
-  bool confirmed = now < state.confirmedUntil;
+  // "confirmed" (a success already this duty-cycle period) only pins belief at 1.0 (Assumption
+  // 3) -- forward_step_core has no separate bypass of the gain check or the probe-budget token
+  // for it. A confirmed producer's requests still compete for PROBE_BUDGET like everything else
+  // in the same slot's `order` (they just tend to win, since belief=1.0 makes for a strong
+  // gain). Previously this branch gave confirmed requests infinite gain *and* skipped the token
+  // bucket entirely -- free, unthrottled forwarding for the rest of the period once any single
+  // success happened, which silently violated the single-radio energy budget (Eq. 7) and
+  // measurably inflated SAT/HR wherever cache churn was low enough for "confirmed" to matter
+  // (see docs/VALIDATION.md).
   double remaining = remainingFreshness(state, now);
   // forward_step_core: gain = rho_c * belief * n_i * value - lam * e_bar. FRESH
   // (use_rho_weight=False) forces rho_c to 1; e_bar reduces to m_probeCost exactly at
   // E_FAIL_RATIO=1.0 (see m_probeCost's comment -- the failure-premium pricing isn't
   // implemented beyond that default here).
   double rho_c = m_demandWeighted ? info.rho : 1.0;
-  double gain = confirmed
-                  ? std::numeric_limits<double>::infinity()
-                  : rho_c * state.belief * info.linkQuality * remaining - m_lambda * m_probeCost;
+  double gain = rho_c * state.belief * info.linkQuality * remaining - m_lambda * m_probeCost;
 
   if (gain < 0) {
     // Eq. 8: negative marginal gain -> abandon, matching Python's "abandon: unserved"
@@ -253,16 +267,22 @@ MaclarnStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoi
     return;
   }
 
-  if (!confirmed) {
-    if (m_tokens == 0) {
-      // Single-radio energy budget for this slot is exhausted (Eq. 7): do nothing now.
-      // The consumer's own Interest-lifetime retransmission plays the role of the next
-      // round in the Python model's per-slot loop.
-      NFD_LOG_DEBUG(interest << " from=" << ingress << " no-energy-budget");
-      return;
-    }
-    --m_tokens;
+  if (m_tokens == 0) {
+    // Single-radio energy budget for this slot is exhausted (Eq. 7): do nothing now.
+    // The consumer's own Interest-lifetime retransmission plays the role of the next
+    // round in the Python model's per-slot loop.
+    NFD_LOG_DEBUG(interest << " from=" << ingress << " no-energy-budget");
+    return;
   }
+  --m_tokens;
+  // Still used below to decide whether to track this send for belief-decay-on-timeout: a
+  // confirmed producer's failed re-fetch is pure channel loss under Assumption 3 (D-uncertainty
+  // is already resolved this period), so it must not decay belief the way an unconfirmed probe's
+  // timeout does -- see onProbeTimeout(). Not gating the token/gain check above anymore (that was
+  // the bug); only this narrower belief-decay distinction remains confirmed-specific, matching
+  // forward_step_core's own success branch: "else: confirmed and failed -- pure channel loss;
+  // belief stays 1.0".
+  bool confirmed = now < state.confirmedUntil;
 
   Face& outFace = it->getFace();
   this->sendInterest(interest, outFace, pitEntry);
