@@ -131,7 +131,7 @@ Engineering, Indian Institute of Technology Tirupati, India. E-mail:
 \{cs19d503, mahendran, ramana\}@iittp.ac.in}}
 
 \markboth{IEEE TRANSACTIONS ON NETWORK AND SERVICE MANAGEMENT,~VOL.~XX, NO.~Y, MONTH~2026}%
-{BUCHIPALLI \MakeLowercase{\textit{et al.}}: POPULARITY-AWARE CACHING AND ENERGY-CONSTRAINED RETRIEVAL IN WIRELESS NDNoTs}
+{BUCHIPALLI \MakeLowercase{\textit{et al.}}: PRICING FORWARDING AND CACHING AGAINST ONE ENERGY BUDGET}
 
 % IEEEtran's default pull-up is 1.3 baselines, which is not enough for a
 % pubid box this tall: the banner ran into the last line of column two.
@@ -150,23 +150,21 @@ republication/redistribution requires IEEE permission.
 An energy-constrained edge router fetching transient sensor data from
 duty-cycled producers must decide how long to keep probing, which content
 is worth the effort, and whether to cache a copy or fetch it again. All
-three spend one radio budget. We price them against one energy
-multiplier and ask what that coupling is worth, not what any single
-decision is worth alone. The two layers are not separable. At
-matched realized energy the same forwarding rule gains
-\pacerNcacheAdvOneLu\% in hit rate over a single-slot demand-aware store
-and \pacerNcacheAdvTenLu\% once capacity reaches the popular set; over a
-recency-based store those points run \pacerNcacheAdvOneLru\% and
-\pacerNcacheAdvTenLru\%, in the opposite order. The curves cross: a
-demand-aware store substitutes for demand-aware forwarding where capacity
-is scarce and complements it where capacity is ample. We map where this holds
-over 20 producer populations. The coupling
-pays above an aggregate load of \pacerNgammaCrossLoad{} requests per slot
-and below about \pacerNpopCrossSAT{} producers; at the nominal point,
-with both policies self-configuring and both explored, the advantage is
-not resolved against between-population error. On a contended medium the
-per-slot probe lifetime the formulation assumes does not survive, so we
-claim these results for single-hop, scheduled access.
+three spend one radio budget. Pricing them against one multiplier exposes a
+structural result neither layer shows alone: forwarding under an energy
+budget abandons the poor links first, truncating exactly the dispersion
+in fetch cost that a link-aware retention rule exists to exploit, so that
+rule is provably inert wherever forwarding binds. Empirically the two layers substitute where
+capacity is scarce and complement where it is ample, the curves crossing
+in opposite directions under demand-aware and recency-based stores. We
+map the region in which the coupling pays over 20 producer populations:
+it needs an aggregate load above \pacerNgammaCrossLoad{} requests per
+slot and a catalogue below about \pacerNpopCrossSAT{} producers. Two scope conditions are results, not caveats. Under
+estimated rather than known parameters the demand weight buys nothing
+resolvable. Where the round trip exceeds the content lifetime, as on a
+contended 802.15.4 medium, satisfaction and freshness decouple and a
+persistence-only strategy wins a count of expired copies. Quoted
+percentages are at known parameters, single hop.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -232,21 +230,34 @@ energy, but it also supplies staler data than a fresh fetch would, so
 forwarding and caching compete for the same budget and trade against the
 same quantity. We price both against a single shadow price on energy.
 
-\par \textbf{Contributions.} (i)~We price probing and retention against
-one shadow price on energy, and the result is that neither layer can be
-tuned without the other. At equal realized energy the same forwarding
-rule is worth \pacerNcacheAdvOneLu\% on hit rate over a single-slot
-demand-aware store and \pacerNcacheAdvTenLu\% once capacity reaches the
-popular set; over a recency-based store the same two points run
+\par \textbf{What is new, stated plainly.} The threshold this paper
+prices is the one we published in~\cite{fresh}, multiplied by a demand
+weight $\rho_c$, together with a Content Store priced against the same
+multiplier; at zero skew and zero capacity the formulation reduces to
+that earlier rule exactly (Remark~\ref{rem:reductions}). The
+contribution is not the weight. It is what pricing two layers against one
+multiplier lets us prove and measure about how they interact.
+
+\par \textbf{Contributions.} (i)~We prove that an energy-constrained
+forwarding layer removes the very dispersion a link-aware retention rule
+exists to price. Forwarding abandons the poor links first, so the spread
+in re-acquisition cost never reaches the cache, and the exponent that
+prices it is inert wherever the budget binds
+(Proposition~\ref{prop:truncation}); we locate the narrow regime where it
+is not, a servable horizon several times the duty-cycle period, and
+default it off elsewhere. This is a statement about layer interaction
+rather than a benchmark number, and it does not depend on the demand
+weight being a large effect. (ii)~We show empirically that the same
+coupling runs the other way on capacity. At equal realized energy the
+forwarding rule is worth \pacerNcacheAdvOneLu\% on hit rate over a
+single-slot demand-aware store and \pacerNcacheAdvTenLu\% once capacity
+reaches the popular set; over a recency-based store those points run
 \pacerNcacheAdvOneLru\% and \pacerNcacheAdvTenLru\%, in the opposite
-order. The curves cross. A demand-aware cache substitutes for
+order. The curves cross: a demand-aware cache substitutes for
 demand-aware forwarding where capacity is scarce and complements it where
-capacity is ample (Section~\ref{sec:res-cache}), and that structural
-dependence, rather than the size of any one gain, is what this paper
-contributes. The demand weight is the instrument that makes the coupling
-measurable: it is a single factor $\rho_c$ on a threshold we published
-in~\cite{fresh}, and at the nominal point, with both policies
-self-configuring and both given exploration, the advantage it buys is
+capacity is ample (Section~\ref{sec:res-cache}). Both figures are at
+known parameters, and at the nominal point, with both policies
+self-configuring and both explored, the advantage the weight buys is
 \emph{not} resolved against between-population error
 (Section~\ref{sec:res-learning}). We state that as a finding and build
 the paper on the region where the coupling holds rather than on the
@@ -270,21 +281,13 @@ the fetch episode as the renewal cycle. We claim these as a structural
 account of which quantity drives which outcome, and not as a provisioning
 tool: they are accurate to 16.4\% on $\SAT$ and $J$ where $R_D=T_D$, and
 they are not accurate enough on hit rate, nor at $\cH\le2$, to size a
-deployment. (iv)~We report a bounded negative
-result. We introduce a link-aware exponent that prices re-acquisition
-cost inside the cache, and then prove it inert wherever forwarding binds.
-The reason is structural: an energy-constrained forwarding layer abandons
-the poor links first, so the spread in fetch cost the exponent exists to
-exploit never reaches the cache (Proposition~\ref{prop:truncation}). We
-locate the one regime where it is not inert --- a servable horizon
-several times the duty-cycle period --- and default it off elsewhere. The value of
-the result is the boundary, not the parameter.
-(v)~We show that all three model parameters are estimable from traffic
+deployment.
+(iv)~We show that all three model parameters are estimable from traffic
 the router already handles, with no control messages and no held-awake
 phase, and we prove that the plug-in policy eventually coincides with the
 oracle one (Section~\ref{sec:learning}). The same argument identifies a
 measurement trap and shows that identifiability of $(d_i,n_i)$ is a
-property of the router's own probing. (vi)~We characterize the operating
+property of the router's own probing. (v)~We characterize the operating
 region as deployment guidance rather than as another sweep. We give the
 load, catalogue and capacity ranges in which the mechanism should be
 enabled, and a demand floor $f$ that trades aggregate service for
@@ -1611,20 +1614,23 @@ agreement with, and the two agree to a mean absolute $\SAT$ error of
 0.008 across the cache-capacity sweep. Two quantities in this section
 remain that simulator's, because the corresponding mechanisms are not
 ported: the analytical curves, which are closed form rather than
-simulated, and Section~\ref{sec:res-learning}'s learned estimators. Both
-are labeled where they appear. Everything else is ndnSIM output. The
-simulators, the scripts and the released CSVs accompany the paper as an
-artifact, with a per-file record of which numbers came from which.
-% AUTHOR ACTION: insert the artifact DOI above once the Zenodo deposit is
-% made. The venue question this comment used to also carry is settled:
-% \markboth, \IEEEpubid and the preamble all say TNSM, and the TGCN
-% filename is gone.
+simulated. They are labeled where they appear; everything else is ndnSIM
+output.
+
+\par \textbf{Availability.} The simulator, the campaign drivers, the
+per-run CSVs behind every figure and the generators that turn them into
+the numbers quoted here are released at
+\url{https://github.com/tharak8/pacer-ndnsim}, with a per-file record of
+which numbers came from which implementation.
+% AUTHOR ACTION: replace the URL above with the archival DOI once the
+% Zenodo deposit of that repository is made, and keep the repository link
+% beside it.
 In Sections~\ref{sec:res-mechanism}--\ref{sec:res-producers} the Content
 Store evicts the least recently used item rather than
 applying~\eqref{eq:lu}, so those sweeps compare forwarding rules over a
 common conventional cache, and Section~\ref{sec:res-retention} reports
 what the substitution costs. Those sweeps therefore evaluate forwarding
-with the two layers disconnected, so contribution~(i), that one price
+with the two layers disconnected, so contribution~(ii), that one price
 couples them, rests specifically on the LU curves of
 Section~\ref{sec:res-cache}, the one place where both layers run together
 under~\eqref{eq:lu}. Sample sizes differ by purpose, and
@@ -2051,7 +2057,7 @@ Remark~\ref{rem:regime} draws, reached here from the cost side.
 
 
 \subsection{Cache Capacity}\label{sec:res-cache}
-Capacity is where the two layers meet, and contribution~(i) rests on this
+Capacity is where the two layers meet, and contribution~(ii) rests on this
 axis alone, since it is the only sweep in which forwarding and retention
 run together under~\eqref{eq:lu}. Fig.~\ref{fig:cache} sweeps it with
 $\lambda$ recalibrated at every point, so each capacity compares decision
@@ -2940,7 +2946,7 @@ $\SAT$ and $-0.067$ on $\HR$.
 Section~\ref{sec:guidance} states it with its error attached: use the
 closed form for sizing only on $\SAT$ and $J$, only at $\cH\ge5$, and
 only with roughly a fifth held in margin. It should not be used to size
-the store. Appendix~\ref{app:model} carries the per-axis breakdown.
+the store. The per-axis breakdown is released with the artifact.
 
 \subsection{A Contended Medium}\label{sec:res-contention}
 Remark~\ref{rem:energyscope} concedes that contention, backoff and
@@ -3244,23 +3250,6 @@ measured round-trip time rather than the arrival slot, decoupling two
 timescales the threshold currently conflates.
 
 \appendix
-
-\subsection{Where the Closed Forms Err}\label{app:model}
-The 16.4\% figure of Section~\ref{sec:res-model} is a mean over
-126 points, and the error is not uniform across them. It is
-smallest on the axes the renewal-cycle argument was built for --- the
-budget and skew axes, where $\SAT$ and $J$ stay near 8\%--13\% --- and
-largest on the cache axis, where it grows with capacity because the
-quasi-static assumption on $\Hot$ weakens as the resident set turns over.
-Hit rate carries the bulk of the residual at 28.3\%, which
-is why Section~\ref{sec:guidance} excludes it from the provisioning rule
-outright rather than attaching a margin to it. Two regimes are excluded
-by Remark~\ref{rem:tension} rather than modeled: $\cH\le2$, where the
-store turns over tens of times per content lifetime, and $s=0$, where the
-top-$\cH$ set is not well defined. The mean signed errors,
-$-0.039$ on $\SAT$ and $-0.067$ on $\HR$, say the
-model is pessimistic where it is wrong, which is the harmless direction
-for a sizing instrument.
 
 \subsection{Proof of Proposition~\ref{prop:threshold}}\label{proof:threshold}
 By Assumption~\ref{as:reach} retrieval of $c$ is single-armed stopping,

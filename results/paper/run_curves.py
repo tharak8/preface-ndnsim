@@ -33,7 +33,8 @@ RETX_MS = [10, 20, 40, 80, 160, 320, 640]
 
 RUNS_CSV = OUT / "curves_runs.csv"
 KEYS = ["arm", "X", "seed", "rc", "wall_s", "issued", "served", "hits", "SAT", "HR", "J",
-        "RToF", "energy_spent", "mean_energy_per_slot", "probes", "probes_out",
+        "RToF", "SATd", "served_in_time",
+        "energy_spent", "mean_energy_per_slot", "probes", "probes_out",
         "mean_delay_slots", "p50_delay_slots", "p95_delay_slots", "p99_delay_slots",
         "pit_detached_erases", "error"]
 

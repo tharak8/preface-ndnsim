@@ -527,6 +527,11 @@ main(int argc, char* argv[])
   double jFetchStrategy = 0.0;  // credit from PacerStrategy's own episode signals
   double jFetchGeneric = 0.0;   // credit from the strategy-independent accounting below
   std::map<ndn::Name, Time> cacheBorn;              // when each cached copy was fetched
+  // Deadline-conditioned service: requests served with residual life still on the copy.
+  // Accumulated on the same three paths J is, so a delivery counts here exactly when it
+  // credits non-zero freshness there.
+  uint64_t servedInTime = 0;                       // strategy accounting
+  uint64_t servedInTimeGeneric = 0;                // strategy-independent accounting
 
   // Strategy-independent episode accounting, driven only by forwarder signals. The stock NFD
   // strategies have no probe or episode concept and emit none of PacerStrategy's signals, so
@@ -563,6 +568,9 @@ main(int argc, char* argv[])
           ? 0.0
           : (Simulator::Now() - born->second).GetSeconds() / slot.GetSeconds();
         jHits += std::max(0.0, residualCap - ageSlots);
+        if (ageSlots < residualCap) {
+          ++servedInTime; ++servedInTimeGeneric;   // a hit is in time on both accountings
+        }
       });
     forwarder->afterCsMiss.connect([&](const ndn::Interest& interest) {
       ++csMisses;
@@ -603,6 +611,9 @@ main(int argc, char* argv[])
         }
         jFetchGeneric += static_cast<double>(it->second.waiting)
                          * std::max(0.0, residualCap - ageSlots);
+        if (ageSlots < residualCap) {
+          servedInTimeGeneric += it->second.waiting;
+        }
         cacheBorn[data.getName()] = Simulator::Now();
         it->second.active = false;
       });
@@ -663,6 +674,9 @@ main(int argc, char* argv[])
           // the episode opened, not from the fetch, so a slow fetch is worth less. The fetched
           // copy is what _admit_to_cache() stores, so this is also cache_born[c] = t.
           jFetchStrategy += static_cast<double>(waiting) * std::max(0.0, residualCap - ageSlots);
+          if (ageSlots < residualCap) {
+            servedInTime += waiting;
+          }
           cacheBorn[name] = Simulator::Now();
           break;
         case nfd::fw::PacerStrategy::EpisodeEnd::GAVE_UP:
@@ -789,6 +803,13 @@ main(int argc, char* argv[])
             << " episodes_gave_up=" << episodesGaveUp
             << " episodes_expired=" << episodesExpired
             << " J=" << J
+            << " served_in_time=" << (isPacer ? servedInTime : servedInTimeGeneric)
+            // SAT_D: the fraction of *issued* requests served while the copy still had
+            // residual life. SAT counts a delivery whenever it arrives; this counts it only
+            // if it arrived in time to be worth anything (eq. 24 credits exactly these).
+            << " SATd=" << (issued ? static_cast<double>(isPacer ? servedInTime
+                                                                : servedInTimeGeneric) / issued
+                                   : 0.0)
             << " RToF=" << rtof
             << " J_norm=" << rtof
             << " energy_spent=" << energySpent
