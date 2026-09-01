@@ -1,6 +1,6 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /**
- * ConsumerZipfBernoulli - see ndn-consumer-zipf-bernoulli.hpp for the model this ports.
+ * ConsumerZipfBernoulli - see ndn-consumer-zipf-bernoulli.hpp for the model this implements.
  */
 
 #include "ndn-consumer-zipf-bernoulli.hpp"
@@ -8,6 +8,7 @@
 #include "ns3/log.h"
 #include "ns3/simulator.h"
 #include "ns3/double.h"
+#include "ns3/boolean.h"
 
 #include <limits>
 
@@ -33,7 +34,15 @@ ConsumerZipfBernoulli::GetTypeId(void)
                     "Per-slot probability that this consumer issues an Interest (gamma)",
                     DoubleValue(0.05),
                     MakeDoubleAccessor(&ConsumerZipfBernoulli::m_slotProbability),
-                    MakeDoubleChecker<double>(0.0, 1.0));
+                    MakeDoubleChecker<double>(0.0, 1.0))
+      .AddAttribute("Retransmission",
+                    "Re-queue an unanswered Interest for retransmission (ndn::Consumer's "
+                    "default behaviour). False -- the default here -- matches the model, "
+                    "which never retransmits from the consumer: an unfetched request is "
+                    "unserved and the arrival process is unaffected",
+                    BooleanValue(false),
+                    MakeBooleanAccessor(&ConsumerZipfBernoulli::m_retransmission),
+                    MakeBooleanChecker());
   return tid;
 }
 
@@ -99,12 +108,12 @@ ConsumerZipfBernoulli::SendPacket()
   interest->setNonce(m_rand->GetValue(0, std::numeric_limits<uint32_t>::max()));
   interest->setName(*nameWithSequence);
   interest->setCanBePrefix(false);
-  // pacer/engine.py's expire_cache() actively evicts a cached copy once its residual freshness
-  // hits 0, forcing a re-fetch through the duty-cycle/link-loss process again -- regardless of
-  // cache pressure. Without MustBeFresh, NFD's ContentStore instead keeps serving an *expired*
+  // The model evicts a cached copy once its residual freshness hits 0, forcing a re-fetch
+  // through the duty-cycle/link-loss process again -- regardless of cache pressure. Without
+  // MustBeFresh, NFD's ContentStore instead keeps serving an *expired*
   // Data indefinitely once resident (cs-entry.cpp only refuses a stale match when the Interest
   // asks for freshness), which silently inflates SAT/HR whenever cache capacity is large
-  // relative to the catalogue (see docs/VALIDATION.md's fig:producers N=10 finding).
+  // relative to the catalogue (see docs/CORRECTNESS.md, point 3).
   interest->setMustBeFresh(true);
   interest->setInterestLifetime(::ndn::time::milliseconds(m_interestLifeTime.GetMilliSeconds()));
 
@@ -114,6 +123,20 @@ ConsumerZipfBernoulli::SendPacket()
 
   m_transmittedInterests(interest, this, m_face);
   m_appLink->onReceiveInterest(*interest);
+}
+
+void
+ConsumerZipfBernoulli::OnTimeout(uint32_t sequenceNumber)
+{
+  if (!m_retransmission) {
+    // Drop it: no m_retxSeqs re-queue, so the next slot tick draws a fresh content and the
+    // arrival process stays Binomial(C, gamma*p_c) as the model specifies. The RTT
+    // sample is still invalidated the way ndn::Consumer::OnTimeout does it.
+    m_rtt->IncreaseMultiplier();
+    m_rtt->SentSeq(SequenceNumber32(sequenceNumber), 1);
+    return;
+  }
+  ConsumerZipfMandelbrot::OnTimeout(sequenceNumber);
 }
 
 } // namespace ndn

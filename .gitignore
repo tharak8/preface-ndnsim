@@ -7,9 +7,9 @@ docs/doxygen.warnings.log
 docs/introspected-doxygen.hpp
 docs/ndnSIM.tag
 
-# --- MACLaRN/PACER port additions (see docs/MACLARN.md) ---
-# ns-3 and pybindgen are separate build-tool checkouts this port compiles against, not part of
-# the port itself (see ndnsim/PATCHES.md); ns-3/ alone is multiple GB with build artifacts.
+# --- PACER additions (see docs/PACER.md) ---
+# ns-3 and pybindgen are separate build-tool checkouts this tree compiles against, not part of
+# it (see ndnsim/PATCHES.md); ns-3/ alone is multiple GB with build artifacts.
 /ns-3/
 /pybindgen/
 __pycache__/
@@ -37,3 +37,17 @@ __pycache__/
 /results/matched_check_full/raw/
 /results/matched_check_full/archive_v1_buggy/
 /results/csv/baseline_rates.csv
+
+# Compiled scenario binaries snapshotted per campaign phase (build artifacts, ~700 KB each).
+# Everything else under results/paper/ -- the run CSVs, per-run dumps and campaign logs that
+# regenerate every figure in the manuscript -- is tracked; see docs/PAPER_RESULTS.md.
+/results/paper/bin/
+/results/paper/delay_percentiles/pinned-binary
+/results/paper/energy-trace.txt
+
+# Tracer dumps a scenario writes into whatever directory it was run from (--traces).
+# Regenerable, and rate-trace.txt alone reaches 150-300 MB at full scale.
+/app-delays.txt
+/cs-trace.txt
+/rate-trace.txt
+/energy-trace.txt

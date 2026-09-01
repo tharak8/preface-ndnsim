@@ -1,7 +1,7 @@
 """Renders the 4 ndnSIM-vs-Python comparison figures from all_sweeps.csv +
 python_side_full.json (+ per-producer probe-count dumps for mcrank). Reduced-scale
 validation plots, not a reproduction of pacer_short.tex's own figures at paper scale --
-see docs/VALIDATION.md."""
+see docs/CORRECTNESS.md."""
 import csv
 import json
 from collections import defaultdict
@@ -99,7 +99,7 @@ fig.tight_layout()
 fig.savefig(OUT / "fig_producers.png", dpi=150)
 plt.close(fig)
 
-# --- fig:mcrank (shape-only, see docs/VALIDATION.md for why not a magnitude match) ---
+# --- fig:mcrank (shape-only, see docs/CORRECTNESS.md for why not a magnitude match) ---
 fig, ax = plt.subplots(figsize=(6, 4))
 raw2 = OUT / "raw2"
 for arm, color in (("proposed", "tab:blue"), ("fresh", "tab:orange")):
@@ -119,7 +119,7 @@ ax.set_yscale("log")
 ax.legend(fontsize=8)
 ax.grid(alpha=0.3)
 fig.suptitle("fig:mcrank -- shape only: does demand-weighting concentrate probes on\n"
-             "popular content? (not a magnitude match to Mc_rank.csv -- see VALIDATION.md)")
+             "popular content? (not a magnitude match to Mc_rank.csv -- see CORRECTNESS.md)")
 fig.tight_layout()
 fig.savefig(OUT / "fig_mcrank.png", dpi=150)
 plt.close(fig)

@@ -43,7 +43,8 @@
 #include "ns3/ndnSIM/NFD/daemon/face/generic-link-service.hpp"
 #include "ns3/ndnSIM/NFD/daemon/table/cs-policy-priority-fifo.hpp"
 #include "ns3/ndnSIM/NFD/daemon/table/cs-policy-lru.hpp"
-#include "ns3/ndnSIM/NFD/daemon/table/cs-policy-maclarn.hpp"
+#include "ns3/ndnSIM/NFD/daemon/table/cs-policy-pacer.hpp"
+#include "ns3/ndnSIM/NFD/daemon/table/cs-policy-retention.hpp"
 
 NS_LOG_COMPONENT_DEFINE("ndn.StackHelper");
 
@@ -59,7 +60,12 @@ StackHelper::StackHelper()
 
   m_csPolicies.insert({"nfd::cs::lru", [] { return make_unique<nfd::cs::LruPolicy>(); }});
   m_csPolicies.insert({"nfd::cs::priority_fifo", [] () { return make_unique<nfd::cs::PriorityFifoPolicy>(); }});
-  m_csPolicies.insert({"nfd::cs::maclarn-lu", [] { return make_unique<nfd::cs::MaclarnLuPolicy>(); }});
+  m_csPolicies.insert({"nfd::cs::pacer-lu", [] { return make_unique<nfd::cs::PacerLuPolicy>(); }});
+  // The conventional retention rules Sec. VII-J compares Eq. 11 against. NFD_REGISTER_CS_POLICY
+  // is not enough on its own: StackHelper resolves policy names from this map, not from NFD's
+  // own registry, so a policy missing here fails at setPolicy() with "not found".
+  m_csPolicies.insert({"nfd::cs::pacer-lfu", [] { return make_unique<nfd::cs::LfuPolicy>(); }});
+  m_csPolicies.insert({"nfd::cs::pacer-cfpc", [] { return make_unique<nfd::cs::CfpcPolicy>(); }});
 
   m_csPolicyCreationFunc = m_csPolicies["nfd::cs::lru"];
 

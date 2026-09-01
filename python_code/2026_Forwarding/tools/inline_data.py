@@ -1,4 +1,4 @@
-"""Regenerate pacer-data.tex from data/*.csv.
+"""Regenerate results/pacer-data.tex from data/*.csv.
 
 The manuscript inlines every plotted series as a pgfplotstable so that no
 external results directory can silently blank a figure (pgfplots renders an
@@ -14,6 +14,9 @@ import csv, os, re
 # to prevent.
 TEX = ["pacer.tex", "pacer_short.tex"]
 DATA = "data"
+# the generated \input files live beside the manuscript in results/
+OUTDIR = "results"
+OUTTEX = os.path.join(OUTDIR, "pacer-data.tex")
 
 
 def macro(f):
@@ -74,8 +77,9 @@ def main():
             out.append("}\\pacerTdual" + tag)
             out.append("")
 
-    open("pacer-data.tex", "w").write("\n".join(out))
-    print(f"wrote pacer-data.tex ({os.path.getsize('pacer-data.tex')} bytes, "
+    os.makedirs(OUTDIR, exist_ok=True)
+    open(OUTTEX, "w").write("\n".join(out))
+    print(f"wrote {OUTTEX} ({os.path.getsize(OUTTEX)} bytes, "
           f"{len(used)} tables)")
 
 

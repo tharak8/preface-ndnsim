@@ -25,6 +25,8 @@
 
 #include "best-route-strategy.hpp"
 #include "algorithm.hpp"
+
+#include <boost/lexical_cast.hpp>
 #include "common/logger.hpp"
 
 namespace nfd {
@@ -36,17 +38,57 @@ NFD_REGISTER_STRATEGY(BestRouteStrategy);
 const time::milliseconds BestRouteStrategy::RETX_SUPPRESSION_INITIAL(10);
 const time::milliseconds BestRouteStrategy::RETX_SUPPRESSION_MAX(250);
 
+/** \brief the retransmission-suppression interval this instance should use
+ *
+ *  Upstream fixes it at RETX_SUPPRESSION_INITIAL..RETX_SUPPRESSION_MAX and rejects every
+ *  parameter. That interval is BestRoute's only energy knob -- it decides how often an
+ *  aggregated, still-unsatisfied Interest is forwarded again -- and the evaluation sweeps it
+ *  to trace BestRoute's energy/service trade-off, which is not otherwise reachable from a
+ *  scenario.
+ *
+ *  An instance named without parameters gets exactly the upstream values, so the "as deployed"
+ *  operating points still measure stock behaviour. RetxSuppressionExponential holds const
+ *  members and so cannot be assigned after construction, which is why this is a free function
+ *  called from the member-initialiser list rather than a setter.
+ */
+BestRouteStrategy::RetxParams
+BestRouteStrategy::retxParams(const Name& name)
+{
+  RetxParams out{RETX_SUPPRESSION_INITIAL, RETX_SUPPRESSION_MAX};
+  for (const auto& component : parseInstanceName(name).parameters) {
+    std::string param(reinterpret_cast<const char*>(component.value()), component.value_size());
+    auto sep = param.find('~');
+    if (sep == std::string::npos) {
+      NDN_THROW(std::invalid_argument("Format is <parameter>~<value>"));
+    }
+    std::string key = param.substr(0, sep), value = param.substr(sep + 1);
+    try {
+      if (key == "retx-initial") {
+        out.initial = time::milliseconds(boost::lexical_cast<int64_t>(value));
+      }
+      else if (key == "retx-max") {
+        out.max = time::milliseconds(boost::lexical_cast<int64_t>(value));
+      }
+      else {
+        NDN_THROW(std::invalid_argument("Parameter should be retx-initial or retx-max"));
+      }
+    }
+    catch (const boost::bad_lexical_cast&) {
+      NDN_THROW(std::invalid_argument("Invalid value for " + key + ": " + value));
+    }
+  }
+  out.max = std::max(out.max, out.initial);
+  return out;
+}
+
 BestRouteStrategy::BestRouteStrategy(Forwarder& forwarder, const Name& name)
   : Strategy(forwarder)
   , ProcessNackTraits(this)
-  , m_retxSuppression(RETX_SUPPRESSION_INITIAL,
+  , m_retxSuppression(retxParams(name).initial,
                       RetxSuppressionExponential::DEFAULT_MULTIPLIER,
-                      RETX_SUPPRESSION_MAX)
+                      retxParams(name).max)
 {
   ParsedInstanceName parsed = parseInstanceName(name);
-  if (!parsed.parameters.empty()) {
-    NDN_THROW(std::invalid_argument("BestRouteStrategy does not accept parameters"));
-  }
   if (parsed.version && *parsed.version != getStrategyName()[-1].toVersion()) {
     NDN_THROW(std::invalid_argument(
       "BestRouteStrategy does not support version " + to_string(*parsed.version)));

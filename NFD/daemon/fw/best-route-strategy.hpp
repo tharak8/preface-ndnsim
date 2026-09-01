@@ -72,6 +72,17 @@ public: // triggers
 NFD_PUBLIC_WITH_TESTS_ELSE_PRIVATE:
   static const time::milliseconds RETX_SUPPRESSION_INITIAL;
   static const time::milliseconds RETX_SUPPRESSION_MAX;
+
+private:
+  /// the retransmission-suppression interval an instance should use; see the .cpp
+  struct RetxParams
+  {
+    time::milliseconds initial;
+    time::milliseconds max;
+  };
+
+  static RetxParams
+  retxParams(const Name& name);
   RetxSuppressionExponential m_retxSuppression;
 
   friend ProcessNackTraits<BestRouteStrategy>;

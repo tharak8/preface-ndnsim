@@ -122,6 +122,21 @@ private:
   void
   erase(Entry* pitEntry, bool canDeleteNte);
 
+public:
+  /** \brief number of erases that found the entry already detached from the NameTree
+   *
+   *  Non-zero means this process hit the double-erase described in Pit::erase. Reported by
+   *  the PACER scenarios so a run that hit it can be identified rather than trusted.
+   */
+  static uint64_t
+  getDetachedErases()
+  {
+    return s_detachedErases;
+  }
+
+private:
+  static uint64_t s_detachedErases;
+
   /** \brief Finds or inserts a PIT entry for \p interest
    *  \param interest the Interest; must be created with make_shared if allowInsert
    *  \param allowInsert whether inserting a new entry is allowed

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Runs the lr-wpan contention scenario (examples/ndn-maclarn-contention.cpp) across the three
-comparison arms in can-we-address-the-cozy-acorn.md Sec. 4 -- PACER (maclarn), FRESH, and
+Runs the lr-wpan contention scenario (examples/ndn-pacer-contention.cpp) across the three
+comparison arms in can-we-address-the-cozy-acorn.md Sec. 4 -- PACER (pacer), FRESH, and
 stock NFD BestRoute -- at several seeds each, and writes:
 
   results/raw/contention/<arm>/seed_<n>/{app-delays.txt,cs-trace.txt,rate-trace.txt,
@@ -31,7 +31,7 @@ import matplotlib.pyplot as plt
 
 REPO = Path(__file__).resolve().parent.parent
 NS3 = REPO / "ns-3"
-BIN = NS3 / "build/src/ndnSIM/examples/ns3.35-ndn-maclarn-contention-debug"
+BIN = NS3 / "build/src/ndnSIM/examples/ns3.35-ndn-pacer-contention-debug"
 LIBDIR = NS3 / "build/lib"
 RESULTS = REPO / "results"
 RAW = RESULTS / "raw" / "contention"
@@ -40,23 +40,23 @@ PLOTS = RESULTS / "plots"
 
 # period=0.4 (T_D=400ms per the plan's Sec. 2 mapping) and higher demand (nConsumers=75,
 # gamma=0.1, vs. the point-to-point baseline's 50/0.05) than results/README.md's p2p baseline --
-# both changed from that baseline specifically so the maclarn/fresh arms can actually diverge;
-# see ndn-maclarn-contention.cpp's periodSeconds comment for why period=1.0 was a bad default
+# both changed from that baseline specifically so the pacer/fresh arms can actually diverge;
+# see ndn-pacer-contention.cpp's periodSeconds comment for why period=1.0 was a bad default
 # (it made a name's first-ever probe identical between the two arms by coincidence). lambda=0.02
-# per ndn-maclarn-contention.cpp's lambda comment -- 0.1 (re-checked after the oracle-info gain
+# per ndn-pacer-contention.cpp's lambda comment -- 0.1 (re-checked after the oracle-info gain
 # fix) reproducibly crashes several seeds via a pre-existing NFD NameTree/FIB bug under heavy
 # PIT churn; 0.02 verified clean across --RngRun 1-5, but *too* low -- the abandonment
-# threshold never binds at that lambda regardless of rho_c, so maclarn and fresh forward
+# threshold never binds at that lambda regardless of rho_c, so pacer and fresh forward
 # everything and come out bit-identical again (same symptom as the period=1.0 bug, different
 # cause). 0.05 verified both clean across --RngRun 1-5 *and* actually differentiates the arms.
 BASE_ARGS = dict(nProducers=20, nConsumers=75, gamma=0.1, zipfS=0.8, period=0.4,
                  cacheSize=10, probeBudget=5, lambda_=0.05, dutyLow=0.3, dutyHigh=0.9,
                  linkLow=0.5, linkHigh=0.95, simSeconds=120, payloadSize=20, areaRadius=5.0)
 
-ARMS = ["maclarn", "fresh", "best-route"]
+ARMS = ["pacer", "fresh", "best-route"]
 SEEDS = [1, 2, 3, 4, 5]
 
-ARM_COLORS = {"maclarn": "tab:blue", "fresh": "tab:orange", "best-route": "tab:green"}
+ARM_COLORS = {"pacer": "tab:blue", "fresh": "tab:orange", "best-route": "tab:green"}
 
 
 def run_arm(arm, seed):
@@ -134,7 +134,7 @@ def summarize(arm, seed, outdir):
 
 def main():
     if not BIN.exists():
-        sys.exit(f"binary not found: {BIN} -- build ndn-maclarn-contention first")
+        sys.exit(f"binary not found: {BIN} -- build ndn-pacer-contention first")
 
     CSV_DIR.mkdir(parents=True, exist_ok=True)
     PLOTS.mkdir(parents=True, exist_ok=True)
@@ -166,7 +166,7 @@ def main():
     print(f"\nCAVEAT: n={n} seeds/arm. Absolute delivered counts are still small per run "
           "(see contention_comparison_per_seed.csv) -- treat error bars below as indicative, "
           "not a formal significance test. See can-we-address-the-cozy-acorn.md's Verification "
-          "step 3: the claim under test is whether the maclarn/fresh vs. best-route ordering "
+          "step 3: the claim under test is whether the pacer/fresh vs. best-route ordering "
           "*survives* contention.")
 
     def err(metric):
@@ -193,7 +193,7 @@ def main():
 
     for ax in axs:
         ax.grid(True, axis="y", alpha=0.3)
-    fig.suptitle(f"MACLaRN lr-wpan contention run: PACER vs. FRESH vs. NFD BestRoute\n"
+    fig.suptitle(f"PACER lr-wpan contention run: PACER vs. FRESH vs. NFD BestRoute\n"
                 f"(n={n} seeds/arm, error bars = std across seeds -- preliminary, see caveat)")
     fig.tight_layout()
     fig.savefig(PLOTS / "contention_comparison.png", dpi=150)

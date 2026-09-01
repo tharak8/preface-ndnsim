@@ -1,7 +1,6 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /**
- * EnergyTracer - hand-rolled radio energy integration for the MACLaRN lr-wpan contention run
- * (can-we-address-the-cozy-acorn.md, Sec. 1's "EnergyTracer").
+ * EnergyTracer - hand-rolled radio energy integration for the lr-wpan contention scenario.
  *
  * ns-3's lr-wpan module has no first-class energy model (unlike wifi's WifiRadioEnergyModel),
  * so this hooks LrWpanPhy's "TrxStateValue" trace directly and integrates time-in-state x
@@ -11,7 +10,7 @@
  *    across arms (Verification step 5).
  *  - GetAnsweredEnergyJ()/GetUnansweredEnergyJ() -- energy attributed to answered vs.
  *    unanswered probes, i.e. a *measured* e^N/e^R (Verification step 4), when connected to a
- *    MaclarnStrategy via ConnectStrategy(). Attribution approximation: while >1 probe is
+ *    PacerStrategy via ConnectStrategy(). Attribution approximation: while >1 probe is
  *    outstanding on this radio at once, each PHY-active time segment is split evenly across
  *    the currently-open probes -- a real single radio can't be doing two things at once, but
  *    which *content* it's momentarily serving isn't separable from the state trace alone. This
@@ -36,7 +35,7 @@
 
 namespace nfd {
 namespace fw {
-class MaclarnStrategy;
+class PacerStrategy;
 } // namespace fw
 } // namespace nfd
 
@@ -60,11 +59,11 @@ public:
                         double voltage = 3.0);
 
   /**
-   * @brief Wire this tracer's probe-outcome attribution to a live MaclarnStrategy instance.
-   *        Only meaningful for the router's tracer -- producers don't run MaclarnStrategy.
+   * @brief Wire this tracer's probe-outcome attribution to a live PacerStrategy instance.
+   *        Only meaningful for the router's tracer -- producers don't run PacerStrategy.
    */
   void
-  ConnectStrategy(nfd::fw::MaclarnStrategy& strategy);
+  ConnectStrategy(nfd::fw::PacerStrategy& strategy);
 
   double
   GetTotalEnergyJ() const

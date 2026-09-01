@@ -1,7 +1,6 @@
 # Patches to the build environment
 
-Per can-we-address-the-cozy-acorn.md Sec. 0: record every environment patch here so the build
-is reproducible. `ns-3/` itself is not tracked by this repo's git (it's a separate local
+Record every environment patch here so the build is reproducible. `ns-3/` itself is not tracked by this repo's git (it's a separate local
 checkout the top-level `.gitignore`/workflow treats as a build sibling, not a submodule), so
 this file plus the `.patch` files in `ndnsim/patches/` are the *only* durable record of
 anything changed inside it -- if `ns-3/` is ever recreated from a clean ndnSIM/ns-3-dev
@@ -24,8 +23,7 @@ stale binary keeps running) gives no direct hint why.
 
 ## 1. `wscript`: add `lr-wpan` as an ndnSIM module dependency
 
-`utils/energy-tracer.cpp` links against `LrWpanNetDevice`/`LrWpanPhy` (see
-can-we-address-the-cozy-acorn.md Sec. 1's EnergyTracer), which isn't among ndnSIM's stock
+`utils/energy-tracer.cpp` links against `LrWpanNetDevice`/`LrWpanPhy`, which isn't among ndnSIM's stock
 module dependencies. Without this, the module fails to *link* (not compile) with "symbol(s)
 not found for architecture x86_64" for `LrWpanNetDevice::GetPhy()`/its typeinfo.
 

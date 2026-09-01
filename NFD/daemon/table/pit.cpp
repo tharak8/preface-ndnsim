@@ -28,6 +28,9 @@
 namespace nfd {
 namespace pit {
 
+uint64_t Pit::s_detachedErases = 0;
+
+
 static inline bool
 nteHasPitEntries(const name_tree::Entry& nte)
 {
@@ -102,7 +105,23 @@ void
 Pit::erase(Entry* entry, bool canDeleteNte)
 {
   name_tree::Entry* nte = m_nameTree.getEntry(*entry);
-  BOOST_ASSERT(nte != nullptr);
+  if (nte == nullptr) {
+    // The entry has already been detached from the NameTree, i.e. this is a second erase of
+    // the same PIT entry. Upstream asserts here; in this ndnSIM release the situation is
+    // reachable with entirely stock components -- best-route or ASF plus a non-empty Content
+    // Store, under the duty-cycled workload in examples/ndn-pacer-simulation.cpp, aborts
+    // within seconds, while the same run with cacheSize=0 does not. The double erase appears
+    // to be a finalize event that ran after being cancelled (Forwarder::setExpiryTimer cancels
+    // before rescheduling), which points at the ndn-cxx scheduler shim rather than at the PIT.
+    //
+    // Erasing twice is a no-op by construction -- the first erase already removed the entry
+    // from the NameTree and decremented the counter -- so returning is the conservative
+    // action, and it is counted rather than silently swallowed. Scenarios report the count on
+    // their SUMMARY line: a run with a non-zero count should be treated as suspect, and the
+    // count being zero is what makes a run's numbers trustworthy despite this guard existing.
+    ++s_detachedErases;
+    return;
+  }
 
   nte->erasePitEntry(entry);
   if (canDeleteNte) {

@@ -2,8 +2,7 @@
 /**
  * ConsumerZipfBernoulli - a Zipf-popular consumer that issues Interests on a slotted Bernoulli
  * arrival process (Binomial(C, gamma*p_c) per-slot arrivals, at the per-consumer level: each
- * slot, flip one Bernoulli(SlotProbability) coin), ported from generate_arrivals() in
- * python_code/sim.py / MACLaRN_forwarding.ipynb.
+ * slot, flip one Bernoulli(SlotProbability) coin). See docs/PACER.md for the model.
  *
  * Note: ConsumerZipfMandelbrot's own SendPacket()/ScheduleNextPacket() reschedule themselves via
  * *qualified* self-calls (e.g. "ConsumerZipfMandelbrot::ScheduleNextPacket();"), which bypasses
@@ -43,6 +42,22 @@ public:
   virtual void
   SendPacket();
 
+  /** \brief Drop an unanswered request instead of re-queueing it for retransmission.
+   *
+   *  The model has no consumer-side retransmission at all: a request that its episode never
+   *  fetches (abandoned by the threshold rule, or expired after T_D) is simply unserved, and
+   *  the next slot's arrivals are drawn fresh from Binomial(C, gamma*p_c) regardless.
+   *  ndn::Consumer instead re-queues the sequence number forever, and
+   *  SendPacket() drains m_retxSeqs *before* drawing a new content -- so a consumer with a
+   *  backlog stops generating new demand, distorting the arrival process the whole model
+   *  rests on, and every retransmission is also counted again as an issued Interest.
+   *  Retransmission is off by default here for that reason; the router owns retries in this
+   *  model (PacerStrategy re-probes a pending episode every slot until it fetches, gives
+   *  up, or expires).
+   */
+  virtual void
+  OnTimeout(uint32_t sequenceNumber);
+
 protected:
   virtual void
   ScheduleNextPacket();
@@ -54,6 +69,7 @@ private:
 private:
   Time m_slotDuration;
   double m_slotProbability;
+  bool m_retransmission;
   Ptr<UniformRandomVariable> m_slotRand;
 };
 

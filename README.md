@@ -1,11 +1,16 @@
 ndnSIM
 ======
 
-> **This fork adds a MACLaRN/PACER port** — an energy-budgeted, demand-weighted
-> threshold-probing forwarding strategy and matching cache policy, ported from
-> `python_code/2026_Forwarding/pacer/engine.py` and validated against it. See
-> [`docs/MACLARN.md`](docs/MACLARN.md) for what's new, how to build it, and
-> [`docs/VALIDATION.md`](docs/VALIDATION.md) for the ndnSIM-vs-Python comparison. Everything
+> **This tree adds PACER** — an energy-budgeted, demand-weighted
+> threshold-probing forwarding strategy for retrieving transient sensor data from
+> duty-cycled, lossy producers, together with a matching popularity x residual-freshness
+> Content Store policy. **Start at [`TUTORIAL.md`](TUTORIAL.md)** — one guide covering the
+> model, the build, running a first simulation, reading its output, what every source file
+> does, and how the experiment campaign produces the published figures. Then:
+> [`docs/PACER.md`](docs/PACER.md) for a condensed reference;
+> [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md) for the semantics that are easy to get wrong
+> and how each mechanism was checked; and
+> [`docs/PAPER_RESULTS.md`](docs/PAPER_RESULTS.md) for the experiment campaign. Everything
 > below this point is upstream ndnSIM's own README.
 
 [![Build Status](https://travis-ci.org/named-data-ndnSIM/ndnSIM.svg)](https://travis-ci.org/named-data-ndnSIM/ndnSIM)

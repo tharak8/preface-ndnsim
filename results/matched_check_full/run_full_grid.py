@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Full paper-scale ndnSIM sweep: T_SLOTS=20000, 10 seeds, the exact grids
 pacer_short.tex's fig:cache/energy/producers/mcrank use. ~520 base runs, parallelized
-across worker processes; each crashed run (the pre-existing NFD PIT bug, see
-docs/MACLARN.md) gets up to 4 retries with a different seed before being logged as a
-permanent gap. Resumable: re-running this script skips any (figure,X,arm,seed) that
-already has a successful row in full_sweeps.csv.
+across worker processes. Resumable: re-running this script skips any (figure,X,arm,seed)
+that already has a successful row in full_sweeps.csv.
 
-Raw per-run traces (rate-trace.txt alone is ~150-300MB at this scale) are deleted right
-after parsing -- only the summary row (+ probe-counts.txt for the mcrank runs) survives.
+Metrics come from the scenario's own SUMMARY line, which uses pacer/engine.py's
+_summarize() definitions (issued = CS hits + misses at the router; served = hits + every
+request aggregated behind a fetched episode). The ndnSIM tracers are NOT used and are not
+even written: NFD's CsTracer is a stub in this release and AppDelayTracer undercounts
+deliveries (see docs/CORRECTNESS.md, point 10). That also removes the 150-300MB
+rate-trace.txt per run this script used to have to parse and delete.
+
+The retry-on-crash machinery is kept as a safety net, but the NFD PIT assertion that
+motivated it does not reproduce after the pass-2 fixes -- a crash here now means something
+new, so check run.log rather than just letting it retry.
 
 Usage: python3 run_full_grid.py [--workers N]
 """
@@ -21,13 +27,15 @@ from collections import defaultdict
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
-BIN = Path("/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-maclarn-simulation-debug")
+BIN = Path("/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-debug")
 OUT = Path("/Users/tharak/ndnSIM/results/matched_check_full")
 RAW = OUT / "raw"
 MCRANK_DIR = OUT / "mcrank_probe_counts"
 STATE_CSV = OUT / "full_sweeps.csv"
-KEYS = ["figure", "X", "arm", "seed", "attempt", "lam", "issued", "delivered", "SAT", "HR",
-        "mean_delay_s", "probes", "probe_successes", "crashed", "wall_s"]
+KEYS = ["figure", "X", "arm", "seed", "attempt", "lam", "issued", "served", "hits", "SAT", "HR",
+        "mean_delay_slots", "probes", "probe_successes", "mean_energy_per_slot",
+        "episodes_started", "episodes_fetched", "episodes_gave_up", "episodes_expired",
+        "crashed", "wall_s"]
 
 LAM_PROPOSED = 1.5930
 LAM_FRESH = 12.2131
@@ -58,46 +66,22 @@ def all_combos():
 
 
 def parse_run(d, args):
-    def sumfield(path, typ, node_min, field):
-        s = 0.0
-        p = d / path
-        if not p.exists():
-            return 0.0
-        with open(p) as fh:
-            next(fh, None)
-            for line in fh:
-                cols = line.rstrip("\n").split("\t")
-                if len(cols) < 9:
-                    continue
-                if cols[4] == typ and int(cols[1]) >= node_min:
-                    s += float(cols[field])
-        return s
-
-    issued = sumfield("rate-trace.txt", "InInterests", args["nProducers"] + 1, 7)
-    delivered = 0
-    delays = []
-    ap = d / "app-delays.txt"
-    if ap.exists():
-        with open(ap) as fh:
-            next(fh, None)
-            for line in fh:
-                cols = line.rstrip("\n").split("\t")
-                if len(cols) >= 6 and cols[4] == "FullDelay":
-                    delivered += 1
-                    delays.append(float(cols[5]))
-    probes = successes = 0
+    """Read the scenario's SUMMARY line. Everything in it is already in engine.py's units."""
+    blank = dict(issued=0, served=0, hits=0, SAT=float("nan"), HR=float("nan"),
+                 mean_delay_slots=float("nan"), probes=0, probe_successes=0,
+                 mean_energy_per_slot=float("nan"), episodes_started=0, episodes_fetched=0,
+                 episodes_gave_up=0, episodes_expired=0)
     log = d / "run.log"
-    if log.exists():
-        for line in log.read_text(errors="replace").splitlines():
-            if line.startswith("PROBE_TOTALS"):
-                parts = dict(p.split("=") for p in line.split()[1:])
-                probes, successes = int(parts["probes"]), int(parts["successes"])
-    sat = delivered / issued if issued else float("nan")
-    hits = delivered - successes
-    hr = hits / issued if issued else float("nan")
-    mean_delay = sum(delays) / len(delays) if delays else float("nan")
-    return dict(issued=issued, delivered=delivered, SAT=sat, HR=hr, mean_delay_s=mean_delay,
-                probes=probes, probe_successes=successes)
+    if not log.exists():
+        return blank
+    for line in log.read_text(errors="replace").splitlines():
+        if line.startswith("SUMMARY "):
+            out = dict(blank)
+            for kv in line.split()[1:]:
+                k, v = kv.split("=")
+                out[k] = float(v) if ("." in v or "nan" in v or "inf" in v) else int(v)
+            return out
+    return blank
 
 
 def run_attempt(figure, X, arm, seed, attempt, extra):
@@ -127,7 +111,7 @@ def run_attempt(figure, X, arm, seed, attempt, extra):
     row = dict(figure=figure, X=X, arm=arm, seed=seed, attempt=attempt, lam=lam,
                crashed=(rc != 0), wall_s=round(wall, 1))
     row.update(parse_run(d, args))
-    shutil.rmtree(d, ignore_errors=True)  # rate-trace.txt alone can be 150-300MB; don't keep it
+    shutil.rmtree(d, ignore_errors=True)
     return row
 
 

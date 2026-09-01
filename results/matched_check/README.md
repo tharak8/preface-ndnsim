@@ -1,10 +1,10 @@
 # matched_check
 
-Reduced-scale ndnSIM-vs-Python validation data — see [`docs/VALIDATION.md`](../../docs/VALIDATION.md)
+Reduced-scale ndnSIM-vs-Python validation data — see [`docs/CORRECTNESS.md`](../../docs/CORRECTNESS.md)
 for the write-up. Regenerate from scratch:
 
 ```
-python3 run_all_sweeps.py           # drives ns3.35-ndn-maclarn-simulation-debug, ~76-90 runs
+python3 run_all_sweeps.py           # drives ns3.35-ndn-pacer-simulation-debug, ~76-90 runs
 python3 run_python_side_full.py     # pacer/engine.py at the same T_SLOTS/seeds/lambda
 python3 make_plots.py               # renders fig_cache/energy/producers/mcrank.png
 ```
