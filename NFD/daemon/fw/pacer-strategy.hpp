@@ -29,6 +29,7 @@
 #include <ndn-cxx/util/signal.hpp>
 
 #include <cstdint>
+#include <random>
 #include <limits>
 #include <map>
 #include <unordered_map>
@@ -163,6 +164,24 @@ private:
     /// LA only: attempts already spent this duty-cycle period, and which period that was.
     int laStrikes = 0;
     int64_t laStrikesPeriod = std::numeric_limits<int64_t>::min();
+
+    // ---- Section VII's online estimators. Unused unless `estimated~1` is set. ----
+    /// n_hat: the post-confirmation subsample of eq. (7). After a period's first success the
+    /// producer is known awake, so a further probe that period succeeds exactly when the link
+    /// delivers -- these are the only clean Bernoulli(n_i) trials available.
+    uint64_t nTrials = 0, nSuccesses = 0;
+    /// Was the probe now outstanding sent *after* this period was already confirmed? Decided
+    /// at send time, because the outcome itself may confirm the period.
+    bool probePostConfirmed = false;
+    /// d_hat: eq. (8) inverts E[Z] = d(1-(1-n)^M) over periods in which any probe was spent.
+    /// M is the policy's own choice, which is why Remark 8 calls the precision endogenous.
+    uint64_t dPeriods = 0, dAnswered = 0, dProbeTotal = 0;
+    uint32_t probesThisPeriod = 0;
+    bool answeredThisPeriod = false;
+    /// rho_hat: every Interest, *including* those PIT-aggregated onto an open episode.
+    /// Counting PIT insertions instead measures 1-(1-gamma p_c)^C and understates demand by
+    /// the factor m_c -- 49% for the head item here.
+    uint64_t arrivals = 0;
   };
 
   /** \brief which forwarding rule runSlot() applies
@@ -193,6 +212,28 @@ private:
   /** \brief `T_D - (t - episodeStart)`, in slots */
   double
   remainingSlots(const NameState& state, time::nanoseconds now) const;
+
+  /** \brief n_hat from the post-confirmation subsample, eq. (7); the configured fallback
+   *         until the subsample exists */
+  double
+  estLink(const NameState& state) const;
+
+  /** \brief d_hat by inverting eq. (8), floored at m_beliefFloor and capped at 1 */
+  double
+  estDuty(const NameState& state) const;
+
+  /** \brief rho_hat: arrivals per elapsed slot */
+  double
+  estRho(const NameState& state) const;
+
+  /** \brief fold the closing period into the d_hat accumulators (called on rollover) */
+  void
+  closePeriod(NameState& state);
+
+  /** \brief one step of the projected dual descent that maintains lambda from realized
+   *         energy, run once per slot when a target is configured */
+  void
+  updatePrice(size_t probesThisSlot);
 
   /** \brief one slot of the policy: resolve outcomes, expire, rank, abandon, probe */
   void
@@ -231,6 +272,23 @@ private:
   /// capping it here would silently invent a budget-aware baseline the comparison does not
   /// intend.
   Policy m_policy = Policy::PACER;
+
+  // ---- Section VII: run on estimates rather than on registered oracle values ----
+  bool m_estimated = false;         ///< estimated~1 switches the rule onto its own estimates
+  /// Remark 9's first remedy: floor the belief so an early underestimate cannot make itself
+  /// permanent by withholding the probes that would correct it.
+  double m_beliefFloor = 0.0;
+  /// Remark 9's second remedy: probe an item the threshold would abandon, with this
+  /// probability, so that periods with M >= 2 keep occurring and (d,n) stay identifiable.
+  double m_explore = 0.0;
+  /// Projected dual descent on the realized energy deficit. Inactive at m_dualStep = 0, which
+  /// is the fixed-price mode every oracle sweep runs in.
+  double m_dualStep = 0.0;
+  double m_dualTarget = 0.0;        ///< probes/slot the controller drives realized energy to
+  uint64_t m_slotsElapsed = 0;      ///< denominator for rho_hat, and the dual step's clock
+  /// Drawn from ndn-cxx's engine, which ndnSIM seeds from ns-3's RngRun, so exploration is
+  /// reproducible under --rngRun like every other random draw in a run.
+  mutable std::uniform_real_distribution<double> m_uniform{0.0, 1.0};
   /// what oracleInfo() returns for a name SetOracleInfo() was never called for. Per instance,
   /// not a shared static: two strategy instances can be configured differently.
   OracleInfo m_fallbackInfo;

@@ -151,6 +151,15 @@ main(int argc, char* argv[])
   bool oracleInfo = true;      // wire SetOracleInfo()/SetOracleRho()
   std::string wakeSchedule = "bernoulli";   // see DutyCycleProducer::WakeSchedule
   bool demandWeighted = true;  // false = FRESH (Eq. 10's rho_c forced to 1)
+  // Section VII: run the rule on its own estimates of d_i, n_i and rho_c instead of on the
+  // values SetOracleInfo() registers. The duty-cycle *phase* stays oracle-known either way --
+  // the router anchors its belief clock on the producer's period boundary, which Section VII
+  // does not estimate -- so this is "estimated parameters", not "estimated everything".
+  bool estimated = false;
+  double beliefFloor = 0.0;    // Remark 9 remedy 1
+  double explore = 0.0;        // Remark 9 remedy 2: epsilon-exploration
+  double dualStep = 0.0;       // Eq. 5's projected dual descent; 0 = fixed price
+  double dualTarget = 0.0;     // probes/slot the controller drives realized energy to
   std::string policy = "pacer";// "pacer" (this tree's own rule) | "la" (the
                                // naive one-attempt-per-period baseline)
   bool stagger = true;         // independent per-producer duty-cycle phase
@@ -204,6 +213,15 @@ main(int argc, char* argv[])
   cmd.AddValue("oracleInfo", "Hand the strategy/cache policy the true D_TRUE/N_LINK/RHO/phase "
               "per producer, isolating the decision rule from estimation error", oracleInfo);
   cmd.AddValue("demandWeighted", "false = FRESH (force the demand term to 1)", demandWeighted);
+  cmd.AddValue("estimated", "Run on the Section VII estimators instead of oracle d/n/rho "
+               "(the duty-cycle phase stays known)", estimated);
+  cmd.AddValue("beliefFloor", "Floor the belief at this value (Remark 9, remedy 1)", beliefFloor);
+  cmd.AddValue("explore", "Probability of probing an item the threshold would abandon "
+               "(Remark 9, remedy 2). Charged like any other probe", explore);
+  cmd.AddValue("dualStep", "Step size for the projected dual descent on lambda; 0 holds the "
+               "price fixed", dualStep);
+  cmd.AddValue("dualTarget", "Probes/slot the dual controller drives realized energy to",
+               dualTarget);
   cmd.AddValue("policy", "Forwarding rule: pacer (the paper's own) | la (the naive "
                "one-attempt-per-duty-cycle-period baseline; ignores lambda and the probe "
                "budget, as published)", policy);
@@ -408,6 +426,17 @@ main(int argc, char* argv[])
   strategyName.append("slot-offset~"
                       + std::to_string(std::max<int64_t>(1, slot.GetMilliSeconds() * 2 / 5)));
   strategyName.append(std::string("demand-weighted~") + (demandWeighted ? "1" : "0"));
+  strategyName.append(std::string("estimated~") + (estimated ? "1" : "0"));
+  if (beliefFloor > 0.0) {
+    strategyName.append("belief-floor~" + std::to_string(beliefFloor));
+  }
+  if (explore > 0.0) {
+    strategyName.append("explore~" + std::to_string(explore));
+  }
+  if (dualStep > 0.0) {
+    strategyName.append("dual-step~" + std::to_string(dualStep));
+    strategyName.append("dual-target~" + std::to_string(dualTarget));
+  }
   strategyName.append("policy~" + policy);
   // Install(router, ...), NOT InstallAll(): InstallAll() puts a separate PacerStrategy --
   // its own probe budget, its own belief map -- on every producer and consumer too, so every

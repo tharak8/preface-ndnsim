@@ -9,6 +9,8 @@
 #include "common/global.hpp"
 #include "common/logger.hpp"
 
+#include <ndn-cxx/util/random.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -155,6 +157,21 @@ PacerStrategy::processParams(const PartialName& parsed)
       else if (f == "demand-weighted") {
         m_demandWeighted = boost::lexical_cast<bool>(s);
       }
+      else if (f == "estimated") {
+        m_estimated = boost::lexical_cast<bool>(s);
+      }
+      else if (f == "belief-floor") {
+        m_beliefFloor = boost::lexical_cast<double>(s);
+      }
+      else if (f == "explore") {
+        m_explore = boost::lexical_cast<double>(s);
+      }
+      else if (f == "dual-step") {
+        m_dualStep = boost::lexical_cast<double>(s);
+      }
+      else if (f == "dual-target") {
+        m_dualTarget = boost::lexical_cast<double>(s);
+      }
       else if (f == "policy") {
         if (s == "pacer") {
           m_policy = Policy::PACER;
@@ -233,8 +250,11 @@ PacerStrategy::refreshPeriod(NameState& state, time::nanoseconds now)
   // Rolled into a new period (Assumption 2): the producer has redrawn its on/off state, so
   // the belief goes back to the true prior D_TRUE[c] and last period's "confirmed on" is
   // forgotten: on a rollover the belief returns to the producer's true duty cycle.
+  if (state.periodIndex != std::numeric_limits<int64_t>::min()) {
+    closePeriod(state);            // fold the closing period into d_hat before resetting
+  }
   state.periodIndex = k;
-  state.belief = state.info->dutyCycle;
+  state.belief = m_estimated ? estDuty(state) : state.info->dutyCycle;
   state.confirmed = false;
 }
 
@@ -244,6 +264,83 @@ PacerStrategy::remainingSlots(const NameState& state, time::nanoseconds now) con
   double periodSlots = toSeconds(m_dutyPeriod) / toSeconds(m_slotInterval);
   double ageSlots = toSeconds(now - state.episodeStart) / toSeconds(m_slotInterval);
   return periodSlots - ageSlots;
+}
+
+double
+PacerStrategy::estLink(const NameState& state) const
+{
+  if (!m_estimated) {
+    return state.info->linkQuality;
+  }
+  if (state.nTrials == 0) {
+    return m_linkEstimate;          // nothing clean observed yet
+  }
+  // Eq. (7). Clamped away from 0 and 1: q = 1-(1-n)^M in estDuty() divides by this, and a
+  // run of failures early on would otherwise make n_hat = 0 and the duty estimate undefined.
+  double v = static_cast<double>(state.nSuccesses) / static_cast<double>(state.nTrials);
+  return std::min(0.999, std::max(0.001, v));
+}
+
+double
+PacerStrategy::estDuty(const NameState& state) const
+{
+  if (!m_estimated) {
+    return state.info->dutyCycle;
+  }
+  if (state.dPeriods == 0) {
+    return std::max(m_beliefFloor, m_initialBelief);
+  }
+  // Eq. (8): E[Z] = d (1 - (1-n)^M), inverted at the mean M actually spent. M is the
+  // policy's own choice, so a threshold that keeps M at 1 keeps q small and the estimate
+  // noisy -- Remark 9's feedback loop, which m_beliefFloor and m_explore exist to break.
+  double mBar = static_cast<double>(state.dProbeTotal) / static_cast<double>(state.dPeriods);
+  double q = 1.0 - std::pow(1.0 - estLink(state), std::max(1.0, mBar));
+  if (q <= 1e-9) {
+    return std::max(m_beliefFloor, m_initialBelief);
+  }
+  double zBar = static_cast<double>(state.dAnswered) / static_cast<double>(state.dPeriods);
+  return std::min(1.0, std::max(m_beliefFloor, zBar / q));
+}
+
+double
+PacerStrategy::estRho(const NameState& state) const
+{
+  if (!m_estimated) {
+    return state.info->rho;
+  }
+  if (m_slotsElapsed == 0) {
+    return state.info->rho;
+  }
+  // Every Interest, aggregated ones included. Counting PIT insertions instead measures
+  // 1-(1-gamma p_c)^C, which is smaller by exactly the aggregation factor m_c.
+  return static_cast<double>(state.arrivals) / static_cast<double>(m_slotsElapsed);
+}
+
+void
+PacerStrategy::closePeriod(NameState& state)
+{
+  if (state.probesThisPeriod == 0) {
+    return;                          // a period with no probe carries no information about d
+  }
+  ++state.dPeriods;
+  state.dProbeTotal += state.probesThisPeriod;
+  if (state.answeredThisPeriod) {
+    ++state.dAnswered;
+  }
+  state.probesThisPeriod = 0;
+  state.answeredThisPeriod = false;
+}
+
+void
+PacerStrategy::updatePrice(size_t probesThisSlot)
+{
+  if (m_dualStep <= 0.0) {
+    return;                          // fixed-price mode: every oracle sweep runs here
+  }
+  // lambda <- [lambda + eta (E - B)]^+, the projected dual descent of Section IV-C, stepped
+  // once per slot on the realized energy of that slot.
+  double realized = static_cast<double>(probesThisSlot) * m_probeCost;
+  m_lambda = std::max(0.0, m_lambda + m_dualStep * (realized - m_dualTarget));
 }
 
 void
@@ -269,6 +366,7 @@ PacerStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoint
   // the episode's entry; all we add is the count, which is what a success will credit as
   // served.
   ++state.waiting;
+  ++state.arrivals;                  // rho_hat counts every request, not every PIT insertion
   state.pitEntry = pitEntry;
 
   // Hold the PIT entry open for the rest of the episode. Without this NFD would finalize it
@@ -304,6 +402,10 @@ PacerStrategy::beforeSatisfyInterest(const Data& data, const FaceEndpoint& ingre
   // Success branch: belief -> 1.0 and the producer counts as confirmed
   // for the rest of *this* duty-cycle period (Assumption 3). Note this is a strong, not
   // infinite, gain -- a confirmed producer's requests still compete for PROBE_BUDGET.
+  if (state.probeOutstanding && state.probePostConfirmed) {
+    ++state.nTrials; ++state.nSuccesses;   // clean Bernoulli(n_i) trial, eq. (7)
+  }
+  state.answeredThisPeriod = true;
   state.belief = 1.0;
   state.confirmed = true;
   if (state.probeOutstanding) {
@@ -452,6 +554,9 @@ PacerStrategy::runSlot()
       continue;
     }
     state.probeOutstanding = false;
+    if (state.probePostConfirmed) {
+      ++state.nTrials;                     // answered-or-not, this is a link trial
+    }
     if (m_policy == Policy::LA) {
       // A failed attempt is a strike, and the attempt limit is 1, so the
       // episode is abandoned outright. LA keeps no belief, so there is nothing to update.
@@ -467,7 +572,7 @@ PacerStrategy::runSlot()
       // *confirmed* producer's failed re-fetch is pure channel loss (Assumption 3 already
       // resolved the d-uncertainty this period), so belief stays 1.0.
       double d = state.belief;
-      double ni = state.info->linkQuality;
+      double ni = estLink(state);
       double denom = d * (1 - ni) + (1 - d);
       state.belief = denom > 0 ? d * (1 - ni) / denom : d;
     }
@@ -506,14 +611,19 @@ PacerStrategy::runSlot()
       expired.push_back(&kv.first);
       continue;
     }
+    if (m_beliefFloor > 0.0 && state.belief < m_beliefFloor) {
+      // Remark 9's first remedy. Without it an early underestimate is self-confirming: it
+      // tightens the threshold, which cuts M, which degrades the next estimate.
+      state.belief = m_beliefFloor;
+    }
 
     // gain = rho_c * belief * n_i * value - lam * e_bar.
     // FRESH (use_rho_weight=False) forces rho_c to 1. e_bar reduces to m_probeCost exactly
     // when a failed probe costs the same as a successful one. `remaining` is in slots,
     // and rho is per slot,
     // so the whole expression is in the same units the paper's lambda was calibrated in.
-    double rho = m_demandWeighted ? state.info->rho : 1.0;
-    double gain = rho * state.belief * state.info->linkQuality * remaining
+    double rho = m_demandWeighted ? estRho(state) : 1.0;
+    double gain = rho * state.belief * estLink(state) * remaining
                   - m_lambda * m_probeCost;
     ranked.emplace_back(gain, &kv.first, &state);
   }
@@ -533,10 +643,19 @@ PacerStrategy::runSlot()
     NameState& state = *std::get<2>(entry);
 
     if (gain < 0) {
-      // Eq. 8: negative marginal gain -> abandon, and the waiting requests go unserved.
-      NFD_LOG_DEBUG(name << " gain=" << gain << " abandon");
-      endEpisode(name, state, EpisodeEnd::GAVE_UP, now);
-      continue;
+      // Remark 9's second remedy, applied before the give-up rather than after it: with
+      // probability m_explore, spend a probe the threshold would have withheld. This is what
+      // keeps periods with M >= 2 occurring, and with them the separability of (d, n). The
+      // probe is charged like any other, so its cost appears in realized energy.
+      bool explore = m_explore > 0.0 && probed < m_probeBudget
+                     && m_uniform(ndn::random::getRandomNumberEngine()) < m_explore;
+      if (!explore) {
+        // Eq. 8: negative marginal gain -> abandon, and the waiting requests go unserved.
+        NFD_LOG_DEBUG(name << " gain=" << gain << " abandon");
+        endEpisode(name, state, EpisodeEnd::GAVE_UP, now);
+        continue;
+      }
+      NFD_LOG_DEBUG(name << " gain=" << gain << " explore");
     }
     if (probed >= m_probeBudget) {
       // Eq. 7: the single radio's budget for this slot is spent. The episode stays pending
@@ -549,10 +668,15 @@ PacerStrategy::runSlot()
     }
     ++probed;
     state.probeOutstanding = true;
+    state.probePostConfirmed = state.confirmed;
+    ++state.probesThisPeriod;
     afterProbeSent(name);
     NFD_LOG_DEBUG(name << " probe gain=" << gain << " belief=" << state.belief
                   << " remaining=" << remainingSlots(state, now) << "/" << periodSlots);
   }
+
+  ++m_slotsElapsed;
+  updatePrice(probed);
 }
 
 } // namespace fw

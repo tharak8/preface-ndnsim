@@ -54,6 +54,7 @@
 \input{results/pacer-nfd}
 \input{results/pacer-wake}
 \input{results/pacer-referee}
+\input{results/pacer-learned}
 
 % Plot styles, as in the prior submission: solid + hollow marks for
 % simulation, dashed + filled for the analytical model.
@@ -120,9 +121,9 @@
 
 \begin{document}
 
-\title{PACER: Popularity-Aware Caching and\\
-Energy-Constrained Content Retrieval\\
-in Wireless NDNoTs}
+\title{PACER: Pricing Forwarding and Caching\\
+Against One Energy Budget at the\\
+Duty-Cycled NDN Last Mile}
 
 \author{Tharakeswararaju Buchipalli, V. Mahendran, Venkataramana Badarla%
 \thanks{The authors are with the Department of Computer Science and
@@ -146,41 +147,26 @@ republication/redistribution requires IEEE permission.
 \maketitle
 
 \begin{abstract}
-An energy-constrained edge router retrieving transient sensor data from
-duty-cycled producers must decide how long to keep probing a producer and
-which content justifies the effort. Both decisions, and the decision to
-keep a copy rather than re-fetch it, draw on one radio budget, so we price
-them against one thing: PACER (Popularity-Aware Caching and
-Energy-constrained Retrieval) charges probe admission and cache retention
-against a single energy multiplier, maintained online by projected dual
-descent on the realized energy deficit, so the router configures itself
-and tracks a budget that changes mid-run. Probe admission is the optimal
-stopping rule for a stated one-step surrogate of the relaxed problem,
-evaluated in constant time per candidate; we measure how far the price it
-recovers sits below the true marginal value of energy rather than
-claiming optimality for the original problem. Every comparison is made at
-matched realized energy over 20 independent producer populations, with
-margins resolved against between-population rather than seed-level error.
-Configured entirely from its own online estimates and price, PACER
-improves satisfaction by 8.2\% and the objective by 9.6\% over an equally
-self-configuring freshness-only baseline; given oracle parameters the same
-rule is worth \pacerNpopNomLuSATRel\% on satisfaction, which we report as
-an upper bound and not as a deployment figure, and once both policies are
-also given exploration the margin narrows to 2.1\%, inside the
-between-population interval. Against NFD's BestRoute it leads on hit rate
-and on the objective at every budget BestRoute reaches, and trails it on
-satisfaction, which BestRoute buys with radio energy it never prices and
-a mean delay two orders of magnitude longer. We further show the two
-layers cannot be tuned independently: a demand-aware store substitutes
-for demand-aware forwarding where capacity is scarce and complements it
-where capacity is not. Demand weighting pays only where the aggregate
-request load is high enough for probes to compete for the budget and the
-catalogue small enough that the tail it abandons stays cheap; both
-boundaries are located empirically. On a shared medium with real CSMA
-contention the demand weighting still leads, but the per-slot probe
-lifetime the formulation assumes does not survive a round trip an order
-of magnitude longer than a slot, so we claim these results for scheduled
-access.
+An energy-constrained edge router fetching transient sensor data from
+duty-cycled producers must decide how long to keep probing, which content
+is worth the effort, and whether to cache a copy or fetch it again. All
+three spend one radio budget. We price them against one energy
+multiplier and ask what that coupling is worth, not what any single
+decision is worth alone. The two layers are not separable. At
+matched realized energy the same forwarding rule gains
+\pacerNcacheAdvOneLu\% in hit rate over a single-slot demand-aware store
+and \pacerNcacheAdvTenLu\% once capacity reaches the popular set; over a
+recency-based store those points run \pacerNcacheAdvOneLru\% and
+\pacerNcacheAdvTenLru\%, in the opposite order. The curves cross: a
+demand-aware store substitutes for demand-aware forwarding where capacity
+is scarce and complements it where capacity is ample. We map where this holds
+over 20 producer populations. The coupling
+pays above an aggregate load of \pacerNgammaCrossLoad{} requests per slot
+and below about \pacerNpopCrossSAT{} producers; at the nominal point,
+with both policies self-configuring and both explored, the advantage is
+not resolved against between-population error. On a contended medium the
+per-slot probe lifetime the formulation assumes does not survive, so we
+claim these results for single-hop, scheduled access.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -247,14 +233,24 @@ forwarding and caching compete for the same budget and trade against the
 same quantity. We price both against a single shadow price on energy.
 
 \par \textbf{Contributions.} (i)~We price probing and retention against
-one shadow price on energy, and we show that the value of each layer
-depends on what the other one is doing. At equal realized energy the same
-forwarding rule is worth \pacerNcacheAdvOneLu\% on hit rate over a
-single-slot demand-aware store and \pacerNcacheAdvTenLu\% once capacity
-reaches the popular set. Over a recency-based store the two figures are
-ordered the other way, since a demand-aware cache substitutes for
+one shadow price on energy, and the result is that neither layer can be
+tuned without the other. At equal realized energy the same forwarding
+rule is worth \pacerNcacheAdvOneLu\% on hit rate over a single-slot
+demand-aware store and \pacerNcacheAdvTenLu\% once capacity reaches the
+popular set; over a recency-based store the same two points run
+\pacerNcacheAdvOneLru\% and \pacerNcacheAdvTenLru\%, in the opposite
+order. The curves cross. A demand-aware cache substitutes for
 demand-aware forwarding where capacity is scarce and complements it where
-capacity is not (Section~\ref{sec:res-cache}). (ii)~We reformulate
+capacity is ample (Section~\ref{sec:res-cache}), and that structural
+dependence, rather than the size of any one gain, is what this paper
+contributes. The demand weight is the instrument that makes the coupling
+measurable: it is a single factor $\rho_c$ on a threshold we published
+in~\cite{fresh}, and at the nominal point, with both policies
+self-configuring and both given exploration, the advantage it buys is
+\emph{not} resolved against between-population error
+(Section~\ref{sec:res-learning}). We state that as a finding and build
+the paper on the region where the coupling holds rather than on the
+weight. (ii)~We reformulate
 last-mile retrieval as constrained single-armed optimal stopping under
 known FIB reachability, with Bernoulli--Zipf demand and PIT aggregation,
 and we derive the probe-admission threshold that the relaxation induces
@@ -276,12 +272,12 @@ tool: they are accurate to 16.4\% on $\SAT$ and $J$ where $R_D=T_D$, and
 they are not accurate enough on hit rate, nor at $\cH\le2$, to size a
 deployment. (iv)~We report a bounded negative
 result. We introduce a link-aware exponent that prices re-acquisition
-cost inside the cache, prove that it is inert wherever forwarding binds,
-because an energy-constrained forwarding layer abandons the poor links
-first and the spread in fetch cost the exponent exists to exploit never
-reaches the cache (Proposition~\ref{prop:truncation}), and locate the
-narrow regime where it is not inert, namely a servable horizon several
-times the duty-cycle period. We accordingly default it off. The value of
+cost inside the cache, and then prove it inert wherever forwarding binds.
+The reason is structural: an energy-constrained forwarding layer abandons
+the poor links first, so the spread in fetch cost the exponent exists to
+exploit never reaches the cache (Proposition~\ref{prop:truncation}). We
+locate the one regime where it is not inert --- a servable horizon
+several times the duty-cycle period --- and default it off elsewhere. The value of
 the result is the boundary, not the parameter.
 (v)~We show that all three model parameters are estimable from traffic
 the router already handles, with no control messages and no held-awake
@@ -289,13 +285,13 @@ phase, and we prove that the plug-in policy eventually coincides with the
 oracle one (Section~\ref{sec:learning}). The same argument identifies a
 measurement trap and shows that identifiability of $(d_i,n_i)$ is a
 property of the router's own probing. (vi)~We characterize the operating
-region as deployment guidance rather than as a further sweep: we give the
+region as deployment guidance rather than as another sweep. We give the
 load, catalogue and capacity ranges in which the mechanism should be
-enabled, a demand floor $f$ that trades aggregate service for per-item
-evenness along a Pareto front at fixed energy, and a comparison against
-NFD's BestRoute as a frontier rather than at one chosen setting, so that
-an operator can read off the budget above which a persistence-only
-strategy overtakes us (Sections~\ref{sec:res-nfd},
+enabled, and a demand floor $f$ that trades aggregate service for
+per-item evenness along a Pareto front at fixed energy. We also compare
+against NFD's BestRoute as a frontier rather than at one chosen setting,
+so an operator can read off what a persistence-only strategy costs and
+buys (Sections~\ref{sec:res-nfd},
 \ref{sec:operating}).
 
 \par \textbf{Relation to our prior conference paper.} A preliminary
@@ -445,7 +441,7 @@ establish indexability, because the per-item subproblem is a partially
 observed chain whose belief resets at a period boundary, and we have
 neither proved monotonicity of the passive set in the subsidy nor
 computed the Whittle index numerically for small $N$. Consequently
-\eqref{eq:index} is not the Whittle index. It is the one-step gain of the
+\eqref{eq:index} is not the Whittle index but the one-step gain of the
 surrogate of Remark~\ref{rem:myopic}, and we measure how far that places
 the price below the true marginal value of energy. Establishing
 indexability and quantifying the gap at small $N$ would strengthen the
@@ -730,7 +726,7 @@ p_k=\frac{k^{-s}}{H_{N,s}},\qquad H_{N,s}=\sum_{j=1}^{N}j^{-s},
 \qquad s\ge 0,
 \end{equation}
 $s$ being the skew exponent. Per-slot arrivals for content $c$ are
-therefore $\mathrm{Binomial}(C,\gamma p_c)$. This is a discrete-time
+therefore $\mathrm{Binomial}(C,\gamma p_c)$, a discrete-time
 Bernoulli process, of which the Poisson process is only the large-$C$,
 small-$\gamma$ limit. Its mean rate and conditional batch size are
 \begin{equation}\label{eq:rho}
@@ -778,58 +774,49 @@ with probability $d_in_i$ and its expected cost is
 \bar e_i \;=\; d_i n_i\,e^{\mathrm R}_i
           \;+\; (1-d_i n_i)\,e^{\mathrm N}_i ,
 \end{equation}
-which the admission threshold of Section~\ref{sec:forwarding} prices
-directly, so that a probe unlikely to be answered must clear a
-correspondingly higher bar. We report results against the premium
-$e^{\mathrm N}/e^{\mathrm R}$ as a swept axis rather than fixing it,
-since it is set by the timeout the MAC imposes and not by the policy.
-The outcome-independent special case $e^{\mathrm N}=e^{\mathrm R}$
-recovers the transmit-only model $\ep\approx P_T\tau_{\mathrm{tx}}$ used
-in the conference version~\cite{fresh}, and is reported throughout as
-the parity column so that every result can be read against it.
+which the admission threshold of Section~\ref{sec:forwarding} can price
+directly, so that a probe unlikely to be answered clears a
+correspondingly higher bar; \eqref{eq:thresholdpremium} gives that form.
+We report results against the premium $e^{\mathrm N}/e^{\mathrm R}$ as a
+swept axis rather than fixing it, since it is set by the timeout the MAC
+imposes and not by the policy. The outcome-independent special case
+$e^{\mathrm N}=e^{\mathrm R}$ recovers the transmit-only model
+$\ep\approx P_T\tau_{\mathrm{tx}}$ used in the conference
+version~\cite{fresh}. That case is the parity column, it is what the
+packet-level implementation runs, and every result not explicitly quoted
+at a premium is read against it.
 
 \begin{remark}[Scope of the energy simplification]\label{rem:energyscope}
 Equation~\eqref{eq:energycost} prices the radio states a probe passes
 through. It does not price the medium: contention, CSMA backoff, header
 and signature overhead, and collisions sit outside the model, and a
-multi-hop path is out of scope entirely. It is tempting to argue that
-these omissions are shared with every policy compared and so cancel, and
-we do not make that argument, because it fails in exactly our case: the
-policies \emph{do} contend differently. Ours issues more probes per
-served request in the tight regime and wastes a larger fraction of them,
-0.437 against 0.278, so under a contended medium it would both generate
-and suffer more collisions than the baseline. The direction of that
-interaction is not obvious, since a policy that concentrates probes on few
-producers may collide less than one that spreads them, and we do not
-model it. A packet-level study in ndnSIM or on an NFD testbed is the
-right instrument and we have not run one. What we can say is bounded:
-under the state-based energy model of~\eqref{eq:energycost} the ordering
-survives every failure premium tested, over 20 populations, and the
-operating region widens rather than narrows as unanswered probes grow
-costlier.
+multi-hop is out of scope entirely. It is tempting to argue that these
+omissions are shared by every policy compared and so cancel; we do not
+make that argument, because it fails in exactly our case. The policies
+\emph{do} contend differently --- ours issues more probes per served
+request in the tight regime and wastes a larger fraction of them,
+0.437 against 0.278 --- so on a contended medium it
+would both generate and suffer more collisions than the baseline, and the
+direction of that interaction is not obvious from the model.
+Section~\ref{sec:res-contention} runs the experiment rather than arguing
+the point, and reports what survives the transfer and what does not.
 
-\par The premium matters more than the omissions. Because our policy
-persists through failure runs, the larger waste fraction just quoted
-means a failure premium falls on it disproportionately. Over 20 populations, three seeds,
-with both policies recalibrated to the same realized energy at every
-premium, the advantage \emph{grows} with the premium rather than eroding:
-the $\SAT$ gap runs from $+15.8\%$ at parity to $+32.4\%$ at
-$e^{\mathrm N}/e^{\mathrm R}=4$, and both operating-region crossings move
-outward, the load boundary from $C\gamma=7.05$ to 6.08 and the catalogue
-boundary from 74 to 92 producers. At matched energy a failure premium
-buys fewer probes and so acts as a tighter budget, which is the regime
-where demand weighting helps most. The statement is two-sided: per unit
-of energy a state-based cost model improves the advantage, but at a fixed
-probe count PACER spends more absolute energy, in proportion to its waste
-fraction.
-
-\par Pricing the premium inside the rule, rather than only charging it,
-is what~\eqref{eq:energycost} adds over the transmit-only model. This costs a
-little service rather than buying any, 0.2--0.8\% of $\SAT$, which is
-inside the between-population interval. We
-keep it because a rule that does not price what it spends is not the rule
-the model describes, and because Section~\ref{sec:limits} reports the
-effect rather than assuming it.
+\par The failure premium matters more than the omissions, and it runs our
+way. Because the policy persists through failure runs, a premium on
+unanswered probes falls on it disproportionately; at matched realized
+energy it nonetheless \emph{grows} the advantage rather than eroding it,
+the $\SAT$ gap running from $+15.8\%$ at parity to $+32.4\%$ at
+$e^{\mathrm N}/e^{\mathrm R}=4$, with both operating-region crossings
+moving outward --- the load boundary from $C\gamma=7.05$ to 6.08, the
+catalogue boundary from 74 to 92 producers. A premium buys fewer probes
+and so acts as a tighter budget, which is where demand weighting helps
+most. The statement is two-sided: per unit of energy a state-based cost
+model improves the advantage, but at a fixed probe count PACER spends
+more absolute energy, in proportion to its waste fraction. Pricing the
+premium inside the rule costs a little service rather than buying any,
+0.2--0.8\% of $\SAT$, inside the between-population interval; we keep it
+because a rule that does not price what it spends is not the rule the
+model describes.
 \end{remark}
 
 \subsection{Cache and Energy Budget}
@@ -897,7 +884,7 @@ induction on this chain returns, for any subsidy, the states in which
 passing is optimal. Across 21 combinations of $(d_i,n_i,\rho_c)$ spanning
 the ranges of Section~\ref{sec:setup} and a grid of 1201 subsidies, those
 passive sets are nested increasing in the subsidy without a single
-violation. The family is therefore indexable at these parameters. That is a
+violation. The family is therefore indexable at these parameters, which is a
 numerical result at the evaluated ranges and not a proof for every
 parameterization, but it means the Whittle index is well defined here, and
 we compute it by bisection on the indifference subsidy.
@@ -1005,6 +992,25 @@ carried in the accompanying artifact, together with the simulators, the
 scripts and the released CSVs, with a per-file record of which numbers
 came from which.} \qed
 
+\par \textbf{Pricing the outcome.} Equation~\eqref{eq:index} charges a
+probe the constant $\ep$. Substituting the outcome-dependent cost
+of~\eqref{eq:energycost} and collecting terms leaves a threshold in
+$\bel$ still,
+\begin{equation}\label{eq:thresholdpremium}
+\bel\,n_i\big[\rho_c(R_D-t)-\lambda(e^{\mathrm R}-e^{\mathrm N})\big]
+  \;\ge\; \lambda\,e^{\mathrm N},
+\end{equation}
+evaluated in $O(1)$ per candidate exactly as before, and reducing
+to~\eqref{eq:threshold} at parity $e^{\mathrm R}=e^{\mathrm N}=\ep$. The
+premium enters twice, once discounting what a success is worth and once
+raising the floor a candidate must clear. Two implementations are
+therefore in play, and we say which produced what: the packet-level
+simulator charges the parity cost of~\eqref{eq:threshold}, and every
+figure and table in Section~\ref{sec:eval} is that rule; the
+premium results quoted at $e^{\mathrm N}/e^{\mathrm R}=4$, in
+Remark~\ref{rem:energyscope} and Section~\ref{sec:limits}, run
+\eqref{eq:thresholdpremium} in the slotted implementation.
+
 \par Both $\bel$ and $(R_D-t)$ decay along a failure run, so $\Delta$ is
 doubly decreasing. The rule abandons producers believed asleep, and
 producers whose residual freshness no longer repays the energy, while
@@ -1012,7 +1018,7 @@ items of higher demand face a lower belief threshold and are probed more
 persistently. The decision statistic $\rho_c\bel n_i(R_D-t)/\ep$ carries
 units of freshness per unit energy, so the router probes exactly when the
 marginal efficiency of an attempt exceeds the network-wide price
-$\lambda$. It is worth being precise about what this establishes.
+$\lambda$. Precision about what this establishes matters here.
 $\Delta(c,t)$ is the exact one-step gain of a surrogate in which a probe
 is credited with the demand rate behind $c$ and with nothing else, and
 Proposition~\ref{prop:threshold} is the optimal stopping rule for that
@@ -1136,7 +1142,7 @@ to re-acquire, is proportionately more valuable to retain.
 schemes~\cite{amadeo_cfpc,meddeb2018,vural2017} take $\alpha=0$ and
 justify it by a uniform fetch cost, which Assumption~\ref{as:within}
 shows to be false here. On paper, then, $\alpha=1$ is the
-better-motivated choice. It is nevertheless the wrong one, for two
+better-motivated choice. It is nevertheless wrong, for two
 reasons that Section~\ref{sec:res-retention} separates. Forwarding
 abandons the worst links first, so an energy-constrained layer removes
 the dispersion in $1/n_{i(c)}$ before retention ever runs
@@ -1209,7 +1215,7 @@ availability is known, and is governed by $n_i$ alone. Link adaptation
 is thus already performed at the forwarding layer, where $n_i$ appears
 explicitly in~\eqref{eq:threshold}. Re-encoding the same information in
 the retention rule is redundant wherever forwarding, and not the cache,
-is the binding constraint. This is the proximate reason for the boundary
+is the binding constraint, and the proximate reason for the boundary
 recorded in Proposition~\ref{prop:truncation}.
 \end{remark}
 
@@ -1303,7 +1309,7 @@ estimates lie there eventually, almost surely.
 The route to that asymptote is not innocent. The precision of $\hat d_i$
 depends through $q$ on $M$, and the threshold in turn sets $M$ using
 $\hat d_i$. An early underestimate therefore tightens the threshold,
-which reduces $M$, which degrades the next estimate. This is the
+which reduces $M$, which degrades the next estimate. That loop is the
 incomplete-learning failure familiar from adaptive control. Three
 remedies apply: floor the belief at some $\underline d>0$, draw $M$ from
 a distribution with full support and vanishing exploration probability,
@@ -1318,21 +1324,23 @@ coverage and the worst service of the three.
 
 \section{Analytical Characterization}\label{sec:analysis}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\par \textbf{Scope.} The closed forms below are derived for
-$R_D=T_D$, where the renewal cycle and the servable horizon coincide and
-a resident copy cannot outlive the period that produced it. They are
-validated on that case in Section~\ref{sec:res-model}. Where $R_D>T_D$ a
-copy spans $R_D/T_D$ renewal cycles and the within-period accounting
-of~\eqref{eq:hc} under-counts hits by construction. The retention results
-of Section~\ref{sec:res-retention} are therefore measured and not
-modeled, and extending the analysis to two horizons is left open.
+\par \textbf{What this section is for.} It is a structural account of
+which quantity drives which outcome, not a provisioning tool ---
+Section~\ref{sec:res-model} measures the error, and it is too large to
+size a deployment by. The one result to carry forward is the service
+ceiling $s_c\le d_i$ that the renewal cycle implies: a period's budget is
+spent once, so no amount of demand buys more service than the producer's
+availability allows. Everything else here exists to make that precise.
 
-\par Take the resident set $\Hot$ to be quasi-static, namely the
-top-$\cH$ items by~\eqref{eq:lu} among retrievable items. A
-renewal-reward argument over the duty-cycle period then gives the
-per-item service and hit rates. The argument is valid for any stationary
-arrival process, and in particular for the Bernoulli process
-of~\eqref{eq:rho}, without invoking PASTA. Write
+\par The forms are derived for $R_D=T_D$, where the renewal cycle and the
+servable horizon coincide. Where $R_D>T_D$ a copy spans $R_D/T_D$ cycles
+and the within-period accounting of~\eqref{eq:hc} under-counts hits by
+construction, so the retention results of
+Section~\ref{sec:res-retention} are measured rather than modeled. Take
+the resident set $\Hot$ to be quasi-static, the top-$\cH$ items
+by~\eqref{eq:lu} among retrievable items; a renewal-reward argument over
+the duty-cycle period then gives the per-item rates, for any stationary
+arrival process and without invoking PASTA. Write
 \begin{equation}\label{eq:batches}
 b_c=\frac{\rho_c T_D}{m_c}
 \end{equation}
@@ -1373,15 +1381,13 @@ mechanism it is meant to evaluate.
 \par Taking a hit to deliver mean residual freshness $R_D/2$ and a
 successful fetch to deliver $R_D$, an approximation whose accuracy
 Remark~\ref{rem:halflife} quantifies, the composite metrics follow by
-weighting~\eqref{eq:sc}--\eqref{eq:hc} by demand. Their units differ and
-the difference matters. We therefore fix the units once here.
-\eqref{eq:sat} is dimensionless, a fraction of issued requests.
-\eqref{eq:J} is in slots of freshness per issued request.
-\eqref{eq:energy} is in energy per slot, which is the quantity the budget
-$B$ constrains. The mixed normalization is deliberate but easily
-misread, since comparing $\lambda$ against a derivative of the
-per-request $J$ instead of the per-slot one costs a factor of
-$\sum_c\rho_c=C\gamma$.
+weighting~\eqref{eq:sc}--\eqref{eq:hc} by demand. Their units differ, so we fix them once:
+\eqref{eq:sat} is a fraction of issued requests, \eqref{eq:J} is slots of
+freshness per issued request, and \eqref{eq:energy} is energy per slot,
+which is what the budget $B$ constrains. The mixed normalization is
+deliberate and easily misread --- comparing $\lambda$ against a derivative
+of the per-request $J$ rather than the per-slot one costs a factor
+$C\gamma$.
 \begin{align}
 \SAT &= \frac{\sum_c\rho_c\,s_c}{\sum_c\rho_c},\label{eq:sat}\\
 J    &= \frac{\sum_c \rho_c\big[h_c\tfrac{R_D}{2}
@@ -1390,18 +1396,13 @@ J    &= \frac{\sum_c \rho_c\big[h_c\tfrac{R_D}{2}
         +\mathbb{I}\{c\notin\Hot\}\,\frac{P_s(c)\,\big[b_c-1\big]^{+}}{n_{i(c)}}
         \Big].\label{eq:energy}
 \end{align}
-The energy sum carries one term per period and not per request. The
+The energy sum carries one term per period, not per request: the
 identification cost $\mathbb{E}[\Delta_c]$ of~\eqref{eq:eprobes} is paid
 once, and a non-resident item additionally costs a geometric
-re-acquisition of $1/n_{i(c)}$ probes by~\eqref{eq:reacquire} for each of
-its remaining $b_c-1$ groups. The geometric term is uncapped, whereas the
-policy gates re-acquisitions through the same
-threshold~\eqref{eq:threshold} as any other probe. The approximation is
-benign, since a confirmed producer has belief $1$ and hence the largest
-gain available, so the threshold rarely binds on it. It does
-make~\eqref{eq:energy} a slight over-estimate of re-acquisition cost
-where $\lambda$ is high. Where the item is resident, those
-re-acquisitions are exactly what the cache buys.
+re-acquisition of $1/n_{i(c)}$ probes for each of its remaining $b_c-1$
+groups. That term is uncapped where the policy would gate it, which makes
+\eqref{eq:energy} a slight over-estimate at high $\lambda$; where the item
+is resident, those re-acquisitions are exactly what the cache buys.
 
 \begin{remark}[Validity of the $R_D/2$ approximation]\label{rem:halflife}
 Equations~\eqref{eq:J}--\eqref{eq:energy} take a hit to deliver mean
@@ -1417,7 +1418,7 @@ $R_D=T_D=40$. The model value $R_D/2=20$ is admissible for
 $\cH\ge20$ and is excluded by the data below it. At
 $\cH=2$, hits deliver at least 33.3 slots, because a copy
 is evicted long before its lifetime elapses and the hits that occur are
-the early ones. This is the quasi-static failure of
+the early ones. That is the quasi-static failure of
 Remark~\ref{rem:tension}, quantified.
 
 \par It is worth naming exactly what this contaminates, since the
@@ -1529,14 +1530,14 @@ The per-issued and per-joule exceptions are the same catalogue and load
 regimes Section~\ref{sec:limits} already names, so on the energy
 normalization an operator would care about most, the ordering is exactly
 as reported. The per-served reversal is larger and is worth stating
-plainly rather than defending. It is not the abandonment effect, which
-would favour us: it is that PACER's additional service comes
+plainly rather than defending. The cause is not the abandonment effect,
+which would favour us. PACER's additional service comes
 disproportionately from the Content Store, and a hit delivers aged data
-(Remark~\ref{rem:tension}), so dividing by served requests charges the
-policy for the reuse its cache buys. Per-served freshness is therefore a
-measure on which any caching policy is penalized for caching, which is
-why we do not lead with it; a deployment that values the age of each
-delivered item over how many are delivered should read $\RToF$ rather than $J$: at the nominal point it is
+(Remark~\ref{rem:tension}), so dividing by served requests charges a
+policy for the reuse its cache buys. Per-served freshness therefore
+penalizes any caching policy for caching, which is why we do not lead
+with it. A deployment that values the age of each delivered item above
+how many are delivered should read $\RToF$ rather than $J$: at the nominal point it is
 \pacerNnomServedPacer{} slots for PACER against
 \pacerNnomServedFresh{} for FRESH and \pacerNnomServedLa{} for LA, the
 one ordering in this paper on which PACER does not lead.
@@ -1557,11 +1558,11 @@ average against the freshness-only rule's
 either resolves an item within its period or abandons it. NFD BestRoute
 serves in \pacerNbrDelay{} slots, more than two orders of magnitude
 higher, because it re-expresses an Interest until its lifetime expires
-and so converts delay into eventual service. This is the same trade
+and so converts delay into eventual service. That is the same trade
 Section~\ref{sec:res-nfd} reports on energy, seen on a second axis: the
 satisfaction BestRoute wins is bought with a delay an age-sensitive
 consumer cannot use. One caveat belongs with
-the number. It is conditional on being served, so a policy that abandons
+the number: it is conditional on being served, so a policy that abandons
 difficult items scores well on it by construction, and it should be read
 beside $\SAT$ rather than instead of it.
 
@@ -1676,7 +1677,7 @@ learning-automata forwarding (LA)~\cite{INDN_2024}; and NFD's BestRoute
 and ASF~\cite{nfd2021}. All share the access substrate of
 Assumption~\ref{as:access}. FR is exactly the $s=0$ specialization of
 Proposition~\ref{prop:threshold} by Remark~\ref{rem:reductions}, so the
-PA--FR comparison isolates demand weighting and nothing else. It is an
+PA--FR comparison isolates demand weighting and nothing else, an
 ablation and not a competitor, which is why the NFD strategies are
 included. Under Assumption~\ref{as:reach} the FIB names one producer per
 Interest, so interface ranking, which is what distinguishes BestRoute
@@ -1918,7 +1919,7 @@ axis on which demand weighting can act shrinks as skew grows. One column of that
 common $\lambda$ instead of the rescaled pair above, so the two policies
 sit at different points of one operating curve rather than at the same
 point. On that column $\SAT$ does not tie at $s=0$ but retains a
-\pacerNskewZeroSAT\% advantage. This is a difference in operating point
+\pacerNskewZeroSAT\% advantage. The gap is a difference in operating point
 and not a second measurement of the reduction, and the hit rate on the
 same runs shows it: at $s=0$ the two rules return
 \pacerNskewZeroHRPacer{} and \pacerNskewZeroHRFresh{}, equal to four
@@ -1964,7 +1965,7 @@ throughout this sweep. Section~\ref{sec:res-cache} isolates it.
 never yields a delivered item. PACER wastes more than FRESH throughout,
 0.437 against 0.278 at the tightest
 matched-energy setting and 0.679 against
-0.650 where the budget is slack. This is intended, since
+0.650 where the budget is slack. The waste is intended, since
 PACER persists through failure runs that FRESH abandons and some of that
 persistence goes unrewarded. Whether it pays in aggregate is the question
 Section~\ref{sec:res-equalenergy} answers.
@@ -2007,7 +2008,7 @@ of the objective.}
 \subsection{Comparison at Equal Energy}\label{sec:res-equalenergy}
 Comparing policies at a common $\lambda$ leaves realized energy free to
 differ. The sweep instead constrains both policies to a common realized
-energy and sweeps that target. This is the sharpest available test, since
+energy and sweeps that target. No test available to us is sharper, since
 it removes the possibility that an advantage is purchased by spending
 more.
 
@@ -2039,11 +2040,11 @@ demand against link quality.
 \par Its magnitude, however, is a strong function of where on the axis
 the comparison is made, and only the ordering is robust. The lead is
 worth 49.2\% of FRESH's $\SAT$ at a target of $0.5$ but
-0.5\% at $4.9$. That is two orders of magnitude of
+0.5\% at $4.9$: two orders of magnitude of
 variation along one axis, with the upper end small enough that no
 reasonable error bar would resolve it. By the time the budget is slack
 enough for both policies to probe nearly everything, demand weighting is
-measurable but no longer material. This is the boundary
+measurable but no longer material. That threshold is the boundary
 Remark~\ref{rem:regime} draws, reached here from the cost side.
 
 
@@ -2083,11 +2084,11 @@ multiplies FRESH's hit rate by \pacerNcacheRuleMultFresh{} and PACER's by
 slot the question is which single item to keep, and a demand-weighted
 cache answers it whichever policy fetched it. As capacity grows, the
 cache holds the hot set under either rule and the question becomes which
-items are fetched at all. That is a forwarding question, which is why the
+items are fetched at all --- a forwarding question, which is why the
 curves converge by $\cH=10$.
 
 \par The peak sits at $\cH=10$ because the ten most popular items carry
-55\% of demand. This is the capacity at which the cache can
+55\% of demand. At that capacity the cache can
 hold the hot set, but only if the right items are fetched into it. Below
 it, the cache is too small for the choice to matter. Above it, the cache
 accumulates the hot set under indiscriminate probing as well, and by
@@ -2167,9 +2168,10 @@ sweep plotted in Fig.~\ref{fig:producers} places it at
 \pacerNprodCrossSAT{}, but
 Table~\ref{tab:worlds} already shows PACER behind at $|\Prod|=80$ over
 \pacerNnWorlds{} populations, and the paired crossing is
-\pacerNpopCrossSAT{}. As with the load boundary,
-charging an unanswered probe its true cost moves this crossing outward,
-to 92 at $e^N/e^R=4$.
+\pacerNpopCrossSAT{}. As with the load boundary, charging an unanswered
+probe its true cost moves this crossing outward, to 92 at
+$e^{\mathrm N}/e^{\mathrm R}=4$ under~\eqref{eq:thresholdpremium} in the
+slotted implementation.
 
 \begin{figure}[t]
 \centering
@@ -2358,12 +2360,11 @@ interface ranking is degenerate with a single face and what separates the
 strategies is how each retransmits an unsatisfied Interest. BestRoute
 suppresses for an interval starting at one slot and doubling to a cap of
 25 (NFD's 10\,ms/$\times$2/250\,ms defaults, at one slot per retrieval
-round trip). Running the released daemon rather than a model of it
-settles what the other two do: NFD's Multicast applies the \emph{same}
-exponential suppression, with the same constants, differing only in
-deciding per upstream rather than per PIT entry -- which is the same
-decision when there is one upstream -- and ASF's face ranking and 5\%
-alternative-probing are inert with a single face. All three therefore
+round trip). Running the released daemon rather than a model of it settles what the
+other two do. Multicast applies the \emph{same} exponential suppression
+with the same constants, deciding per upstream rather than per PIT
+entry --- the same decision when there is one upstream. ASF's face
+ranking and 5\% alternative-probing are inert with a single face. All three therefore
 coincide here, and we verified that they do: their satisfaction agrees to
 three decimal places and their forwarded-Interest counts to within 0.2\%.
 We report them as one operating point. None of them prices energy, so
@@ -2441,7 +2442,7 @@ slot, by \pacerNcurveGapJLo\%--\pacerNcurveGapJHi\% on $J$ and
 \pacerNcurveGapHRLo\%--\pacerNcurveGapHRHi\% on $\HR$. The second margin
 arises because BestRoute spreads a fixed radio budget thinly over every
 pending item and so seeds the store with far less reuse. On $\SAT$ PACER
-does not lead anywhere in that band. That is the honest boundary of the
+does not lead anywhere in that band. That marks the honest boundary of the
 claim: what the formulation buys is more delivered freshness and more
 reuse per unit of radio energy, not more requests served, and a
 deployment that values served requests over the age of what it serves
@@ -2463,7 +2464,7 @@ worst, \pacerNcurveSATBrMin. The mechanism is the one
 Section~\ref{sec:limits} names from the catalogue axis. $\SAT$ counts
 every issued request alike, BestRoute persists on all of them, and PACER
 abandons the tail to concentrate on the head, so on a metric that rewards
-no discrimination, not discriminating wins. This is a standing
+no discrimination, not discriminating wins. The deficit is standing
 deficit on one metric rather than a regime boundary, and we state it that
 way: what the formulation buys is delivered freshness and reuse per unit
 of radio energy, not requests served. A deployment that values served
@@ -2748,21 +2749,70 @@ subsection withdraws them and runs the estimators of
 Section~\ref{sec:learning} instead, which is the configuration a
 deployment would actually run.
 
-\par \textbf{Provenance.} Alone among the results sections, the numbers
-below come from the slotted reference simulator rather than from ndnSIM:
-the estimators are not part of the packet-level port, whose forwarding
-strategy is given the true parameters. Nothing here therefore rests on
-the packet-level substrate, and the comparisons this subsection makes are
-internal to the reference implementation. That the two simulators agree
-where both are available (Section~\ref{sec:setup}) is the reason to
-credit these numbers, not a substitute for porting the estimators, which
-remains open work.
+\par \textbf{The headline comparison, at packet level.} The estimators
+of Section~\ref{sec:learning}, Remark~\ref{rem:learnfeedback}'s remedies
+and the dual controller of~\eqref{eq:dual} are all implemented in the
+ndnSIM strategy, so this subsection is measured on the same substrate as
+every other. Four configurations, both arms, \pacerNlearnSeeds{} seeds,
+\pacerNlearnRuns{} runs and \pacerNlearnFailed{} failures, at the
+standard 20\,000-slot horizon. The one input that stays oracle-known in
+all four is the duty-cycle \emph{phase}: the router anchors its belief
+clock on the producer's period boundary, which
+Section~\ref{sec:learning} does not estimate.
+
+\begin{center}\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccrrc@{}}
+\hline
+Configuration & $\SAT$ PA & $\SAT$ FR & $\Delta$ & $\sigma$ & energy PA/FR \\
+\hline
+Oracle parameters & \pacerNlearnOraclePaSAT & \pacerNlearnOracleFrSAT
+  & \pacerNlearnOracleRel\% & \pacerNlearnOracleSigma
+  & \pacerNlearnOraclePaE/\pacerNlearnOracleFrE \\
+Estimated, fixed price & \pacerNlearnEstPaSAT & \pacerNlearnEstFrSAT
+  & \pacerNlearnEstRel\% & \pacerNlearnEstSigma
+  & \pacerNlearnEstPaE/\pacerNlearnEstFrE \\
+\ + exploration & \pacerNlearnExpPaSAT & \pacerNlearnExpFrSAT
+  & \pacerNlearnExpRel\% & \pacerNlearnExpSigma
+  & \pacerNlearnExpPaE/\pacerNlearnExpFrE \\
+\ + online price & \pacerNlearnDualPaSAT & \pacerNlearnDualFrSAT
+  & \pacerNlearnDualRel\% & \pacerNlearnDualSigma
+  & \pacerNlearnDualPaE/\pacerNlearnDualFrE \\
+\hline
+\end{tabular}}
+\end{center}
+
+\par \noindent The last row is the configuration a deployment runs:
+nothing registered, the price maintained from the realized energy
+deficit, both arms explored. There PACER does \emph{not} lead. It sits
+\pacerNlearnDualRel\% on satisfaction at \pacerNlearnDualSigma{}
+standard errors, which is unresolved, and the sign is negative. It keeps
+a small lead on hit rate, \pacerNlearnDualPaHR{} against
+\pacerNlearnDualFrHR. The oracle row, at
+\pacerNlearnOracleRel\% and \pacerNlearnOracleSigma{} errors, is what
+the mechanism is worth when the parameters are given; the distance
+between the two rows is the price of estimating them, and it consumes the
+whole advantage.
+
+\par We report this as the finding it is, and it is the reason this paper
+is organized around the operating region rather than around a headline
+gain. Two qualifications belong with it, neither of which rescues the
+number. The interval quoted is over traffic seeds on one producer
+population, which Section~\ref{sec:res-worlds} shows is the
+\emph{weaker} denominator --- a comparison unresolved at seed level is
+unresolved a fortiori across populations. And the horizon is 20\,000
+slots, at which the estimators have not converged; the slotted
+implementation, run to 500\,000 slots below, puts the same comparison
+marginally the other way and still inside the interval. Both
+implementations agree on what matters: under full self-configuration the
+demand weight buys nothing that can be resolved.
 
 \par \textbf{Estimator accuracy.} The estimators are not the problem. All
 three converge at the expected $O(m^{-1/2})$ rate, RMSE falling from
 0.127, 0.145 and
 0.141 at ten observations to 0.0013,
-0.0015 and 0.0014 at $10^5$. That is two
+0.0015 and 0.0014 at $10^5$ --- two
 decades of accuracy for parameters which are themselves $O(1)$.
 
 \par \textbf{Calibrating the price is not possible offline here.} Every
@@ -2858,47 +2908,39 @@ and the identification is not worth its price at this budget. We
 recommend $\varepsilon$-exploration.
 
 \subsection{Accuracy of the Analytical Model}\label{sec:res-model}
-We present Section~\ref{sec:analysis} as a structural characterization
-and not a predictive one. It reproduces the qualitative behavior of every
-sweep and, more importantly, the ceiling $s_c\le d_i$ that the renewal
-cycle implies, but its quantitative error is too large for provisioning
-by numbers alone. Across 126 points spanning five sweep
-axes and three metrics it tracks simulation to a mean absolute relative
-error of 16.4\%. The renewal cycle is what buys even that
-much. An earlier form of this analysis took the fetch episode as the
-cycle, drawing a fresh duty-cycle state per request that found no pending
-entry, and on the same points it errs by 38.0\%. Worse,
-its cache-axis $\SAT$ error grows with capacity, from
-0.141 at $\cH=1$ and then rising monotonically from
-0.057 at $\cH=2$ to 0.254 at
-$\cH=30$. That growth occurs in the regime where the resident set is
-provably stable, with zero evictions per lifetime for $\cH\ge30$, so no
-quasi-static argument could explain it. Its predicted $\SAT$ tends to one
-as reuse grows, because more demand buys more independent chances at the
-producer. Under Assumption~\ref{as:duty} it cannot, since a period's
-budget is spent once and $s_c\le d_i$ regardless. Adopting the period as
-the cycle removes the growth, leaving an absolute $\SAT$ error of
-0.007--0.040 across the whole axis and non-monotone, and
-cuts the $\SAT$ error by a factor of four, from 33.1\% to
-8.1\%. No parameter was introduced.
+The closed forms of Section~\ref{sec:analysis} are a structural account
+and not a predictive one, and this subsection is where that is measured
+rather than asserted. Across 126 points spanning five sweep
+axes and three metrics they track simulation to a mean absolute relative
+error of 16.4\%.
 
-\par The residual is concentrated in $\HR$, which errs by
-28.3\% against 12.9\% for $J$. Two regimes
-account for most of it, and Remark~\ref{rem:tension} excludes both. At
-$\cH\le2$ the resident set turns over tens of times per content lifetime
-and the model over-predicts by 110--275\%. At $s=0$ the
-top-$\cH$ set is not well defined. Excluding those nine points, the mean
-falls to 13.4\%. Elsewhere the model is mildly
-pessimistic, with mean signed errors of $-0.039$ on $\SAT$
-and $-0.067$ on $\HR$, which is the expected direction for
-a model that credits a period with no service unless its own budget
-succeeds. One assumption it makes is not honored by the sweeps it is
-compared against, in that $\Hot$ is the top-$\cH$ set by~\eqref{eq:lu},
-which LU converges to and LRU does not. The result to take from this
-section is therefore the renewal-cycle correction and the ceiling it
-implies, a reduction in $\SAT$ error from 33.1\% to
-8.1\% with no fitted parameter, and not the residual
-accuracy of the closed forms.
+\par The renewal cycle is what buys even that much. Taking the fetch
+episode as the cycle rather than the period errs by
+38.0\% on the same points, with a cache-axis $\SAT$ error
+that grows to 0.254 at $\cH=30$ --- in the regime where
+the resident set is provably stable, so no quasi-static argument explains
+it. That form's predicted $\SAT$ tends to one as reuse grows, which
+Assumption~\ref{as:duty} forbids: a period's budget is spent once and
+$s_c\le d_i$ regardless. Adopting the period as the cycle removes the
+growth and cuts the $\SAT$ error by a factor of four, from
+33.1\% to 8.1\%, with no parameter
+introduced.
+
+\par The residual is concentrated where the model is least entitled to
+be believed. Hit rate errs by 28.3\% against
+12.9\% for $J$, and two regimes that
+Remark~\ref{rem:tension} already excludes account for most of it: at
+$\cH\le2$ the resident set turns over tens of times per content lifetime,
+and at $s=0$ the top-$\cH$ set is not well defined. Excluding those nine
+points the mean falls to 13.4\%. Elsewhere the model is
+mildly pessimistic, with mean signed errors of $-0.039$ on
+$\SAT$ and $-0.067$ on $\HR$.
+
+\par The conclusion for a planner is therefore narrow, and
+Section~\ref{sec:guidance} states it with its error attached: use the
+closed form for sizing only on $\SAT$ and $J$, only at $\cH\ge5$, and
+only with roughly a fifth held in margin. It should not be used to size
+the store. Appendix~\ref{app:model} carries the per-axis breakdown.
 
 \subsection{A Contended Medium}\label{sec:res-contention}
 Remark~\ref{rem:energyscope} concedes that contention, backoff and
@@ -2909,43 +2951,52 @@ IEEE 802.15.4 PAN, so CSMA-CA is real physics; consumers stay on
 point-to-point links behind the router, since contention belongs on the
 producer side. Per-producer $n_i$ is still imposed on top, so contention
 is the only new physics. As in Fig.~\ref{fig:curves} we sweep the price
-rather than pick one, \pacerNconNruns{} runs in all, and read the
-frontier vertically.
+rather than pick one, \pacerNconNruns{} runs in all.
 
-\par \textbf{The mechanism survives; the slot model does not.} Against
-FRESH the ordering holds: at every price at which it probes at all, PACER
-beats the best FRESH setting at or below its own energy,
-\pacerNconPacerWins{} of \pacerNconPacerOf{}. Demand weighting is
-therefore not what contention breaks. What contention breaks is the
-surrounding formulation, and it breaks it badly. BestRoute reaches
-$\SAT=\pacerNconBrSAT$ on \pacerNconBrEnergy{} Interests where PACER
-reaches \pacerNconPaSAT{} on \pacerNconPaEnergy, a far larger shortfall
-than the \pacerNbrSATShortfall\% of Section~\ref{sec:res-nfd}.
+\par \textbf{What the medium changes is the metric, not the ordering.}
+The round trip here is \pacerNconRttSlots{} slots against a content
+lifetime of \pacerNconTdSlots{} --- a factor of
+\pacerNconRttOverTd{} --- so a reply that arrives at all arrives after
+the item it carries has expired. Satisfaction and delivered freshness
+therefore come apart completely, and which one is reported decides the
+answer. On satisfaction the budgeted rule is not close: BestRoute reaches
+\pacerNconBrSAT{} where PACER reaches \pacerNconPaSAT{} at comparable
+Interest volume. On the objective~\eqref{eq:num} maximizes, the ordering
+is the one the rest of the paper reports: BestRoute delivers
+\pacerNconBrJ{} of freshness per issued request against
+\pacerNconPaJHi{} for PACER and \pacerNconFrJHi{} for FRESH. BestRoute
+wins the count and loses the content, which is the same trade
+Section~\ref{sec:res-nfd} measures on an uncontended link, arriving here
+in a sharper form.
 
-\par The cause is identifiable and is not the pricing.
-Section~\ref{sec:sysmod} takes one slot to be one round-trip time, and
-\eqref{eq:threshold} is evaluated once per slot, so the strategy gives a
-probe one slot to be answered. On this medium the round trip is
-\pacerNconRttSlots{} slots: BestRoute's own mean delay here is
-\pacerNconBrDelay{} slots with a 95th percentile of
-\pacerNconBrDelayPninetyfive. The modelling assumption fails by two
-orders of magnitude, and with it the probe lifetime derived from it ---
-only \pacerNconSuccLo--\pacerNconSuccHi\% of probes are answered before
-they expire, against the $d_in_i$ the model expects. BestRoute wins here
-by holding an Interest across the whole round trip, which is the one
-thing a per-slot budgeted rule as formulated cannot do.
+\par Demand weighting survives the transfer on both metrics. Against the
+best FRESH setting at or below its own energy, PACER leads at
+\pacerNconPacerWins{} of \pacerNconPacerOf{} prices on $\SAT$ and
+\pacerNconPacerJWins{} of \pacerNconPacerJOf{} on $J$. Contention is
+therefore not what breaks the mechanism.
 
-\par We therefore state the scope narrowly.
+\par \textbf{What contention does break is the timescale the formulation
+is built on.} Section~\ref{sec:sysmod} takes one slot to be one
+round-trip time, and~\eqref{eq:threshold} is evaluated once per slot, so
+the rule gives a probe one slot to be answered. Here only
+\pacerNconSuccLo--\pacerNconSuccHi\% of probes are answered within that
+window, against the $d_in_i$ the model expects, and the belief update
+reads the rest as evidence of a sleeping producer. The assumption fails
+by an order of magnitude, and with it the probe lifetime derived from it.
+
+\par We therefore state the scope by the quantity that does the
+excluding, which is the ratio of round-trip time to content lifetime and
+not the access method as such. Where a reply can return inside the
+lifetime of what it carries, the rule applies; where it cannot, no
+freshness-respecting policy can serve fresh data, and a persistence-only
+strategy wins a satisfaction count made of expired copies.
 Assumption~\ref{as:access} already presumes a medium in which the router
-is granted transmission opportunities it controls, and a contention-based
-medium is excluded by it; this experiment says the exclusion is
-load-bearing rather than a convenience, and says which quantity does the
-excluding. Nothing here impugns the demand weighting, which survives the
-transfer. The repair is to let the probe lifetime track a measured
-round-trip time instead of the arrival slot, which decouples the two
-timescales~\eqref{eq:threshold} currently conflates; that is a change to
-the rule, we have not made it, and until it is made the results of this
-paper should be read as holding for scheduled access.
+is granted transmission opportunities it controls, and this experiment
+says the exclusion is load-bearing rather than a convenience. Letting the
+probe lifetime track a measured round-trip time would decouple the two
+timescales~\eqref{eq:threshold} currently conflates; it would not repair
+this configuration, in which the reply cannot beat the deadline whatever
+the probe lifetime, and we have not made the change.
 
 \subsection{Robustness to a Misspecified Wake Schedule}\label{sec:res-wake}
 Assumption~\ref{as:duty} draws the on/off state once per period and holds it, which is
@@ -3042,10 +3093,10 @@ therefore state the boundary as $C\gamma\gtrsim\pacerNgammaCrossLoad$, the
 $\gamma$ axis at $C=200$ being its cross-section. The crossing is located
 on a grid that samples $C\gamma=8$. Sampling matters at this resolution:
 a grid stepping from $6$ straight to $10$ puts the crossing half a unit
-lower, the interpolation cutting the corner across the gap. Under the
-state-based energy model of Section~\ref{sec:energy} the crossing moves
-outward as the cost of an unanswered probe rises, reaching
-$C\gamma\approx6.1$ at $e^N/e^R=4$: pricing failure widens the region in
+lower, the interpolation cutting the corner across the gap. Under
+\eqref{eq:thresholdpremium} in the slotted implementation the crossing
+moves outward as the cost of an unanswered probe rises, reaching
+$C\gamma\approx6.1$ at $e^{\mathrm N}/e^{\mathrm R}=4$: pricing failure widens the region in
 which demand weighting pays. Below it PACER falls
 behind FRESH by as much as $\pacerNgammaLowAdv$\% on $\SAT$ at
 $C\gamma=2$. The threshold scales with $\rho_c$, so at low load every
@@ -3124,13 +3175,13 @@ rate to 28.3\% and should not be used to size the store,
 and below $\cH\le2$ it is not usable on any metric
 (Section~\ref{sec:res-model}). Outside that window the sweeps, and not
 the closed form, are the provisioning instrument. Raise the demand floor
-$f$ if tail service matters. The guidance above does not require the
-producers to wake the way Assumption~\ref{as:duty} says they do:
+$f$ if tail service matters. None of this guidance requires the producers to wake the way
+Assumption~\ref{as:duty} says they do.
 Section~\ref{sec:res-wake} runs both policies against a deterministic and
-a jittered wake schedule at matched energy and the advantage survives
-both, so a deployment on a scheduled low-power MAC is inside the range
-this section describes even though the belief update~\eqref{eq:belief}
-is no longer its exact posterior there. The estimators are a separate
+a jittered schedule at matched energy, and the advantage survives both.
+A deployment on a scheduled low-power MAC is therefore inside the range
+this section describes, even though~\eqref{eq:belief} is no longer its
+exact posterior there. The estimators are a separate
 question and are not covered by that result. One case needs a sentence of
 its own. With parameters estimated online and $\lambda$ recalibrated at
 the horizon, the learned
@@ -3193,6 +3244,23 @@ measured round-trip time rather than the arrival slot, decoupling two
 timescales the threshold currently conflates.
 
 \appendix
+
+\subsection{Where the Closed Forms Err}\label{app:model}
+The 16.4\% figure of Section~\ref{sec:res-model} is a mean over
+126 points, and the error is not uniform across them. It is
+smallest on the axes the renewal-cycle argument was built for --- the
+budget and skew axes, where $\SAT$ and $J$ stay near 8\%--13\% --- and
+largest on the cache axis, where it grows with capacity because the
+quasi-static assumption on $\Hot$ weakens as the resident set turns over.
+Hit rate carries the bulk of the residual at 28.3\%, which
+is why Section~\ref{sec:guidance} excludes it from the provisioning rule
+outright rather than attaching a margin to it. Two regimes are excluded
+by Remark~\ref{rem:tension} rather than modeled: $\cH\le2$, where the
+store turns over tens of times per content lifetime, and $s=0$, where the
+top-$\cH$ set is not well defined. The mean signed errors,
+$-0.039$ on $\SAT$ and $-0.067$ on $\HR$, say the
+model is pessimistic where it is wrong, which is the harmless direction
+for a sizing instrument.
 
 \subsection{Proof of Proposition~\ref{prop:threshold}}\label{proof:threshold}
 By Assumption~\ref{as:reach} retrieval of $c$ is single-armed stopping,

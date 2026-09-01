@@ -211,10 +211,12 @@ comparison only, not a stand-in for estimated parameters.
 
 ## Known limitations
 
-- **Online estimators are not implemented.** There is no learned `d`, `n` or `rho`, no
-  exploration variant and no online dual control; `lambda` is set per run rather than maintained
-  by a controller. Everything else the evaluation needs is here: the learning-automata baseline
-  (`--policy=la`), all five retention rules, and the stock NFD strategies as deployed baselines.
+- **The duty-cycle phase is never estimated.** `--estimated` puts the rule on its own
+  estimates of `d`, `n` and `rho` (Section VII), with Remark 9's remedies behind
+  `--beliefFloor` and `--explore` and the price maintained by `--dualStep`/`--dualTarget`. The
+  period *boundary* stays oracle-known either way: the router anchors its belief clock on it,
+  and Section VII does not estimate it. So "self-configuring" here means the parameters, not
+  the clock.
 - **ndnSIM's tracers do not measure what the scenario measures**, so results do not use them.
   NFD's `CsTracer` is a stub in this release (`Connect()` never wires up the hit/miss signal),
   and `AppDelayTracer` undercounts deliveries: `ndn::Consumer` keys per-request state by

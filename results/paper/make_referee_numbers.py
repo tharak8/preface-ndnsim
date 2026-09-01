@@ -44,9 +44,11 @@ def main():
     m["pacerNconNruns"] = str(n)
     fr = defaultdict(list)
     for (arm, lam), v in d.items():
+        iss = mean(col(v, "issued"))
         fr[arm].append((mean(col(v, "probes_out")), mean(col(v, "SAT")), lam,
                         mean(col(v, "probes")), mean(col(v, "probe_successes")),
-                        mean(col(v, "mean_delay_slots")), mean(col(v, "p95_delay_slots"))))
+                        mean(col(v, "mean_delay_slots")), mean(col(v, "p95_delay_slots")),
+                        mean(col(v, "J")) / iss if iss else float("nan")))
     for a in fr:
         fr[a].sort()
 
@@ -76,6 +78,27 @@ def main():
     m["pacerNconSuccLo"] = f"{min(succ):.1f}"
     m["pacerNconSuccHi"] = f"{max(succ):.1f}"
     m["pacerNconRttSlots"] = f"{br[5]:.0f}"
+
+    # The objective, which is the comparison the medium does *not* overturn. Satisfaction and
+    # delivered freshness decouple here: the round trip is far longer than the content
+    # lifetime, so BestRoute's satisfaction is bought with copies that have already expired.
+    m["pacerNconBrJ"] = f"{br[7]:.3f}"
+    m["pacerNconPaJHi"] = f"{max(x[7] for x in fr['pacer']):.3f}"
+    m["pacerNconFrJHi"] = f"{max(x[7] for x in fr['fresh']):.3f}"
+    jwins = jtot = 0
+    for e, _sat, _lam, _p, _s, _d, _p95, j in fr["pacer"]:
+        if e <= 0:
+            continue
+        cand = [x[7] for x in fr["fresh"] if 0 < x[0] <= e * 1.05]
+        if not cand:
+            continue
+        jtot += 1
+        jwins += j > max(cand)
+    m["pacerNconPacerJWins"] = str(jwins)
+    m["pacerNconPacerJOf"] = str(jtot)
+    # T_D in slots on this medium: period 0.4 s at a 40 ms slot.
+    m["pacerNconTdSlots"] = "10"
+    m["pacerNconRttOverTd"] = f"{br[5] / 10.0:.1f}"
 
     # ---- M4: time to service ----------------------------------------------------------
     d, n = group("delay_percentiles/curves_runs.csv", lambda r: (r["arm"], r["X"]))

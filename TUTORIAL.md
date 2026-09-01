@@ -327,6 +327,10 @@ define an operating point:
 | `--cachePolicy` | lru | `lru` \| `lfu` \| `cfpc` \| `lu` \| `calu` |
 | `--cacheSize` | 10 | Content Store capacity `C_H` |
 | `--oracleInfo` | true | Hand the strategy each producer's true `d_i`, `n_i`, `rho_c` and phase |
+| `--estimated` | false | Run on the Section VII estimators instead; the phase stays known |
+| `--beliefFloor` | 0 | Floor the belief (Remark 9, remedy 1) |
+| `--explore` | 0 | Probability of probing an item the threshold would abandon (remedy 2) |
+| `--dualStep` / `--dualTarget` | 0 | Maintain `lambda` by projected dual descent to a target energy |
 
 ### Reproducibility
 
@@ -353,7 +357,10 @@ error.
 
 Without a registration for a name, the strategy falls back to flat globals
 (`m_initialBelief = 0.7`, `m_linkEstimate = 0.8`). That is a "what if the router knows nothing"
-comparison, not a stand-in for estimated parameters — no online estimators are implemented.
+comparison, not a stand-in for estimated parameters. For those, use `--estimated=true`, which
+puts the rule on the Section VII estimators of `d_i`, `n_i` and `rho_c`; add `--beliefFloor`
+and `--explore` for Remark 9's remedies, and `--dualStep`/`--dualTarget` to maintain the price
+online instead of fixing it. The duty-cycle *phase* stays known even then.
 
 ### The contention scenario
 
