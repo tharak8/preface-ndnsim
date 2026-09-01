@@ -155,17 +155,16 @@ one multiplier exposes a structural result neither layer shows alone:
 forwarding under an energy budget abandons the poor links first,
 truncating exactly the dispersion in fetch cost that a link-aware
 retention rule exists to exploit, so that rule is provably inert wherever
-forwarding binds. Empirically the two layers substitute where capacity is
-scarce and complement where it is ample, the curves crossing in opposite
-directions under demand-aware and recency-based stores. Against a
+forwarding binds. Empirically the layers substitute where capacity is scarce
+and complement where it is ample, the curves crossing under demand-aware
+and recency-based stores. Against a
 persistence-only NDN strategy the ordering turns on the deadline: it
 serves far more requests, \pacerNbrSATdShare\% of them after the item has
 expired, and once satisfaction is conditioned on arriving in time we lead
-at every budget it reaches. We map where the coupling pays over 20
-producer populations. Two scope conditions are results, not caveats:
+at every budget it reaches. We map where the coupling pays over 20 populations. Two scope conditions are results, not caveats:
 under estimated rather than known parameters the demand weight buys
 nothing resolvable, and where the round trip exceeds the content lifetime
-the two satisfactions decouple entirely. Quoted percentages are at known parameters, single hop.
+the two satisfactions decouple entirely. Energy is modelled from published radio-state currents, not measured. Quoted percentages are at known parameters, single hop.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -256,7 +255,7 @@ reaches the popular set; over a recency-based store those points run
 \pacerNcacheAdvOneLru\% and \pacerNcacheAdvTenLru\%, in the opposite
 order. The curves cross: a demand-aware cache substitutes for
 demand-aware forwarding where capacity is scarce and complements it where
-capacity is ample (Section~\ref{sec:res-cache}). Both figures are at
+capacity is ample (Section~\ref{sec:res-sweeps}). Both figures are at
 known parameters, and at the nominal point, with both policies
 self-configuring and both explored, the advantage the weight buys is
 \emph{not} resolved against between-population error
@@ -429,7 +428,7 @@ $\alpha=0$ variant combines exactly the quantities CFPC does. What we add
 is that popularity becomes admissible at the forwarding decision once FIB
 reachability is granted, and there the two layers substitute at small
 capacity and complement at large capacity
-(Section~\ref{sec:res-cache}). Section~\ref{sec:res-retention} compares
+(Section~\ref{sec:res-sweeps}). Section~\ref{sec:res-retention} compares
 against CFPC itself, ported from its Section~III and not reconstructed
 from its description.
 
@@ -869,54 +868,32 @@ multiplier, and that is what couples them. A probe admitted is a probe
 not available elsewhere, and a slot retained is a re-acquisition not paid
 for.
 
-\par \textbf{Scope of the derivation.} The
-relaxation~\eqref{eq:lagrangian} is exact as a relaxation, and
+\par \textbf{What we claim from it, stated at the outset.} The
+relaxation~\eqref{eq:lagrangian} is exact, and
 Proposition~\ref{prop:threshold} solves the relaxed per-item problem
 exactly. What we deploy is not that solution. The index~\eqref{eq:index}
-is a myopic approximation to the exact marginal of $\mathcal{L}$, and it
-drops both the batch a success will serve and the continuation value of
-the cache entry it creates (Remark~\ref{rem:myopic}). Rather than assert
-a guarantee we do not have, we measure the deployed rule against the
-exact optimum of the per-item problem.
+is a myopic surrogate: it drops both the batch a success serves and the
+continuation value of the cache entry it creates
+(Remark~\ref{rem:myopic}). We therefore claim a priced threshold rule
+with a measured distance from the optimum, not an optimality result, and
+we measure that distance rather than bound it.
 
-\par \textbf{Indexability, and the distance from the Whittle index.} The
-per-item subproblem is small enough to solve exactly. Its state is
-$(m,\tau)$, with $m$ the failed probes spent in the current period and
-$\tau$ the slots remaining in it; the belief after $m$ failures
-is~\eqref{eq:belief} applied $m$ times, and a success absorbs. Backward
-induction on this chain returns, for any subsidy, the states in which
-passing is optimal. Across 21 combinations of $(d_i,n_i,\rho_c)$ spanning
-the ranges of Section~\ref{sec:setup} and a grid of 1201 subsidies, those
-passive sets are nested increasing in the subsidy without a single
-violation. The family is therefore indexable at these parameters, which is a
-numerical result at the evaluated ranges and not a proof for every
-parameterization, but it means the Whittle index is well defined here, and
-we compute it by bisection on the indifference subsidy.
-
-\par Two things follow. First, \eqref{eq:index} sits a median factor of
-21.2 above the index, so read as a price it is systematically optimistic.
-Second, the two rules can be compared as \emph{decisions} rather than as
-magnitudes, which is the more informative comparison: at the deployed price they choose the same
-action in 81.7\% of states, and every disagreement carries the same sign.
-The deployed rule probes in 18.3\% of states where the index would pass,
-and passes in none where the index would probe. Equation~\eqref{eq:index}
-is thus an optimistic relaxation of the Whittle index whose error is
-one-directional: it over-probes and never under-probes. The disagreements
-concentrate at high $\rho_c$ and long remaining horizon.
-This characterizes the suboptimality without bounding its cost, which is
-weaker than the guarantees the restless-bandit literature supplies for
-indexable families and is what a myopic surrogate admits.
-
-\par The multiplier is affected by the same approximation:
-$\lambda^\star$ is the correct price for the myopic surrogate and not
-$\partial J^\star/\partial B$, a gap quantified in
-Section~\ref{sec:dualupdate}. The measured price gap and the median index
-ratio are numerically close, 22 against 21.2. They are different
-quantities. One compares a multiplier against a marginal value, the other
-a per-item index against a per-item subsidy, and we do not claim they are
-the same effect. An over-eager index and an inflated price are
-nonetheless consistent with a common cause, and the coincidence invites
-investigation.
+\par The per-item subproblem is small enough to solve exactly --- state
+$(m,\tau)$, belief~\eqref{eq:belief} applied $m$ times, success
+absorbing --- so the comparison is available. Over 21 parameter
+combinations and a 1201-point subsidy grid the passive sets are nested
+increasing in the subsidy without a violation, so the family is indexable
+at these parameters and the Whittle index is well defined here; this is a
+numerical result at the evaluated ranges, not a proof. Against it,
+\eqref{eq:index} sits a median factor of 21.2 high, and $\lambda^\star$
+sits a factor of 22 below $\partial J^\star/\partial B$
+(Section~\ref{sec:dualupdate}). The more informative comparison is of
+decisions rather than magnitudes: at the deployed price the two rules
+choose the same action in 81.7\% of states, and every disagreement has
+the same sign --- the deployed rule probes where the index would pass and
+never the reverse. The error is one-directional, it concentrates at high
+$\rho_c$ and long remaining horizon, and it is characterized rather than
+bounded.
 
 \subsection{Dual Update}\label{sec:dualupdate}
 The price is obtained by projected dual descent on the budget slack,
@@ -1061,7 +1038,7 @@ $s=0$, under a rescaled $\lambda$. Setting $\cH=0$ gives $h_c=0$ and
 reduces the model to the forwarding-only case. The formulation is thus a
 strict extension in $(s,\cH)$, and $s=0$ furnishes a control under which
 the proposed mechanism is switched off by construction.
-Section~\ref{sec:res-skew} uses that control to test it.
+Section~\ref{sec:res-sweeps} uses that control to test it.
 \end{remark}
 
 \begin{lemma}[Realized fetch statistics]\label{lem:realized}
@@ -1110,8 +1087,8 @@ failing: at small cache capacities a retrieved item is evicted before it
 is requested again, and the advantage shrinks toward zero, to about a
 quarter of its peak at $\cH=1$, without changing sign. We locate each
 boundary empirically on its own axis, request rate in
-Section~\ref{sec:limits}, capacity in Section~\ref{sec:res-cache} and
-catalogue size in Section~\ref{sec:res-producers}, and collect them in
+Section~\ref{sec:limits}, capacity in Section~\ref{sec:res-sweeps} and
+catalogue size in Section~\ref{sec:res-sweeps}, and collect them in
 Section~\ref{sec:operating}.
 \end{remark}
 
@@ -1427,7 +1404,7 @@ Remark~\ref{rem:tension}, quantified.
 
 \par It is worth naming exactly what this contaminates, since the
 capacity sweeps run from $\cH=1$ and the capacity claims of
-Section~\ref{sec:res-cache} are made at $\cH=1$ and $\cH=10$. The
+Section~\ref{sec:res-sweeps} are made at $\cH=1$ and $\cH=10$. The
 approximation enters only~\eqref{eq:J} and~\eqref{eq:energy}, that is,
 only the \emph{predicted} $J$ and $\mathcal{E}$. It does not enter
 \eqref{eq:sat} or~\eqref{eq:hc}, so predicted $\SAT$ and $\HR$ are free
@@ -1435,7 +1412,7 @@ of it, and it does not enter any measured quantity at all: every
 simulated number in Section~\ref{sec:eval}, the $\cH=1$ and $\cH=10$
 figures included, credits each delivery with the residual freshness it
 actually carried. The approximation therefore bounds how far the
-analytical $J$ curve of Fig.~\ref{fig:energy} may be trusted below
+analytical $J$ curve of Fig.~\ref{fig:sensitivity} may be trusted below
 $\cH=20$, and nothing else.
 \end{remark}
 
@@ -1636,14 +1613,14 @@ which numbers came from which implementation.
 % AUTHOR ACTION: replace the URL above with the archival DOI once the
 % Zenodo deposit of that repository is made, and keep the repository link
 % beside it.
-In Sections~\ref{sec:res-mechanism}--\ref{sec:res-producers} the Content
+In Sections~\ref{sec:res-mechanism}--\ref{sec:res-sweeps} the Content
 Store evicts the least recently used item rather than
 applying~\eqref{eq:lu}, so those sweeps compare forwarding rules over a
 common conventional cache, and Section~\ref{sec:res-retention} reports
 what the substitution costs. Those sweeps therefore evaluate forwarding
 with the two layers disconnected, so contribution~(ii), that one price
 couples them, rests specifically on the LU curves of
-Section~\ref{sec:res-cache}, the one place where both layers run together
+Section~\ref{sec:res-sweeps}, the one place where both layers run together
 under~\eqref{eq:lu}. Sample sizes differ by purpose, and
 Table~\ref{tab:protocol} states the whole protocol once so that no later
 subsection has to restate it. Each seed varies the arrival stream
@@ -1672,7 +1649,7 @@ between-population denominator.}
 \hline
 Experiment & \S & pop. & seeds & horizon, error bar \\
 \hline
-Axis sweeps & \ref{sec:res-skew}--\ref{sec:res-producers}
+Axis sweeps & \ref{sec:res-sweeps}
   & 1 & 10 & 20\,000, seed \\
 Population study & \ref{sec:res-worlds}
   & 20 & 10 & 20\,000, between-pop. \\
@@ -1779,15 +1756,25 @@ the four-figure quantity a seed-level bar suggests. The PACER--FRESH
 difference is paired, so common variation cancels, leaving
 $+\pacerNpopNomDiff$, or \pacerNpopNomSATSigma{} between-population
 standard errors, positive in \pacerNpopNomSATAhead{} of
-\pacerNnWorlds{}. Averaged over populations under the retention rule
-of~\eqref{eq:lu}, PACER leads by \pacerNpopNomLuSATRel\% on $\SAT$,
-\pacerNpopNomLuHRRel\% on $\HR$ and \pacerNpopNomLuRToFRel\% on $J$.
-Under the LRU cache used by the sweeps the figures are
-\pacerNpopNomSATRel\%, \pacerNpopNomHRRel\% and
-\pacerNpopNomRToFRel\%. The single population plotted in the figures
-shows \pacerNoneWorldSATRel\% and \pacerNoneWorldHRRel\%, so the
-population denominator moves $\SAT$ down and $\HR$ up rather than
-shrinking both; the population figures are those quoted in the abstract.
+\pacerNnWorlds{}.
+
+\par \textbf{One canonical pair.} Averaged over populations under the
+retention rule of~\eqref{eq:lu}, PACER leads by
+\pacerNpopNomLuSATRel\% on $\SAT$ at \pacerNpopNomLuSATSigma{}
+between-population standard errors and \pacerNpopNomLuHRRel\% on $\HR$
+at \pacerNpopNomLuHRSigma. \textbf{Those two figures, with that
+denominator, are the nominal-point result}, and every other percentage in
+this paper is a variation on them: a different retention rule, a
+different point on a swept axis, a single population, or estimated rather
+than known parameters. Three variations are worth naming here so they are
+not mistaken for competing headlines. Under the LRU store the sweeps use,
+the same pair reads \pacerNpopNomSATRel\% and \pacerNpopNomHRRel\%. The
+single population plotted in the figures shows \pacerNoneWorldSATRel\%
+and \pacerNoneWorldHRRel\%, so the population denominator moves $\SAT$
+down and $\HR$ up rather than shrinking both. And at the tight budget the
+pair is larger, \pacerNpopBoneSATRel\% and \pacerNpopBoneHRRel\%, which
+is the largest advantage anywhere on any axis and is reported in
+Section~\ref{sec:res-sweeps} rather than here.
 
 
 \begin{table}[t]
@@ -1818,37 +1805,22 @@ against popularity rank at the tight and slack budgets. The medium
 setting, discussed below, is omitted from the figure for legibility.
 
 \par Both policies are calibrated to the same realized energy at each
-budget level, so the figure shows only how that common expenditure is
-distributed. The contrast is the paper's central mechanism made visible.
-FRESH allocates without regard to popularity: at the tight budget its
-mean over the five most popular ranks stands in a ratio of
-\pacerNmcFreshHeadTailTight{} to its mean over the five least popular,
-i.e., essentially flat across the catalogue. PACER spends
-\pacerNmcHeadRatioTight$\times$ what FRESH spends on the head, and
-abandons \pacerNmcAbandonTight{} of 50 ranks outright, probing them
-never.
-
-\par As the budget relaxes, the concentration softens exactly as
-Remark~\ref{rem:regime} predicts. The head advantage falls to
-\pacerNmcHeadRatioMedium$\times$ at the medium budget and to
-\pacerNmcHeadRatioSlack$\times$ at the slack budget, where PACER abandons
-no rank at all. Demand weighting is a rationing mechanism, and where nothing
-is scarce it has nothing to ration.
-
-\par Two caveats apply. The plotted quantity is the probes a run
-actually spends per rank; summed over ranks it is unweighted by demand,
-whereas realized energy~\eqref{eq:energy} weights each rank by
-$\rho_c(1-h_c)$. Only the second is equalized, so the figure is evidence
-about allocation across ranks, not about totals. Second, which contents
-clear the threshold at a tight budget is fixed by the population's own
-$d_i$ and $n_i$ draw and is identical across traffic seeds, so a single
-population gives a step function of that one draw rather than a rank
-trend. This figure is therefore averaged over \pacerNmcWorlds{}
-independent populations, where the sweeps use one. A visible consequence
-of measuring probes rather than admissions: at the slack budget both
-curves peak just below the head, because the most popular content is also
-the most cached and its requests are served from the store without
-opening an episode to probe for.
+budget, so the figure shows only how that common expenditure is
+distributed, and the contrast is the mechanism made visible. FRESH
+allocates without regard to popularity: at the tight budget its mean over
+the five most popular ranks stands to its mean over the five least
+popular in a ratio of \pacerNmcFreshHeadTailTight{}, essentially flat.
+PACER spends \pacerNmcHeadRatioTight$\times$ what FRESH spends on the
+head and abandons \pacerNmcAbandonTight{} of 50 ranks outright. As the
+budget relaxes the concentration softens exactly as
+Remark~\ref{rem:regime} predicts, to
+\pacerNmcHeadRatioSlack$\times$ at the slack budget, where nothing is
+abandoned: demand weighting is a rationing mechanism, and where nothing
+is scarce it has nothing to ration. The figure is averaged over
+\pacerNmcWorlds{} independent populations because which contents clear
+the threshold is fixed by each population's own draw and is identical
+across traffic seeds; the supplementary material records the two caveats that follow
+from measuring probes rather than admitted budget.
 
 \begin{figure}[t]
 \centering
@@ -1889,337 +1861,232 @@ the same reason the curve has to be averaged over populations at all.}
 \label{fig:mcrank}
 \end{figure}
 
-\subsection{Content Skew: A Control on the Mechanism}\label{sec:res-skew}
-The skew axis is reported next because it is the only axis on which the
+\subsection{Five Axes at One Protocol}\label{sec:res-sweeps}
+Each axis below holds the nominal configuration of
+Section~\ref{sec:setup} and moves one quantity. Fig.~\ref{fig:sensitivity}
+plots three of them; Table~\ref{tab:sweeps} carries the magnitudes for
+all five, so every claim in this subsection can be checked against one
+place. Where Table~\ref{tab:worlds} covers a point, the verdict quoted is
+the between-population one.
+
+\par \textbf{Skew, the control.} This is the only axis on which the
 mechanism can be switched off. At $s=0$ demand is uniform, $\rho_c$ is
-constant, and by Remark~\ref{rem:reductions},
-Proposition~\ref{prop:threshold} collapses onto the FRESH threshold
-exactly. Any residual difference there is noise and not mechanism.
+constant, and by Remark~\ref{rem:reductions} the weight folds into
+$\lambda$: the two rules become one rule read at one price, and under the
+analytically rescaled price they should produce identical trajectories.
+They do, on every seed --- identical probes issued, identical requests
+served, $\SAT$ agreeing to seventeen significant figures. The residual we
+reported in an earlier draft came from comparing at two \emph{independently
+bisected} prices, which land at a ratio of 4.996 rather than exactly 5
+and so at slightly different operating points, costing
+0.006 of $\SAT$. The reduction holds as an identity.
 
-\par \textbf{Exactness of the reduction.} If the two policies are the
-same policy at $s=0$, every trajectory must coincide and not merely every
-average, so statistics are the wrong instrument. The trajectories do
-coincide. With the demand weight equal to the constant
-$\rho=0.2$, the admission tests
-$\rho\,\bel n_i(R_D-t)\ge\lambda_{\mathrm{PA}}\ep$ and
-$\bel n_i(R_D-t)\ge\lambda_{\mathrm{FR}}\ep$ coincide for
-$\lambda_{\mathrm{FR}}=\lambda_{\mathrm{PA}}/\rho$, and the ranking is
-unchanged because a positive constant cannot reorder. Running both at
-that analytically rescaled pair yields bit-identical trajectories on
-every seed: identical probes issued, identical requests served, and
-$\SAT$ agreeing to 17 significant figures. The residual we previously
-reported was an artifact of comparing at two \emph{independently
-bisected} prices, which land at a ratio of 4.996 rather
-than exactly 5 and therefore at slightly different
-operating points, costing 0.006 of $\SAT$. The
-reduction of Remark~\ref{rem:reductions} holds as an identity. Away
-from $s=0$ the advantage is present at every skew swept, between
-\pacerNskewAdvLo\% and \pacerNskewAdvHi\% on $\SAT$, but it is not
-monotone in skew: it peaks at $s=\pacerNskewAdvArgHi$ and is
+\par Away from $s=0$ the advantage is present at every skew swept,
+\pacerNskewAdvLo--\pacerNskewAdvHi\% on $\SAT$, but it is not monotone in
+skew: it peaks at $s=\pacerNskewAdvArgHi$ and is
 \pacerNskewSEightSATRel\% at $s=0.8$ against
-\pacerNskewSOneFiveSATRel\% at $s=1.5$. Hit rate, which is the quantity
-the weight acts on most directly, does rise with skew over most of the
-range, from nothing at $s=0$ to \pacerNskewSEightHRRel\% at $s=0.8$ and
-\pacerNskewSOneFiveHRRel\% at $s=1.5$. What this axis establishes is
-therefore the identity at $s=0$ and the sign away from it, not a
-monotone dose--response; the axis is a control on the mechanism rather
-than a measurement of how the gain scales. This sweep is run at one
-producer population, since the population denominator of
-Section~\ref{sec:res-worlds} does not cover the skew axis.
+\pacerNskewSOneFiveSATRel\% at $s=1.5$. Hit rate, the quantity the weight
+acts on most directly, does rise across most of the range, from nothing
+at $s=0$ to \pacerNskewSEightHRRel\% and \pacerNskewSOneFiveHRRel\% at
+those two skews. What flattens satisfaction at high skew is the cache
+taking over: the $\cH=10$ most popular items carry 55\% of
+demand at $s=0.8$ and 86\% at $s=1.5$, and a request the
+store answers is a request the forwarding rule never allocates a probe
+for. The axis is a control on the mechanism, then, and not a measurement
+of how the gain scales.
 
-\par What flattens the satisfaction advantage at high skew is the cache
-absorbing more of the demand, the share captured by the $\cH=10$ most
-popular items rising from 55\% at $s=0.8$ to
-86\% at $s=1.5$: requests the store answers are
-requests the forwarding rule never has to allocate a probe for, so the
-axis on which demand weighting can act shrinks as skew grows. One column of that sweep must be read with care. It is run at a
-common $\lambda$ instead of the rescaled pair above, so the two policies
-sit at different points of one operating curve rather than at the same
-point. On that column $\SAT$ does not tie at $s=0$ but retains a
-\pacerNskewZeroSAT\% advantage. The gap is a difference in operating point
-and not a second measurement of the reduction, and the hit rate on the
-same runs shows it: at $s=0$ the two rules return
-\pacerNskewZeroHRPacer{} and \pacerNskewZeroHRFresh{}, equal to four
-decimal places. That is the rescaling Remark~\ref{rem:reductions}
-predicts, since at $s=0$ the weight is a constant and is absorbable into
-$\lambda$; the two policies are then the same rule read at two prices,
-which moves how much energy each spends and so moves $\SAT$, while
-leaving the allocation they induce -- and therefore what the cache
-retains -- identical.
-
-
-
-
-\subsection{Energy Budget}\label{sec:res-energy}
-Fig.~\ref{fig:energy} sweeps the budget. The advantage is largest where
-the budget is tightest (\pacerNadvSATBone\% $\SAT$ and
-\pacerNadvHRBone\% $\HR$ at $B=1$) and decays to
-\pacerNadvSATBten\% and \pacerNadvHRBten\% by $B=10$, the curves
-flattening from $B=3$ and PACER ahead at all
-\pacerNnBudgets{} budgets swept.
+\par \textbf{Energy budget.} The advantage is largest where the budget
+binds hardest and decays as it relaxes, from \pacerNadvSATBone\% on
+$\SAT$ at $B=1$ to \pacerNadvSATBten\% at $B=10$, with the curves
+flattening from $B=3$ and PACER ahead at all \pacerNnBudgets{} budgets.
+The decay of \pacerNadvDecaySAT{} percentage points is the concentration
+effect of Remark~\ref{rem:regime} weakening: as $B$ grows both policies
+approach probing everything worth probing, and the allocation question
+dissolves. The objective does not follow satisfaction here. Its advantage
+is \pacerNadvJBone\% at $B=1$ and \pacerNadvJBten\% at $B=10$ ---
+essentially constant --- so the decay belongs to satisfaction and not to
+what~\eqref{eq:num} maximizes. A substantial advantage nevertheless
+persists at $B=10$, which reflects the second binding constraint, the
+cache held at $\cH=10$ throughout.
 
 \par The tight-budget point is the most-quoted number in this paper, so
-we give it the population denominator as well. Repeating $B=1$ across the
-20 producer populations of Section~\ref{sec:res-worlds},
-PACER leads by \pacerNpopBoneSATRel\% on $\SAT$ and
-\pacerNpopBoneHRRel\% on $\HR$, at \pacerNpopBoneSATSigma{} and
-\pacerNpopBoneHRSigma{} population standard errors and in
-\pacerNpopBoneSATAhead{} of \pacerNnWorlds{} populations. These are the
-figures to quote, and they remain the largest advantage anywhere on the
-axis. The population denominator was run at the tight budget only; the
-decay along the axis is reported at the single population of the
-figure.
-
-\par The decay of \pacerNadvDecaySAT{} percentage points is the
-concentration effect of Remark~\ref{rem:regime} weakening, and it is
-consistent with Fig.~\ref{fig:mcrank}. As $B$ grows, both policies
-approach probing everything worth probing and the allocation question
-dissolves. A substantial advantage nevertheless persists at $B=10$, which
-reflects the second binding constraint, the cache held at $\cH=10$
-throughout this sweep. Section~\ref{sec:res-cache} isolates it.
+we give it the population denominator too. Repeated across the
+\pacerNnWorlds{} populations of Section~\ref{sec:res-worlds}, PACER leads
+by \pacerNpopBoneSATRel\% on $\SAT$ and \pacerNpopBoneHRRel\% on $\HR$,
+at \pacerNpopBoneSATSigma{} and \pacerNpopBoneHRSigma{} population
+standard errors and in \pacerNpopBoneSATAhead{} of \pacerNnWorlds{}.
+Those are the figures to quote, and they are the largest advantage
+anywhere on the axis.
 
 \par A complementary diagnostic is the fraction of spent energy that
 never yields a delivered item. PACER wastes more than FRESH throughout,
-0.437 against 0.278 at the tightest
-matched-energy setting and 0.679 against
-0.650 where the budget is slack. The waste is intended, since
-PACER persists through failure runs that FRESH abandons and some of that
-persistence goes unrewarded. Whether it pays in aggregate is the question
-Section~\ref{sec:res-equalenergy} answers.
+0.437 against 0.278 at the tightest matched-energy
+setting and 0.679 against 0.650 where the
+budget is slack. That is intended: PACER persists through failure runs
+FRESH abandons, and some of that persistence goes unrewarded.
 
-\begin{figure}[t]
+\par \textbf{Equal energy.} Comparing at a common $\lambda$ leaves
+realized energy free to differ, so the sweep instead constrains both
+policies to a common realized energy and sweeps that target. PACER leads
+at every one of the 9 settings between $0.5$ and $4.9$, by
+0.5\% to 49.2\% on $\SAT$, and it survives an adversarial
+placement of demand against link quality, where the lead runs
+0.7\% to 88.7\% and stays positive throughout. Only the
+ordering is robust: the magnitude is a strong function of where on the
+axis one looks, worth 49.2\% of FRESH's $\SAT$ at a target
+of $0.5$ and 0.5\% at $4.9$. By the time the budget is
+slack enough for both policies to probe nearly everything, demand
+weighting is measurable but no longer material. Unlike every other sweep
+here, this axis is carried over from the slotted reference implementation
+rather than regenerated packet-level: the ndnSIM campaign bisects
+$\lambda$ to a common realized energy \emph{within} each of the other
+axes rather than sweeping the target itself.
+
+\par \textbf{Capacity, where the two layers meet.} Contribution~(i) rests
+on this axis alone, since it is the only sweep in which forwarding and
+retention run together under~\eqref{eq:lu}, and it needs the calibration
+care most: a smaller cache returns more requests to the forwarding layer,
+so a price calibrated elsewhere leaves both policies overspending. The
+size of that effect is visible in the calibration itself, which needs
+\pacerNcacheLamOne{} at $\cH=1$ against \pacerNcacheLamTen{} at the
+nominal capacity. Under a fixed price that artifact alone produces an
+apparent reversal at $\cH\le2$; recalibrating removes it.
+
+\par The two retention rules give the axis opposite shapes, and that is
+the coupling claim. Under LU the advantage grows with capacity, from
+\pacerNcacheAdvOneLu\% at $\cH=1$ to \pacerNcacheAdvTenLu\% at $\cH=10$.
+Under LRU it starts at \pacerNcacheAdvOneLru\% and settles at
+\pacerNcacheAdvTenLru\%. Neither curve says this alone: how much
+demand-weighted forwarding is worth depends on whether the cache is
+itself demand-aware, the two acting as substitutes where capacity is
+scarce and as complements where it is not. The arithmetic is direct. At
+$\cH=1$ and matched energy, hit rate is \pacerNcacheHROneLruFresh{} for
+FRESH and \pacerNcacheHROneLruPacer{} for PACER under LRU, against
+\pacerNcacheHROneLuFresh{} and \pacerNcacheHROneLuPacer{} under LU;
+changing the retention rule multiplies FRESH's hit rate by
+\pacerNcacheRuleMultFresh{} and PACER's by \pacerNcacheRuleMultPacer{},
+which collapses the gap from \pacerNcacheAdvOneLru\% to
+\pacerNcacheAdvOneLu\%. With one slot the question is which single item
+to keep, and a demand-weighted cache answers it whichever policy fetched
+it. As capacity grows the store holds the hot set under either rule and
+the question becomes which items are fetched at all --- a forwarding
+question, which is why the curves converge by $\cH=10$. The peak sits
+there because the ten most popular items carry 55\% of
+demand. Above it the cache accumulates the hot set under indiscriminate
+probing as well, and by $\cH\ge30$ hit rates saturate and the advantage
+falls to 1.3\% under either rule.
+
+\par \textbf{Catalogue size, where the metrics stop agreeing.} Sweeping
+it needs care, because holding $\cH=10$ while $|\Prod|$ grows lets
+$\cH/|\Prod|$ fall from $1.0$ to $0.1$; we report the confounded sweep
+and then repeat it at fixed ratio. $\HR$ improves with scale and leads at
+every catalogue size swept, \pacerNprodHRMin\%--\pacerNprodHRTen\%, with
+its minimum near $|\Prod|=\pacerNprodHRMinAt$ rather than at either end.
+$\SAT$ moves the other way and crosses, falling monotonically from
+\pacerNprodSATTen\% ahead through zero near
+$|\Prod|\approx\pacerNprodCrossSAT$ to \pacerNprodSATHundred\% behind at
+$|\Prod|=100$, at \pacerNpopNHundredSATSigma{} standard errors over
+populations and leading in only \pacerNpopNHundredSATAhead{} of
+\pacerNnWorlds{}. $J$ crosses earlier, near
+$|\Prod|\approx\pacerNprodCrossJ$. Fixing the cache ratio at
+$\cH=0.2|\Prod|$ moves the crossings without removing them, so cache
+pressure explains part of the degradation and a genuine scale effect
+remains underneath. The mechanism is the one Fig.~\ref{fig:mcrank} shows:
+the threshold concentrates a fixed budget on head demand and abandons the
+rest, so as the catalogue grows the abandoned tail carries a larger share
+of all demand while FRESH's demand-agnostic persistence keeps serving it.
+Past roughly \pacerNpopCrossSAT{} producers at this budget, what PACER
+gains on the head no longer covers what it gives up on the tail.
+
+\par \textbf{Load.} Demand enters the threshold only through
+$\rho_c=C\gamma p_c$, and the boundary is properly a statement about
+aggregate load rather than about $C$ or $\gamma$ separately: holding
+$C\gamma$ fixed while varying $C$ eightfold moves the satisfaction
+advantage by at most 0.4 percentage points. Below
+$C\gamma\approx\pacerNgammaCrossLoad$ PACER falls behind, by as much as
+$\pacerNgammaLowAdv$\% at $C\gamma=2$; above it the advantage saturates
+near \pacerNgammaHighAdv\%. The threshold scales with $\rho_c$, so at low
+load every item's weight falls below what repays the priced energy, and a
+rule that allocates scarce probes among competing items merely suppresses
+when nothing competes.
+
+\begin{table}[t]
+\caption{The five axes at a glance. $\Delta$ is PACER over FRESH in
+percent, read at the ends of each swept range; a boundary is a sign
+change located by interpolation. Ranges marked $\ldots$ are not monotone,
+so the extremes are given rather than the endpoints.}
+\label{tab:sweeps}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrl@{}}
+\hline
+Axis & swept & $\Delta\SAT$ & $\Delta\HR$ & boundary \\
+\hline
+Budget $B$        & 1--10   & $+\pacerNadvSATBone\rightarrow+\pacerNadvSATBten$
+                  & $+\pacerNadvHRBone\rightarrow+\pacerNadvHRBten$ & none \\
+Capacity $\cH$    & 1--30   & $+\pacerNcacheSATLo\ldots+\pacerNcacheSATHi$
+                  & $+\pacerNcacheAdvOneLu\rightarrow+\pacerNcacheAdvTenLu$ & none \\
+Catalogue $|\Prod|$ & 10--100 & $+\pacerNprodSATTen\rightarrow-\pacerNprodSATHundred$
+                  & $+\pacerNprodHRTen\rightarrow+\pacerNprodHRHundred$
+                  & $\SAT$ at \pacerNprodCrossSAT, $J$ at \pacerNprodCrossJ \\
+Skew $s$          & 0--1.5  & $+\pacerNskewAdvLo\ldots+\pacerNskewAdvHi$
+                  & $0\rightarrow+\pacerNskewSOneFiveHRRel$ & none \\
+Load $C\gamma$    & 2--36   & $\pacerNgammaLowAdv\rightarrow+\pacerNgammaHighAdv$
+                  & --- & $C\gamma\gtrsim\pacerNgammaCrossLoad$ \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}
-\begin{axis}[pacerplot,height=3.2cm,xlabel={energy budget $B$},
-  ylabel={$\SAT$},
-  % legend lifted clear of the axis: at south east it sat on top of all
-  % five curves over the right half of the budget range.
-  legend style={at={(0.5,1.03)},anchor=south,draw=gray!50},
-  legend columns=3]
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.15cm},
+  pacerplot,width=0.30\textwidth,height=3.3cm,
+  legend style={font=\footnotesize,draw=gray!50}]
+\nextgroupplot[xlabel={energy budget $B$},ylabel={$\SAT$},
+  legend style={at={(0.5,1.03)},anchor=south,draw=gray!50},legend columns=3]
 \addplot+[PA sim,ebar] table[x=Xenergybudget,y=Yproposed,
-  y error=Yproposederror]{\pacerTforwardingSATenergy}; \addlegendentry{PA sim.}
-\addplot[PA an] table[x=Xenergybudget,y=Yproposedanalytical]
-  {\pacerTforwardingSATenergy}; \addlegendentry{PA anal.}
+  y error=Yproposederror]{\pacerTforwardingSATenergy}; \addlegendentry{PA}
 \addplot+[FR sim,ebar] table[x=Xenergybudget,y=Yfresh,
-  y error=Yfresherror]{\pacerTforwardingSATenergy}; \addlegendentry{FR sim.}
-\addplot[FR an] table[x=Xenergybudget,y=Yfreshanalytical]
-  {\pacerTforwardingSATenergy}; \addlegendentry{FR anal.}
+  y error=Yfresherror]{\pacerTforwardingSATenergy}; \addlegendentry{FR}
 \addplot+[LA sim,ebar] table[x=Xenergybudget,y=Yla,
-  y error=Ylaerror]{\pacerTforwardingSATenergy}; \addlegendentry{LA sim.}
-\end{axis}
-\end{tikzpicture}
-\caption{Sensitivity to the energy budget. Dashed curves are the analytical
-predictions of Section~\ref{sec:analysis}. LA carries no representation
-of an energy budget, so its curve is flat along this axis by
-construction. $J$ does \emph{not} behave alike: PACER's advantage on it
-is \pacerNadvJBone\% at $B=1$ and \pacerNadvJBten\% at $B=10$,
-essentially constant, so the decay is a property of satisfaction and not
-of the objective.}
-\label{fig:energy}
-\end{figure}
-
-% Figure removed: three settings is too few to plot, so the numbers are
-% quoted inline in Section IX-E. 2026_1forwarding_waste_energy.csv is
-% unchanged; restore the figure only if the axis is filled in.
-
-\subsection{Comparison at Equal Energy}\label{sec:res-equalenergy}
-Comparing policies at a common $\lambda$ leaves realized energy free to
-differ. The sweep instead constrains both policies to a common realized
-energy and sweeps that target. No test available to us is sharper, since
-it removes the possibility that an advantage is purchased by spending
-more.
-
-\par \textbf{Provenance.} Like Section~\ref{sec:res-learning}, and
-unlike every other sweep reported here, this target-energy axis is
-carried over from the slotted reference implementation rather than
-regenerated packet-level: the ndnSIM campaign bisects $\lambda$ to a
-common realized energy \emph{within} each of the other axes rather than
-sweeping the target itself. The equal-energy discipline every other
-subsection reports is therefore ndnSIM's own; what this subsection adds
-is the shape of the advantage along the target, and that shape is the
-reference model's.
-
-\par PACER leads at every one of the 9 target settings
-between $0.5$ and $4.9$, by
-0.5\% to 49.2\% on $\SAT$ and
-0.6\% to 34.9\% on $J$. At the target of
-2.0 that the rest of the paper uses, the lead is
-\pacerNpopNomSATSigma{} population standard errors and holds in
-\pacerNpopNomSATAhead{} of \pacerNnWorlds{} producer populations
-(Section~\ref{sec:res-worlds}). At the loosest target it is a fraction of
-a percent, which is within noise. Under the anti-correlated placement,
-where popular items sit behind the worst links, the lead runs from
-0.7\% to 88.7\% and is
-positive at all 9 settings. The advantage therefore
-survives equal accounting, and it survives an adversarial arrangement of
-demand against link quality.
-
-\par Its magnitude, however, is a strong function of where on the axis
-the comparison is made, and only the ordering is robust. The lead is
-worth 49.2\% of FRESH's $\SAT$ at a target of $0.5$ but
-0.5\% at $4.9$: two orders of magnitude of
-variation along one axis, with the upper end small enough that no
-reasonable error bar would resolve it. By the time the budget is slack
-enough for both policies to probe nearly everything, demand weighting is
-measurable but no longer material. That threshold is the boundary
-Remark~\ref{rem:regime} draws, reached here from the cost side.
-
-
-
-
-\subsection{Cache Capacity}\label{sec:res-cache}
-Capacity is where the two layers meet, and contribution~(ii) rests on this
-axis alone, since it is the only sweep in which forwarding and retention
-run together under~\eqref{eq:lu}. Fig.~\ref{fig:cache} sweeps it with
-$\lambda$ recalibrated at every point, so each capacity compares decision
-rules at one cost instead of operating points at one price. This axis
-needs that care most. A smaller cache returns more requests to the
-forwarding layer, so a price calibrated elsewhere leaves both policies
-spending far more than their allowance. The size of that effect is
-visible in the calibration itself: holding realized energy at the common
-target needs a price of \pacerNcacheLamOne{} at $\cH=1$ against
-\pacerNcacheLamTen{} at the nominal capacity, a factor of
-\pacerNcacheLamRatio{}, and hit rate there is not monotone in energy. Under a fixed price that artifact alone
-produces an apparent reversal at $\cH\le2$, and recalibrating removes it.
-
-\par \textbf{Opposite shapes and the coupling claim.} Under LU the
-advantage grows with capacity, from \pacerNcacheAdvOneLu\% at $\cH=1$ to
-\pacerNcacheAdvTenLu\% at $\cH=10$. Under LRU it starts at
-\pacerNcacheAdvOneLru\% and settles at \pacerNcacheAdvTenLru\%. Together the two curves say what
-neither says alone. How much demand-weighted forwarding is worth depends
-on whether the cache is itself demand-aware, the two acting as
-substitutes where capacity is scarce and as complements where it is
-not.
-
-\par The arithmetic is direct. At $\cH=1$ and matched energy, hit rate
-is \pacerNcacheHROneLruFresh{} for FRESH and \pacerNcacheHROneLruPacer{}
-for PACER under LRU, against \pacerNcacheHROneLuFresh{} and
-\pacerNcacheHROneLuPacer{} under LU. Changing the retention rule
-multiplies FRESH's hit rate by \pacerNcacheRuleMultFresh{} and PACER's by
-\pacerNcacheRuleMultPacer{}, which collapses the gap from
-\pacerNcacheAdvOneLru\% to \pacerNcacheAdvOneLu\%. With one
-slot the question is which single item to keep, and a demand-weighted
-cache answers it whichever policy fetched it. As capacity grows, the
-cache holds the hot set under either rule and the question becomes which
-items are fetched at all --- a forwarding question, which is why the
-curves converge by $\cH=10$.
-
-\par The peak sits at $\cH=10$ because the ten most popular items carry
-55\% of demand. At that capacity the cache can
-hold the hot set, but only if the right items are fetched into it. Below
-it, the cache is too small for the choice to matter. Above it, the cache
-accumulates the hot set under indiscriminate probing as well, and by
-$\cH\ge30$ hit rates saturate and the advantage falls to
-1.3\% under either rule. The ordering is invariant while
-the magnitude is not, so growth with capacity is a property of the pair
-and not of demand-weighted forwarding alone.
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[pacerplot,height=3.2cm,xlabel={cache capacity $\cH$},
-  ylabel={$\HR$},legend pos=south east,legend columns=2,
+  y error=Ylaerror]{\pacerTforwardingSATenergy}; \addlegendentry{LA}
+\addplot[PA an] table[x=Xenergybudget,y=Yproposedanalytical]
+  {\pacerTforwardingSATenergy};
+\addplot[FR an] table[x=Xenergybudget,y=Yfreshanalytical]
+  {\pacerTforwardingSATenergy};
+\nextgroupplot[xlabel={cache capacity $\cH$},ylabel={$\HR$},
   xmin=0,xmax=31,restrict x to domain=0:30]
 \addplot+[PA sim,ebar] table[x=Xcachecapacity,y=Yproposed,
   y error=Yproposederror]{\pacerTforwardingHRcachematchedlu};
-  \addlegendentry{PA, LU}
 \addplot+[FR sim,ebar] table[x=Xcachecapacity,y=Yfresh,
   y error=Yfresherror]{\pacerTforwardingHRcachematchedlu};
-  \addlegendentry{FR, LU}
 \addplot+[PA an] table[x=Xcachecapacity,y=Yproposed]
-  {\pacerTforwardingHRcachematched}; \addlegendentry{PA, LRU}
+  {\pacerTforwardingHRcachematched};
 \addplot+[FR an] table[x=Xcachecapacity,y=Yfresh]
-  {\pacerTforwardingHRcachematched}; \addlegendentry{FR, LRU}
-\end{axis}
-\end{tikzpicture}
-\caption{Cache capacity at matched realized energy, $\lambda$ recalibrated per
-policy at every capacity. Solid: the retention rule of~\eqref{eq:lu}.
-Dashed: LRU, the rule the other sweeps use. The ordering holds at every
-capacity under both, and on $\SAT$ as well, at
-\pacerNcacheSATLo\%--\pacerNcacheSATHi\% though not plotted. What
-differs between them is the shape, and that difference is the coupling
-claim.}
-\label{fig:cache}
-\end{figure}
-
-
-
-
-
-\subsection{Network Size}\label{sec:res-producers}
-The catalogue is the axis on which the three metrics stop agreeing, and
-the disagreement is the useful part. Sweeping it needs care
-(Fig.~\ref{fig:producers}), because holding $\cH=10$ while $|\Prod|$
-grows lets $\cH/|\Prod|$ fall from $1.0$, where the cache holds
-everything and no retention decision is made, to $0.1$. We report the
-confounded sweep and then repeat it at fixed ratio.
-
-\par $\HR$ improves with scale. PACER leads FRESH by
-\pacerNprodHRTen\% at $|\Prod|=10$ and \pacerNprodHRHundred\% at
-$|\Prod|=100$, with a minimum of \pacerNprodHRMin\% near
-$|\Prod|=\pacerNprodHRMinAt{}$, and the lead holds at every catalogue
-size swept. $\SAT$ moves the other way and crosses. From
-\pacerNprodSATTen\% ahead it falls monotonically through zero near
-$|\Prod|\approx\pacerNprodCrossSAT{}$ to \pacerNprodSATHundred\% behind
-at $|\Prod|=100$, at \pacerNpopNHundredSATSigma{} standard errors over
-populations and leading in only \pacerNpopNHundredSATAhead{} of
-\pacerNnWorlds{}; at $|\Prod|=80$ the figure is
-\pacerNpopNEightySATSigma{} and it still leads in
-\pacerNpopNEightySATAhead{}, so the crossing lies between the two. $J$
-crosses earlier, near $|\Prod|\approx\pacerNprodCrossJ{}$. Fixing the cache ratio at
-$\cH=0.2|\Prod|$ moves the crossings without removing them, taking $\SAT$
-to $|\Prod|\approx89.3$ here and to at or below
-$|\Prod|=80$ over populations, and moving $J$ barely at all. Cache
-pressure therefore explains part of the degradation, and a genuine scale
-effect remains underneath.
-
-\par The mechanism is visible in Fig.~\ref{fig:mcrank}. The threshold
-concentrates a fixed probe budget on head demand and abandons the rest,
-so as the catalogue grows the abandoned tail carries a larger share of
-all demand while FRESH's demand-agnostic persistence keeps serving it.
-Above roughly 75 producers at this budget, what PACER
-gains on the head no longer covers what it gives up on the tail. The
-crossing is quoted in the between-population denominator, consistent with
-the convention of Section~\ref{sec:res-worlds}: the single-population
-sweep plotted in Fig.~\ref{fig:producers} places it at
-\pacerNprodCrossSAT{}, but
-Table~\ref{tab:worlds} already shows PACER behind at $|\Prod|=80$ over
-\pacerNnWorlds{} populations, and the paired crossing is
-\pacerNpopCrossSAT{}. As with the load boundary, charging an unanswered
-probe its true cost moves this crossing outward, to 92 at
-$e^{\mathrm N}/e^{\mathrm R}=4$ under~\eqref{eq:thresholdpremium} in the
-slotted implementation.
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{groupplot}[group style={group size=1 by 2,vertical sep=0.75cm},
-  pacerplot,height=3.3cm,xlabel={number of producers $|\Prod|$}]
-\nextgroupplot[ylabel={$\SAT$},legend pos=north east,legend columns=3]
+  {\pacerTforwardingHRcachematched};
+\nextgroupplot[xlabel={producers $|\Prod|$},ylabel={$\SAT$}]
 \addplot+[PA sim,ebar] table[x=Xnumproducers,y=Yproposed,
-  y error=Yproposederror]{\pacerTforwardingSATproducers}; \addlegendentry{PA}
+  y error=Yproposederror]{\pacerTforwardingSATproducers};
 \addplot+[FR sim,ebar] table[x=Xnumproducers,y=Yfresh,
-  y error=Yfresherror]{\pacerTforwardingSATproducers}; \addlegendentry{FR}
+  y error=Yfresherror]{\pacerTforwardingSATproducers};
 \addplot+[LA sim,ebar] table[x=Xnumproducers,y=Yla,
-  y error=Ylaerror]{\pacerTforwardingSATproducers}; \addlegendentry{LA}
-\nextgroupplot[ylabel={$J$}]
-\addplot+[PA sim,ebar] table[x=Xnumproducers,y=Yproposed,
-  y error=Yproposederror]{\pacerTforwardingRToFproducers};
-\addplot+[FR sim,ebar] table[x=Xnumproducers,y=Yfresh,
-  y error=Yfresherror]{\pacerTforwardingRToFproducers};
-\addplot+[LA sim,ebar] table[x=Xnumproducers,y=Yla,
-  y error=Ylaerror]{\pacerTforwardingRToFproducers};
+  y error=Ylaerror]{\pacerTforwardingSATproducers};
 \end{groupplot}
 \end{tikzpicture}
-\caption{Catalogue size at fixed $\cH=10$. Both metrics that the
-formulation optimizes cross; hit rate, not plotted, never does, leading
-by \pacerNprodHRMin\%--\pacerNprodHRTen\% throughout, with its minimum
-at $|\Prod|=\pacerNprodHRMinAt$ rather than at either end.}
-\label{fig:producers}
-\end{figure}
-
-
-
+\caption{Three of the five axes of Table~\ref{tab:sweeps}, at matched
+realized energy with $\lambda$ recalibrated per policy at every capacity.
+\textbf{Left:} the energy budget; dashed curves are the analytical
+predictions of Section~\ref{sec:analysis}, and LA is flat by construction
+because it carries no representation of a budget. \textbf{Centre:} cache
+capacity, solid under the retention rule of~\eqref{eq:lu} and dashed
+under LRU. The two shapes run opposite ways, and that contrast is the
+coupling claim. \textbf{Right:} catalogue size at fixed $\cH=10$,
+the axis on which satisfaction crosses while hit rate, not plotted, never
+does.}
+\label{fig:sensitivity}
+\end{figure*}
 
 \begin{figure}[t]
 \centering
@@ -2268,15 +2135,15 @@ monotonically to energy.}
 \label{fig:curves}
 \end{figure}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \tikzexternaldisable  % legend to name is incompatible with externalisation
 \centering
 \ref{retlegend}\\[2pt]
 \begin{tikzpicture}
-\begin{groupplot}[group style={group size=3 by 2,horizontal sep=1.1cm,
-  vertical sep=1.25cm},pacerplot,width=0.30\textwidth,height=3.1cm,
-  legend style={font=\footnotesize,draw=none,fill=none,column sep=1.2ex}]
-\nextgroupplot[ylabel={$\SAT$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.05cm},
+  pacerplot,width=0.50\linewidth,height=3.2cm,ylabel={$\SAT$},
+  legend style={font=\footnotesize,draw=none,fill=none,column sep=1.0ex}]
+\nextgroupplot[xlabel={capacity $\cH$},xmin=0,xmax=11,
   legend to name=retlegend,legend columns=5]
 \addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluSAT,
   y error=YcaluSATerror]{\pacerTcachingretentionmatched}; \addlegendentry{CALU}
@@ -2288,32 +2155,7 @@ monotonically to energy.}
   y error=YcfpcSATerror]{\pacerTcachingretentionmatched}; \addlegendentry{CFPC}
 \addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruSAT,
   y error=YlruSATerror]{\pacerTcachingretentionmatched}; \addlegendentry{LRU}
-% fixed-point ticks, as in Fig.~\ref{fig:isolated}: the default
-% $5\cdot10^{-2}$ form sets a multiplier label over the axis.
-\nextgroupplot[ylabel={$\HR$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,ymin=0,
-  scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
-\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluHR,
-  y error=YcaluHRerror]{\pacerTcachingretentionmatched};
-\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluHR,
-  y error=YluHRerror]{\pacerTcachingretentionmatched};
-\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuHR,
-  y error=YlfuHRerror]{\pacerTcachingretentionmatched};
-\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcHR,
-  y error=YcfpcHRerror]{\pacerTcachingretentionmatched};
-\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruHR,
-  y error=YlruHRerror]{\pacerTcachingretentionmatched};
-\nextgroupplot[ylabel={$J$},xlabel={cache capacity $\cH$},xmin=0,xmax=11]
-\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluJnorm,
-  y error=YcaluJnormerror]{\pacerTcachingretentionmatched};
-\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluJnorm,
-  y error=YluJnormerror]{\pacerTcachingretentionmatched};
-\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuJnorm,
-  y error=YlfuJnormerror]{\pacerTcachingretentionmatched};
-\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcJnorm,
-  y error=YcfpcJnormerror]{\pacerTcachingretentionmatched};
-\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruJnorm,
-  y error=YlruJnormerror]{\pacerTcachingretentionmatched};
-\nextgroupplot[ylabel={$\SAT$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
+\nextgroupplot[xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
 \addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluSAT,
   y error=YcaluSATerror]{\pacerTcachinglinksweep};
 \addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluSAT,
@@ -2324,49 +2166,20 @@ monotonically to energy.}
   y error=YcfpcSATerror]{\pacerTcachinglinksweep};
 \addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruSAT,
   y error=YlruSATerror]{\pacerTcachinglinksweep};
-\nextgroupplot[ylabel={$\HR$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
-\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluHR,
-  y error=YcaluHRerror]{\pacerTcachinglinksweep};
-\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluHR,
-  y error=YluHRerror]{\pacerTcachinglinksweep};
-\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuHR,
-  y error=YlfuHRerror]{\pacerTcachinglinksweep};
-\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcHR,
-  y error=YcfpcHRerror]{\pacerTcachinglinksweep};
-\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruHR,
-  y error=YlruHRerror]{\pacerTcachinglinksweep};
-\nextgroupplot[ylabel={$J$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
-\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluJnorm,
-  y error=YcaluJnormerror]{\pacerTcachinglinksweep};
-\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluJnorm,
-  y error=YluJnormerror]{\pacerTcachinglinksweep};
-\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuJnorm,
-  y error=YlfuJnormerror]{\pacerTcachinglinksweep};
-\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcJnorm,
-  y error=YcfpcJnormerror]{\pacerTcachinglinksweep};
-\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruJnorm,
-  y error=YlruJnormerror]{\pacerTcachinglinksweep};
 \end{groupplot}
 \end{tikzpicture}
-\caption{Retention rules in the caching suite ($T_D=20$, $B=50$), at
-matched realized energy with $\lambda$ recalibrated per rule per point,
-20 seeds. \textbf{Top:} cache capacity at $R_D=T_D$, so a cached copy
-expires with its content; $n_i\in[0.01,0.8]$ on a fixed deterministic
-profile. \textbf{Bottom:} channel state at $R_D=10T_D$ and $\cH=6$,
-sweeping the upper end of the link range with $n_{\min}=0.01$. The two
-rows carry different reuse horizons and are read separately. Pricing
-retention by residual utility is what separates the rules, and the
-horizon sets how much it is worth. On the capacity axis, where a copy
-expires with its content, CALU leads LRU by 0.0--7.3\% in $\SAT$, LFU by
-6.7--10.7\% and CFPC~\cite{amadeo_cfpc} (ported from its Section~III and
-much the closest baseline) by 3.2--8.5\%. On the channel axis, where a
-copy stays servable for ten content lifetimes, the same three leads
-reach 44.8\%, 54.4\% and 13.5\% wherever the channel delivers at all; at
-$n_{\max}\le0.1$ scarcely a probe succeeds and no rule separates from
-any other.}
+\caption{Retention rules at matched realized energy, $\lambda$
+recalibrated per rule per point, 20 seeds. \textbf{Left:} cache capacity
+at $R_D=T_D$, so a copy expires with its content. \textbf{Right:} channel
+state at $R_D=10T_D$ and $\cH=6$. The two panels carry different reuse
+horizons and are read separately: pricing retention by residual utility
+buys 0.0--7.3\% in $\SAT$ over LRU on the left and up to 44.8\% on the
+right, where a copy stays servable for ten content lifetimes. At
+$n_{\max}\le0.1$ scarcely a probe succeeds and no rule separates from any
+other. Hit rate and $J$ behave alike and are omitted.}
 \label{fig:retention}
 \tikzexternalenable
-\end{figure*}
+\end{figure}
 
 \subsection{Against a Standard NDN Strategy}\label{sec:res-nfd}
 FRESH is the $s=0$ specialization of our own rule
@@ -2519,7 +2332,7 @@ capacity, LU leads LRU on hit rate by \pacerNluOverLruOne\% at $\cH=1$
 and \pacerNluOverLruFive\% at $\cH=5$, and the two are indistinguishable
 by $\cH=10$, where the store already holds the hot set under either rule.
 The consequence for the rest of the section is the reassuring one:
-Sections~\ref{sec:res-mechanism}--\ref{sec:res-producers} substitute LRU
+Sections~\ref{sec:res-mechanism}--\ref{sec:res-sweeps} substitute LRU
 into the forwarding sweeps, and at their nominal $\cH=10$ that
 substitution costs nothing measurable, so those results are not
 understated by it. The claim that survives is the one about scarcity --
@@ -2617,166 +2430,22 @@ once $\cH\ge8$, against as much as 39.0\% on the channel
 axis at $R_D/T_D=10$. Retention is worth what the servable horizon lets
 it compound.
 
-\begin{figure*}[t]
-\tikzexternaldisable  % legend to name is incompatible with externalisation
-\centering
-\ref{isolegend}\\[2pt]
-\begin{tikzpicture}
-\begin{groupplot}[group style={group size=3 by 2,horizontal sep=1.1cm,
-  vertical sep=1.25cm},pacerplot,width=0.30\textwidth,height=3.1cm,
-  legend style={font=\footnotesize,draw=none,fill=none,column sep=1.2ex}]
-\nextgroupplot[ylabel={$\SAT$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,legend to name=isolegend,legend columns=5]
-\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluSAT,
-  y error=YcaluSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{CALU}
-\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluSAT,
-  y error=YluSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{LU}
-\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuSAT,
-  y error=YlfuSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{LFU}
-\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcSAT,
-  y error=YcfpcSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{CFPC}
-\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruSAT,
-  y error=YlruSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{LRU}
-% fixed-point ticks: the default 5\cdot10^{-2} form is wide enough that the
-% ylabel is pushed out of this panel and into the one on its left.
-\nextgroupplot[ylabel={$\HR$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,ymin=0,
-  scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
-\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluHR,
-  y error=YcaluHRerror]{\pacerTcachingisolatedfigcap};
-\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluHR,
-  y error=YluHRerror]{\pacerTcachingisolatedfigcap};
-\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuHR,
-  y error=YlfuHRerror]{\pacerTcachingisolatedfigcap};
-\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcHR,
-  y error=YcfpcHRerror]{\pacerTcachingisolatedfigcap};
-\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruHR,
-  y error=YlruHRerror]{\pacerTcachingisolatedfigcap};
-\nextgroupplot[ylabel={$J$},xlabel={cache capacity $\cH$},xmin=0,xmax=11]
-\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluJnorm,
-  y error=YcaluJnormerror]{\pacerTcachingisolatedfigcap};
-\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluJnorm,
-  y error=YluJnormerror]{\pacerTcachingisolatedfigcap};
-\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuJnorm,
-  y error=YlfuJnormerror]{\pacerTcachingisolatedfigcap};
-\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcJnorm,
-  y error=YcfpcJnormerror]{\pacerTcachingisolatedfigcap};
-\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruJnorm,
-  y error=YlruJnormerror]{\pacerTcachingisolatedfigcap};
-\nextgroupplot[ylabel={$\SAT$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
-\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluSAT,
-  y error=YcaluSATerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluSAT,
-  y error=YluSATerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuSAT,
-  y error=YlfuSATerror]{\pacerTcachingisolatedfiglink};
-\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcSAT,
-  y error=YcfpcSATerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruSAT,
-  y error=YlruSATerror]{\pacerTcachingisolatedfiglink};
-\nextgroupplot[ylabel={$\HR$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0,
-  scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
-\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluHR,
-  y error=YcaluHRerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluHR,
-  y error=YluHRerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuHR,
-  y error=YlfuHRerror]{\pacerTcachingisolatedfiglink};
-\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcHR,
-  y error=YcfpcHRerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruHR,
-  y error=YlruHRerror]{\pacerTcachingisolatedfiglink};
-\nextgroupplot[ylabel={$J$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
-\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluJnorm,
-  y error=YcaluJnormerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluJnorm,
-  y error=YluJnormerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuJnorm,
-  y error=YlfuJnormerror]{\pacerTcachingisolatedfiglink};
-\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcJnorm,
-  y error=YcfpcJnormerror]{\pacerTcachingisolatedfiglink};
-\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruJnorm,
-  y error=YlruJnormerror]{\pacerTcachingisolatedfiglink};
-\end{groupplot}
-\end{tikzpicture}
-\caption{The same five retention rules as Fig.~\ref{fig:retention}, at Zipf skew
-$s=0$. Uniform demand gives every item the same $\rho_c$, so $\rho$ cancels from
-both utilities and link quality is all that separates items; the two figures read
-together isolate what the popularity signal contributes. \textbf{Top:} cache
-capacity. \textbf{Bottom:} channel state at $\cH=6$. Protocol as in
-Fig.~\ref{fig:retention}, except that both rows here run at $R_D=10T_D$,
-so the top row is the $s=0$ control for that horizon and not for
-Fig.~\ref{fig:retention}'s $R_D=T_D$ capacity axis. Three things change
-relative to $s=0.8$. LU collapses onto LRU, within $0.2\%$ at every
-capacity, since with $\rho_c$ constant ranking by residual freshness is
-nearly ranking by recency, which is the check that the isolation worked.
-CALU separates from everything, by +0.012 to +0.027 over LU on the
-capacity axis and by up to +0.025 on the channel axis, its margin
-widening with the dispersion of $n_i$. And hit rate is pinned at $\cH/N$
-under every rule, because with demand uniform any $\cH$ resident items
-give the same hit probability, so retention can act only on what a miss
-costs. On the channel axis, where $\cH$ is fixed, that pins $\HR$ flat at
-0.06 wherever the channel delivers at all, while $\SAT$ rises from zero
-at $n_{\max}=0.05$ to 0.475.}
-\label{fig:isolated}
-\tikzexternalenable
-\end{figure*}
 
-\par \textbf{The isolating experiment.} At Zipf skew $s=0$ every item has
-the same $\rho_c$, so $\rho$ cancels from both utilities. LU then ranks by
-residual freshness, CALU by freshness per unit of re-acquisition cost,
-and link quality is all that separates items (Fig.~\ref{fig:isolated}). CALU
-leads LU at every capacity by +0.012 to +0.027, at
-15.9--37.2 standard errors, which is twice its margin
-when popularity also varies, and it leads on $J$ by
-2.0--3.1 at 8.9--14.5. Two
-measurements identify the mechanism. First, hit rate is pinned at
-$\cH/N$. With $N=100$ in this suite it is 0.0204 at
-$\cH=2$ and 0.101 at $\cH=10$ under every rule to three
-decimals, because with demand uniform any $\cH$ resident items give the
-same hit probability, so retention can act only on what a miss costs.
-Second, the resident sets differ as $1/n_{i(c)}$ instructs. Mean
-$n_{i(c)}$ at $\cH=6$ is 0.102 under CALU against
-0.450 under LU, links 4.4$\times$ worse.
-CALU converts that into service by not re-acquiring items that would
-mostly have failed.
 
-\par \textbf{The margin tracks the dispersion it prices.} If the gain is
-avoided expense, it should grow with how unequal re-acquisition costs are.
-Sweeping the channel at $\cH=6$ with $n_{\min}$ fixed at 0.01 and $n_{\max}$
-from 0.05 to 0.8, so that the spread of $n_i$ widens from 5$\times$ to
-80$\times$, CALU leads LU at every setting by a margin that widens with the
-spread: +0.006 at $n_{\max}=0.05$, +0.019 at 0.2 and +0.036 at 0.35, after
-which it saturates near +0.032, at 6.5--33.8 standard errors throughout. LU
-stays on LRU across the whole axis, 0.2619 against 0.2617 at the poor end and
-0.5606 against 0.5612 at the good one, so the exponent is the only thing
-separating the rules. Unlike the $s=0.8$ axis of Fig.~\ref{fig:retention},
-where all four coincide below $n_{\max}=0.1$, they separate here even at 0.05,
-because with demand uniform the matched energy at the poor-channel end is far
-higher, 14.0 against 6.8 probes per slot at $n_{\max}=0.8$, so enough copies
-are obtained for the resident set to be contested.
-
-\par \textbf{The placement of link qualities does not carry it.} In this
-suite $n_i$ is laid out as two index-ordered ramps rather than drawn, so it
-is fair to ask whether the isolating experiment measures the exponent or the
-layout. At $s=0$ it cannot be the layout. Every item has the same $\rho_c$,
-so contents are exchangeable and reassigning link qualities among them is a
-relabeling that no aggregate can see. We reassign them by four independent
-random permutations, each holding the marginal distribution of $n_i$ fixed
-and changing only which item sits behind which link, with $\lambda$ held at
-the value calibrated on the original layout so that the price cannot absorb
-a difference. Across the 48 resulting comparisons, four permutations at
-three capacities for four rules, no rule moves by more than 0.0014 in
-$\SAT$, and the largest paired $t$ is 2.50 against a two-sided 5\% critical
-value of 2.09, one exceedance where 2.4 are expected by chance. What the
-exponent is worth here is therefore a property of the link distribution and
-not of the assignment.
-
-\par Where popularity does discriminate, the exponent is a correction and
-not the signal, and it is paid for. By~\eqref{eq:normalization} CALU
-serves 3.7\% more requests at $\cH=10$ while each is
-4.5\% staler, leaving $J$ 1\%
-behind. We therefore keep $\alpha=0$ as the default and enable
-$\alpha=1$ only where $R_D\gtrsim3T_D$, demand is close to uniform, and
-freshness is not the binding metric.
+\par \textbf{Three diagnostics, in the supplementary material.} At Zipf skew
+$s=0$ the demand weight cancels from both utilities and link quality is
+all that separates items, which isolates what $\alpha$ prices: CALU then
+leads LU at every capacity by $+0.012$ to $+0.027$, twice its margin when
+popularity also varies, while hit rate stays pinned at $\cH/N$ under every
+rule because with demand uniform any $\cH$ resident items give the same
+hit probability. The margin tracks the dispersion it prices, widening
+with the spread of $n_i$ and then saturating. And it is not an artifact
+of how link qualities are laid out: four random reassignments holding the
+marginal distribution of $n_i$ fixed move no rule by more than
+0.0014 in $\SAT$. Where popularity does discriminate the
+exponent is a correction rather than the signal and is paid for on
+freshness, which is why $\alpha=0$ is the default. The supplementary material carries
+all three with their error bars.
 
 \subsection{Learning the Parameters Online}\label{sec:res-learning}
 
@@ -2885,7 +2554,7 @@ estimators and its own online price, PACER leads by 8.2\% on $\SAT$,
 7.1\% on $\HR$ and 9.6\% on $J$ at 500\,000 slots, all three resolved
 against between-population error, and by 12.1\%, 10.9\% and 13.8\% at the
 nominal horizon. The oracle-parameter margins of
-Sections~\ref{sec:res-energy}--\ref{sec:res-producers} belong to the
+Section~\ref{sec:res-sweeps} belong to the
 formulation; these belong to a deployment, and they are roughly half the
 size.
 
@@ -3073,35 +2742,29 @@ Jittered & \pacerNwakeJitSATPacer & \pacerNwakeJitSATFresh
 \end{tabular}
 \end{center}
 
-\par The advantage survives, and under a deterministic schedule it
-roughly doubles, from $+$\pacerNwakeBernSATRel\% to
-$+$\pacerNwakeDetSATRel\% on $\SAT$ at
-\pacerNwakeDetSATSigma{} combined standard errors. The mechanism is that
-the misspecification is pessimistic in the direction that suits a
-concentrating rule. Under Assumption~\ref{as:duty} a period can be
-wholly unavailable, so persistence within it is wasted; under a windowed
-schedule every period contains a wake window, and a producer probed
-repeatedly within one is eventually caught. Equation~\eqref{eq:belief}
-does not know that --- it reads a failure run as evidence of a sleeping
-producer when the producer is merely between windows --- so it abandons
-too early, and the policy that concentrates its probes recovers more of
-what the belief gives away than the policy that spreads them. Under
-jitter the advantage is smaller,
-$+$\pacerNwakeJitSATRel\% at \pacerNwakeJitSATSigma{} errors, and
-absolute service falls for both rules, because a wake window whose
-position moves is genuinely harder to hit; the ordering is unchanged and
-still resolved.
+\par The advantage survives all three schedules, and under a
+deterministic one it roughly doubles, from
+$+$\pacerNwakeBernSATRel\% to $+$\pacerNwakeDetSATRel\% on $\SAT$ at
+\pacerNwakeDetSATSigma{} combined standard errors. The misspecification
+is pessimistic in the direction that suits a concentrating rule: under
+Assumption~\ref{as:duty} a period can be wholly unavailable, so
+persistence within it is wasted, whereas under a windowed schedule every
+period contains a wake window and a producer probed repeatedly within one
+is eventually caught. Equation~\eqref{eq:belief} does not know that, so
+it abandons too early, and the rule that concentrates its probes recovers
+more of what the belief gives away. Under jitter the advantage is
+smaller, $+$\pacerNwakeJitSATRel\% at \pacerNwakeJitSATSigma{} errors,
+and absolute service falls for both rules.
 
-\par Two limits belong with this. The runs use oracle parameters, so what
-is tested is the \emph{policy} under a misspecified belief, not the
-estimators of Section~\ref{sec:learning}, which
-Section~\ref{sec:sysmod} says would have to be re-derived and which we
-have not re-derived. And the horizon is \pacerNwakeSlots{} slots rather
-than the 20\,000 of the main sweeps, so these numbers are an internal
-comparison across the three schedules under one protocol and should not
-be read against Table~\ref{tab:headline}. What they establish is
-narrower than a general claim and enough for the scope condition: the
-threshold rule of Proposition~\ref{prop:threshold} does not depend on the
+\par Two limits belong with this and neither is repaired here. The runs
+use oracle parameters, so what is tested is the \emph{policy} under a
+misspecified belief and not the estimators, which
+Section~\ref{sec:sysmod} says would have to be re-derived. And the
+horizon is \pacerNwakeSlots{} slots rather than the 20\,000 of the main
+sweeps, so these numbers are an internal comparison across the three
+schedules and should not be read against
+Table~\ref{tab:headline}. What they establish is narrow and sufficient
+for the scope condition: the threshold rule does not depend on the
 Bernoulli structure for its advantage, only for the exactness
 of~\eqref{eq:belief}.
 
@@ -3155,7 +2818,7 @@ satisfaction and freshness but not on hit rate, at
 $|\Prod|\approx\pacerNprodCrossSAT$ and
 $|\Prod|\approx\pacerNprodCrossJ$.
 Fixing the cache ratio postpones the first crossing without removing it
-(Section~\ref{sec:res-producers}). Past roughly \pacerNpopCrossSAT{} items
+(Section~\ref{sec:res-sweeps}). Past roughly \pacerNpopCrossSAT{} items
 at this budget, the tail the policy abandons carries more demand than the
 head its concentration wins.
 
@@ -3190,44 +2853,30 @@ $f$ as a deployment parameter alongside $B$ and $\cH$, not as future
 work.
 
 \subsection{Configuring a Deployment}\label{sec:guidance}
-Collecting the boundaries above, deploy where the aggregate load
-satisfies $C\gamma\gtrsim\pacerNgammaCrossLoad$ and where the catalogue
-is under about \pacerNpopCrossSAT{} producers at this budget; outside those ranges, disable the weight or
-raise the budget with the catalogue. Capacity is not a constraint on
-whether to deploy, since the mechanism pays across the whole range
-tested, but $\cH\ge5$ is where the closed form becomes usable and
-$\cH\approx20$ is where added capacity stops paying. Set the demand floor
-$f$ from the per-item guarantee the deployment owes: $f=0$ maximizes
-aggregate service, $f=1.5$ buys demand-agnostic evenness for about a
-fifth of the gain, and intermediate values interpolate along the front. Use $\alpha=0$ unless
-the residual satisfies $R_D\gtrsim3T_D$, where $\alpha=1$ buys
-satisfaction at a freshness cost growing with the ratio
-(Section~\ref{sec:res-retention}). Use the closed form for sizing only
-with its error attached, and only on the metrics that carry it. At
-$\cH\ge5$ and $R_D=T_D$ it predicts $\SAT$ to a mean absolute
-8.1\% and $J$ to 12.9\%, so a
-planner should hold roughly a fifth in margin on either; it predicts hit
-rate to 28.3\% and should not be used to size the store,
-and below $\cH\le2$ it is not usable on any metric
-(Section~\ref{sec:res-model}). Outside that window the sweeps, and not
-the closed form, are the provisioning instrument. Raise the demand floor
-$f$ if tail service matters. None of this guidance requires the producers to wake the way
-Assumption~\ref{as:duty} says they do.
-Section~\ref{sec:res-wake} runs both policies against a deterministic and
-a jittered schedule at matched energy, and the advantage survives both.
-A deployment on a scheduled low-power MAC is therefore inside the range
-this section describes, even though~\eqref{eq:belief} is no longer its
-exact posterior there. The estimators are a separate
-question and are not covered by that result. One case needs a sentence of
-its own. With parameters estimated online and $\lambda$ recalibrated at
-the horizon, the learned
-policy's hit-rate lead over FRESH is resolved at 500\,000 slots, at
-9.8 combined errors, while its satisfaction lead is not,
-at 2.7, and its delivered freshness stays behind. A
-deployment able to obtain $\rho_c$ from a registry or from previous logs
-should therefore do so.
+The envelope collects the boundaries above: deploy where aggregate load
+satisfies $C\gamma\gtrsim\pacerNgammaCrossLoad$ and the catalogue is under
+about \pacerNpopCrossSAT{} producers at this budget, on a medium whose
+round trip fits inside the content lifetime, and expect the demand weight
+to buy nothing resolvable unless $\rho_c$ can be obtained from a registry
+or from previous logs rather than estimated online
+(Section~\ref{sec:res-learning}). Capacity is not a constraint on whether
+to deploy --- the mechanism pays across the whole range tested --- but
+$\cH\ge5$ is where the closed form becomes usable and $\cH\approx20$ is
+where added capacity stops paying. Keep $\alpha=0$ unless
+$R_D\gtrsim3T_D$. Set the demand floor $f$ from the per-item guarantee the
+deployment owes: $f=0$ maximizes aggregate service and $f=1.5$ buys
+demand-agnostic evenness for about a fifth of the gain.
 
-
+\par Two cautions carry over from the measurements rather than from the
+model. The closed form is a sizing instrument only on $\SAT$ and $J$,
+only at $\cH\ge5$, and only with roughly a fifth held in margin; it
+should not be used to size the store (Section~\ref{sec:res-model}).
+Outside that window the sweeps, not the closed form, are the provisioning
+instrument. And none of this requires producers to wake the way
+Assumption~\ref{as:duty} says they do
+(Section~\ref{sec:res-wake}) --- though the estimators are a separate
+question that result does not cover. The supplementary material carries the full
+per-parameter guidance.
 
 \section{Conclusion}\label{sec:conclude}
 Granting the edge router what NDN routing already gives it, namely
