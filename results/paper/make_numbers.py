@@ -259,6 +259,7 @@ def main():
             v = curves[k]
             jn = st.mean(float(r["J"]) / float(r["issued"]) for r in v if float(r["issued"]))
             return dict(E=mean(v, "mean_energy_per_slot"), SAT=mean(v, "SAT"),
+                        SATd=mean(v, "SATd"),
                         HR=mean(v, "HR"), J=jn, delay=mean(v, "mean_delay_slots"))
 
         pac = sorted((point(k) for k in curves if k[0] == "pacer"), key=lambda d: d["E"])
@@ -277,7 +278,7 @@ def main():
                     return a[field] + t * (b[field] - a[field])
             return None
 
-        for field, tag in (("J", "J"), ("HR", "HR")):
+        for field, tag in (("J", "J"), ("HR", "HR"), ("SATd", "SATd")):
             gaps = []
             for p in br:
                 v = interp(pac, p["E"], field)
@@ -288,6 +289,17 @@ def main():
                 put(f"curveGap{tag}Hi", max(gaps), "{:.0f}")
                 put(f"curveGap{tag}Wins", sum(1 for g in gaps if g > 0))
                 put(f"curveGap{tag}N", len(gaps))
+
+        # What the deadline costs the persistence-only strategy: the share of its "served"
+        # requests that arrive with the content already expired.
+        if br:
+            d0 = min(br, key=lambda d: abs(d["E"] - 3.2))
+            put("brSATdShare", 100.0 * (1.0 - d0["SATd"] / d0["SAT"]), "{:.0f}")
+            put("brSATd", d0["SATd"], "{:.3f}")
+            put("paEqESATd", interp(pac, d0["E"], "SATd") or float("nan"), "{:.3f}")
+        # PACER's own deliveries all beat the deadline, so its two satisfactions coincide.
+        if pac:
+            put("paSATdGapMax", max(abs(d["SAT"] - d["SATd"]) for d in pac), "{:.4f}")
 
         deployed = {k[0]: point(k) for k in curves if k[0] in ("multicast", "asf", "la")}
         if ("best-route", "10") in curves:

@@ -117,6 +117,7 @@
 \newcommand{\Prod}{\mathcal{I}}
 \newcommand{\RToF}{\mathrm{RToF}}
 \newcommand{\SAT}{\mathrm{SAT}}
+\newcommand{\SATd}{\mathrm{SAT}_{\mathrm D}}
 \newcommand{\HR}{\mathrm{HR}}
 
 \begin{document}
@@ -148,23 +149,23 @@ republication/redistribution requires IEEE permission.
 
 \begin{abstract}
 An energy-constrained edge router fetching transient sensor data from
-duty-cycled producers must decide how long to keep probing, which content
-is worth the effort, and whether to cache a copy or fetch it again. All
-three spend one radio budget. Pricing them against one multiplier exposes a
-structural result neither layer shows alone: forwarding under an energy
-budget abandons the poor links first, truncating exactly the dispersion
-in fetch cost that a link-aware retention rule exists to exploit, so that
-rule is provably inert wherever forwarding binds. Empirically the two layers substitute where
-capacity is scarce and complement where it is ample, the curves crossing
-in opposite directions under demand-aware and recency-based stores. We
-map the region in which the coupling pays over 20 producer populations:
-it needs an aggregate load above \pacerNgammaCrossLoad{} requests per
-slot and a catalogue below about \pacerNpopCrossSAT{} producers. Two scope conditions are results, not caveats. Under
-estimated rather than known parameters the demand weight buys nothing
-resolvable. Where the round trip exceeds the content lifetime, as on a
-contended 802.15.4 medium, satisfaction and freshness decouple and a
-persistence-only strategy wins a count of expired copies. Quoted
-percentages are at known parameters, single hop.
+duty-cycled producers must decide how long to probe, what to probe for,
+and what to cache. All three spend one radio budget. Pricing them against
+one multiplier exposes a structural result neither layer shows alone:
+forwarding under an energy budget abandons the poor links first,
+truncating exactly the dispersion in fetch cost that a link-aware
+retention rule exists to exploit, so that rule is provably inert wherever
+forwarding binds. Empirically the two layers substitute where capacity is
+scarce and complement where it is ample, the curves crossing in opposite
+directions under demand-aware and recency-based stores. Against a
+persistence-only NDN strategy the ordering turns on the deadline: it
+serves far more requests, \pacerNbrSATdShare\% of them after the item has
+expired, and once satisfaction is conditioned on arriving in time we lead
+at every budget it reaches. We map where the coupling pays over 20
+producer populations. Two scope conditions are results, not caveats:
+under estimated rather than known parameters the demand weight buys
+nothing resolvable, and where the round trip exceeds the content lifetime
+the two satisfactions decouple entirely. Quoted percentages are at known parameters, single hop.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -1505,6 +1506,16 @@ in-flight fetch counts as served when that fetch completes.
 \textbf{Hit rate} $\HR$ is the fraction served from a resident copy with
 no probe issued~\eqref{eq:hc}, so aggregated requests are not hits and
 $\HR$ measures energy avoided, not latency avoided.
+\textbf{Deadline-conditioned satisfaction} $\SATd$ is the fraction of
+issued requests served \emph{while the copy still had residual life}. It
+differs from $\SAT$ only in refusing to count a delivery that arrives
+after the item it carries has expired, and it is the quantity an
+application with a sampling deadline or a validity window actually
+experiences: a control loop that reads a sensor value past its horizon
+has not been served, whatever the counter says. $\SATd$ is not a
+composite --- it is $\SAT$ with the deadline the model already defines
+applied to it --- which is why we report it alongside $J$ rather than
+relying on $J$ alone.
 \textbf{Delivered freshness}~\eqref{eq:rtof} is the residual life of the
 delivered copy, credited on one scale whichever path served it. Where a
 store may hold a copy beyond the content lifetime ($R_D>T_D$), residual
@@ -2470,7 +2481,26 @@ worst, \pacerNcurveSATBrMin. The mechanism is the one
 Section~\ref{sec:limits} names from the catalogue axis. $\SAT$ counts
 every issued request alike, BestRoute persists on all of them, and PACER
 abandons the tail to concentrate on the head, so on a metric that rewards
-no discrimination, not discriminating wins. The deficit is standing
+no discrimination, not discriminating wins.
+
+\par \textbf{The deficit reverses once the deadline is applied.} $\SAT$
+counts a delivery whenever it arrives, and BestRoute's arrive late: at its
+own operating point \pacerNbrSATdShare\% of the requests it counts as
+served carry an item that has already expired, which drops it from
+\pacerNbrSAT{} on $\SAT$ to \pacerNbrSATd{} on $\SATd$. PACER loses
+nothing to the deadline --- its two satisfactions agree to four decimal
+places at every point on the frontier, because a budgeted rule resolves
+an item inside its period or abandons it --- so at BestRoute's own energy
+it reads \pacerNpaEqESATd{} against \pacerNbrSATd. Across the
+\pacerNcurveGapSATdN{} budgets BestRoute spans, PACER leads on $\SATd$ at
+\pacerNcurveGapSATdWins{} of \pacerNcurveGapSATdN, by
+\pacerNcurveGapSATdLo\%--\pacerNcurveGapSATdHi\%, the margin widening as
+the budget tightens. The ordering on $\SATd$ is the same as on $\HR$ and
+$J$; $\SAT$ is the only metric on which it reverses, and it reverses
+because it is the only one that does not ask whether the data arrived in
+time to be used.
+
+\par The deficit on $\SAT$ itself is standing
 deficit on one metric rather than a regime boundary, and we state it that
 way: what the formulation buys is delivered freshness and reuse per unit
 of radio energy, not requests served. A deployment that values served
