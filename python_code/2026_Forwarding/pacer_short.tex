@@ -161,10 +161,11 @@ and recency-based stores. Against a
 persistence-only NDN strategy the ordering turns on the deadline: it
 serves far more requests, \pacerNbrSATdShare\% of them after the item has
 expired, and once satisfaction is conditioned on arriving in time we lead
-at every budget it reaches. We map where the coupling pays over 20 populations. Two scope conditions are results, not caveats:
-under estimated rather than known parameters the demand weight buys
-nothing resolvable, and where the round trip exceeds the content lifetime
-the two satisfactions decouple entirely. Energy is modelled from published radio-state currents, not measured. Quoted percentages are at known parameters, single hop.
+at every budget it reaches. We map where the coupling pays over 20 populations. One scope condition is a result rather than a
+caveat: under estimated rather than known parameters the demand weight
+buys nothing resolvable at the nominal point. Energy is modelled from
+published radio-state currents, not measured, and quoted percentages are
+at known parameters over a single-hop link with per-producer loss.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -503,32 +504,27 @@ exploration-cost claim accordingly rests on the learning results of
 Section~\ref{sec:res-learning}, where our own estimators pay that cost
 explicitly.
 
-\par \textbf{Scheduled access and channel awareness.} Contention-based
-access is fair but variable under load~\cite{csmamac}, while
-scheduled access grants transmission opportunities from a schedule the
-access point controls~\cite{CSRM_book}. This work assumes only the
-defining property of the latter, that the router decides which producer
-is addressed in a given opportunity. Link-layer design for
-constrained wireless has long pursued power, rate and
-delay~\cite{studyofWSNmac,EEMAC,iotenergy,tdmamac,zmac,HybridMAC,tmac,nbiot},
-reinforcement learning has been applied to the scheduling
-itself~\cite{rlmac,rlmacsurvey,madrlmac}, and wireless-NDN forwarding
-exploits the broadcast medium to learn
-routes~\cite{NLB,aduforward,NDNwireless}, but none of this work is aware
-of what content a transmission carries. The closest pairings are two. Lei
-\emph{et al.}~\cite{lei_popcost} balance popularity against transmission
-cost, though their rule governs where to cache and not whether to keep
-probing, and pCASTING~\cite{hail_pcasting} couples caching probability to
-residual battery, though not to a budget the forwarding layer must also
-respect.
-Standard NFD strategies rank interfaces by round-trip time and loss
-without representing energy~\cite{nfd2021}, deadline-aware scheduling
-prioritizes time-sensitive traffic without pricing it~\cite{detndnot},
-and redundant fragmentation buys reliability over lossy
-links~\cite{amadeo_crt}. Under a scheduler that skips a station which does not answer, a policy
-wishing to persist on one particular producer has no way to express that
-intent~\cite{802.11noarq,802.11noarq1,name2MAC,icnmac}. We let the
-forwarding threshold set probing persistence directly.
+\par \textbf{What is aware of content, and what is not.} The link layer is
+not this paper's subject. We assume only that the router can choose which
+producer it addresses in a given transmission opportunity and may persist
+with it (Assumption~\ref{as:access})~\cite{CSRM_book}, and we model the
+last mile as a point-to-point link with per-producer loss. What matters
+for positioning is that the adjacent work decides without reference to
+what a transmission carries. Energy-aware link-layer design for
+constrained wireless is
+extensive~\cite{studyofWSNmac,EEMAC,iotenergy,tdmamac,zmac,HybridMAC,tmac,nbiot,rlmac,rlmacsurvey,madrlmac},
+and wireless-NDN forwarding exploits the broadcast medium to learn
+routes~\cite{NLB,aduforward,NDNwireless}, but none of it is
+content-aware. Two pairings come closest. Lei \emph{et
+al.}~\cite{lei_popcost} balance popularity against transmission cost,
+though their rule governs where to cache and not whether to keep probing,
+and pCASTING~\cite{hail_pcasting} couples caching probability to residual
+battery, though not to a budget the forwarding layer must also respect.
+Stock NFD strategies rank interfaces by round-trip time and loss without
+representing energy~\cite{nfd2021}, deadline-aware scheduling prioritizes
+time-sensitive traffic without pricing it~\cite{detndnot}, and redundant
+fragmentation buys reliability over lossy links~\cite{amadeo_crt}. We let
+the forwarding threshold set probing persistence directly.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -615,10 +611,10 @@ opportunity rather than being skipped until the next scheduling round.
 \par Assumption~\ref{as:access} is the only property of the medium used
 here, and it is stated at that level deliberately. The results depend on
 the router being able to choose a producer and to persist with it, and
-not on how the schedule is realized. Any scheduled-access mechanism that
-permits both supports the policy unchanged. A purely contention-based
-medium does not, since there the choice of who transmits is not the
-router's to make. The energy model of Section~\ref{sec:energy} is
+not on how that opportunity is granted. Any mechanism permitting both
+supports the policy unchanged; one in which the choice of who transmits
+is not the router's to make falls outside the assumption, and we make no
+claim there. The energy model of Section~\ref{sec:energy} is
 likewise written in terms of radio power states rather than frame
 exchanges.
 
@@ -791,18 +787,15 @@ at a premium is read against it.
 
 \begin{remark}[Scope of the energy simplification]\label{rem:energyscope}
 Equation~\eqref{eq:energycost} prices the radio states a probe passes
-through. It does not price the medium: contention, CSMA backoff, header
-and signature overhead, and collisions sit outside the model, and a
-multi-hop is out of scope entirely. It is tempting to argue that these
-omissions are shared by every policy compared and so cancel; we do not
-make that argument, because it fails in exactly our case. The policies
-\emph{do} contend differently --- ours issues more probes per served
-request in the tight regime and wastes a larger fraction of them,
-0.437 against 0.278 --- so on a contended medium it
-would both generate and suffer more collisions than the baseline, and the
-direction of that interaction is not obvious from the model.
-Section~\ref{sec:res-contention} runs the experiment rather than arguing
-the point, and reports what survives the transfer and what does not.
+through. It does not price the link layer: frame and signature overhead,
+and anything below the radio state, sit outside it, and multi-hop is out
+of scope entirely. The evaluated system is the point-to-point last mile
+of Assumption~\ref{as:access} with per-producer Bernoulli loss. We do not
+argue that the omissions cancel across policies, because the comparison
+does not need them to: every policy here runs on the same substrate at
+matched realized energy, and the property of the medium the rule relies
+on is stated as a condition in Assumption~\ref{as:access} rather than
+approximated away.
 
 \par The failure premium matters more than the omissions, and it runs our
 way. Because the policy persists through failure runs, a premium on
@@ -1412,7 +1405,7 @@ of it, and it does not enter any measured quantity at all: every
 simulated number in Section~\ref{sec:eval}, the $\cH=1$ and $\cH=10$
 figures included, credits each delivery with the residual freshness it
 actually carried. The approximation therefore bounds how far the
-analytical $J$ curve of Fig.~\ref{fig:sensitivity} may be trusted below
+analytical $J$ curve of Fig.~\ref{fig:energy} may be trusted below
 $\cH=20$, and nothing else.
 \end{remark}
 
@@ -1711,15 +1704,11 @@ and $0.70$ for the learning policy.
 
 \begin{table}[t]
 \caption{The nominal operating point, one place to check every headline
-number against its error. PA, FR and LA are read at the nominal
-configuration of Section~\ref{sec:setup} over one producer population
-with an LRU store; BestRoute is read at its own default, which is not the
-same energy and is shown for that reason. $\sigma$ is the paired
+number against its error. PA, FR and LA are read at the configuration of
+Section~\ref{sec:setup} over one population with an LRU store; BestRoute
+at its own default, which is not the same energy. $\sigma$ is the paired
 PACER--FRESH difference in between-population standard errors over
-\pacerNnWorlds{} populations (Table~\ref{tab:worlds}); a per-policy
-between-population interval is not defined, since levels move far more
-across populations than differences do
-(Section~\ref{sec:res-worlds}).}
+\pacerNnWorlds{} populations.}
 \label{tab:headline}
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -1846,27 +1835,19 @@ from measuring probes rather than admitted budget.
 \end{axis}
 \end{tikzpicture}
 \caption{Probes spent per content against popularity rank, at equal
-realized energy, averaged over \pacerNmcWorlds{} independent producer
-populations, with between-population standard errors. Read the tight
-pair first: FRESH is flat across the catalogue while PACER concentrates
-on the head and abandons \pacerNmcAbandonTight{} of 50 ranks outright.
-That reallocation is the mechanism the rest of the section measures the
-consequences of. The slack pair is the control and behaves differently on
-both counts --- PACER abandons nothing there, and FRESH is no longer flat
-either, since at a slack budget both rules probe nearly everything and
-the head simply generates more requests to probe for. PACER's bars are
-wide at the head and vanish at the tail because which contents clear the
-threshold is fixed by each population's own $(d_i,n_i)$ draw, which is
-the same reason the curve has to be averaged over populations at all.}
+realized energy, averaged over \pacerNmcWorlds{} producer populations with
+between-population error bars. Read the tight pair first: FRESH is flat,
+PACER concentrates on the head and abandons the tail. The slack pair is
+the control.}
 \label{fig:mcrank}
 \end{figure}
 
 \subsection{Five Axes at One Protocol}\label{sec:res-sweeps}
 Each axis below holds the nominal configuration of
-Section~\ref{sec:setup} and moves one quantity. Fig.~\ref{fig:sensitivity}
-plots three of them; Table~\ref{tab:sweeps} carries the magnitudes for
-all five, so every claim in this subsection can be checked against one
-place. Where Table~\ref{tab:worlds} covers a point, the verdict quoted is
+Section~\ref{sec:setup} and moves one quantity.
+Figs.~\ref{fig:energy}--\ref{fig:producers} plot three of them;
+Table~\ref{tab:sweeps} carries the magnitudes for all five, so every claim
+below can be checked against one place. Where Table~\ref{tab:worlds} covers a point, the verdict quoted is
 the between-population one.
 
 \par \textbf{Skew, the control.} This is the only axis on which the
@@ -2038,55 +2019,83 @@ Load $C\gamma$    & 2--36   & $\pacerNgammaLowAdv\rightarrow+\pacerNgammaHighAdv
 \end{tabular}}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}
-\begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.15cm},
-  pacerplot,width=0.30\textwidth,height=3.3cm,
-  legend style={font=\footnotesize,draw=gray!50}]
-\nextgroupplot[xlabel={energy budget $B$},ylabel={$\SAT$},
-  legend style={at={(0.5,1.03)},anchor=south,draw=gray!50},legend columns=3]
+\begin{axis}[pacerplot,height=3.2cm,xlabel={energy budget $B$},
+  ylabel={$\SAT$},
+  % legend lifted clear of the axis: at south east it sat on top of all
+  % five curves over the right half of the budget range.
+  legend style={at={(0.5,1.03)},anchor=south,draw=gray!50},
+  legend columns=3]
 \addplot+[PA sim,ebar] table[x=Xenergybudget,y=Yproposed,
-  y error=Yproposederror]{\pacerTforwardingSATenergy}; \addlegendentry{PA}
-\addplot+[FR sim,ebar] table[x=Xenergybudget,y=Yfresh,
-  y error=Yfresherror]{\pacerTforwardingSATenergy}; \addlegendentry{FR}
-\addplot+[LA sim,ebar] table[x=Xenergybudget,y=Yla,
-  y error=Ylaerror]{\pacerTforwardingSATenergy}; \addlegendentry{LA}
+  y error=Yproposederror]{\pacerTforwardingSATenergy}; \addlegendentry{PA sim.}
 \addplot[PA an] table[x=Xenergybudget,y=Yproposedanalytical]
-  {\pacerTforwardingSATenergy};
+  {\pacerTforwardingSATenergy}; \addlegendentry{PA anal.}
+\addplot+[FR sim,ebar] table[x=Xenergybudget,y=Yfresh,
+  y error=Yfresherror]{\pacerTforwardingSATenergy}; \addlegendentry{FR sim.}
 \addplot[FR an] table[x=Xenergybudget,y=Yfreshanalytical]
-  {\pacerTforwardingSATenergy};
-\nextgroupplot[xlabel={cache capacity $\cH$},ylabel={$\HR$},
+  {\pacerTforwardingSATenergy}; \addlegendentry{FR anal.}
+\addplot+[LA sim,ebar] table[x=Xenergybudget,y=Yla,
+  y error=Ylaerror]{\pacerTforwardingSATenergy}; \addlegendentry{LA sim.}
+\end{axis}
+\end{tikzpicture}
+\caption{Energy budget. Dashed: the analytical predictions of
+Section~\ref{sec:analysis}. LA is flat by construction, having no
+representation of a budget.}
+\label{fig:energy}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[pacerplot,height=3.2cm,xlabel={cache capacity $\cH$},
+  ylabel={$\HR$},legend pos=south east,legend columns=2,
   xmin=0,xmax=31,restrict x to domain=0:30]
 \addplot+[PA sim,ebar] table[x=Xcachecapacity,y=Yproposed,
   y error=Yproposederror]{\pacerTforwardingHRcachematchedlu};
+  \addlegendentry{PA, LU}
 \addplot+[FR sim,ebar] table[x=Xcachecapacity,y=Yfresh,
   y error=Yfresherror]{\pacerTforwardingHRcachematchedlu};
+  \addlegendentry{FR, LU}
 \addplot+[PA an] table[x=Xcachecapacity,y=Yproposed]
-  {\pacerTforwardingHRcachematched};
+  {\pacerTforwardingHRcachematched}; \addlegendentry{PA, LRU}
 \addplot+[FR an] table[x=Xcachecapacity,y=Yfresh]
-  {\pacerTforwardingHRcachematched};
-\nextgroupplot[xlabel={producers $|\Prod|$},ylabel={$\SAT$}]
+  {\pacerTforwardingHRcachematched}; \addlegendentry{FR, LRU}
+\end{axis}
+\end{tikzpicture}
+\caption{Cache capacity at matched realized energy, $\lambda$ recalibrated
+per policy per point. Solid: the retention rule of~\eqref{eq:lu}. Dashed:
+LRU. The two shapes run opposite ways; that contrast is the coupling
+claim.}
+\label{fig:cache}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=1 by 2,vertical sep=0.75cm},
+  pacerplot,height=3.3cm,xlabel={number of producers $|\Prod|$}]
+\nextgroupplot[ylabel={$\SAT$},legend pos=north east,legend columns=3]
 \addplot+[PA sim,ebar] table[x=Xnumproducers,y=Yproposed,
-  y error=Yproposederror]{\pacerTforwardingSATproducers};
+  y error=Yproposederror]{\pacerTforwardingSATproducers}; \addlegendentry{PA}
 \addplot+[FR sim,ebar] table[x=Xnumproducers,y=Yfresh,
-  y error=Yfresherror]{\pacerTforwardingSATproducers};
+  y error=Yfresherror]{\pacerTforwardingSATproducers}; \addlegendentry{FR}
 \addplot+[LA sim,ebar] table[x=Xnumproducers,y=Yla,
-  y error=Ylaerror]{\pacerTforwardingSATproducers};
+  y error=Ylaerror]{\pacerTforwardingSATproducers}; \addlegendentry{LA}
+\nextgroupplot[ylabel={$J$}]
+\addplot+[PA sim,ebar] table[x=Xnumproducers,y=Yproposed,
+  y error=Yproposederror]{\pacerTforwardingRToFproducers};
+\addplot+[FR sim,ebar] table[x=Xnumproducers,y=Yfresh,
+  y error=Yfresherror]{\pacerTforwardingRToFproducers};
+\addplot+[LA sim,ebar] table[x=Xnumproducers,y=Yla,
+  y error=Ylaerror]{\pacerTforwardingRToFproducers};
 \end{groupplot}
 \end{tikzpicture}
-\caption{Three of the five axes of Table~\ref{tab:sweeps}, at matched
-realized energy with $\lambda$ recalibrated per policy at every capacity.
-\textbf{Left:} the energy budget; dashed curves are the analytical
-predictions of Section~\ref{sec:analysis}, and LA is flat by construction
-because it carries no representation of a budget. \textbf{Centre:} cache
-capacity, solid under the retention rule of~\eqref{eq:lu} and dashed
-under LRU. The two shapes run opposite ways, and that contrast is the
-coupling claim. \textbf{Right:} catalogue size at fixed $\cH=10$,
-the axis on which satisfaction crosses while hit rate, not plotted, never
-does.}
-\label{fig:sensitivity}
-\end{figure*}
+\caption{Catalogue size at fixed $\cH=10$. Both optimized metrics cross;
+hit rate, not plotted, never does.}
+\label{fig:producers}
+\end{figure}
 
 \begin{figure}[t]
 \centering
@@ -2112,38 +2121,25 @@ does.}
   {\pacerTforwardingcurvepoints}; \addlegendentry{as deployed}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Service delivered at a given energy budget. Read vertically: fix
-a budget on the $x$-axis and compare. Each scheme trades energy for
-service through one knob, PACER's price $\lambda$ and BestRoute's
-retransmission suppression interval, so comparing them at one setting
-each would let that choice decide the answer. Sweeping both does not.
-\textbf{PACER is above BestRoute on $J$, the objective~\eqref{eq:num}
-maximizes, and on $\HR$ at every one of the \pacerNcurveGapJN{} budgets
-BestRoute reaches}, by \pacerNcurveGapJLo\%--\pacerNcurveGapJHi\% and
-\pacerNcurveGapHRLo\%--\pacerNcurveGapHRHi\%. Filled marks are the
-schemes at their own defaults: BestRoute at \pacerNbrEnergy{} probes/slot
-and LA at \pacerNdepLaPtEnergy{}. Multicast and ASF sit on top of
-BestRoute rather than beside it: every content here has a single
-producer, so with one next hop per name the three stock strategies make
-the same forwarding decisions, and they are reported as one operating
-point. Satisfaction is the one metric on which the ordering does not
-hold, and it is not plotted here: BestRoute reaches \pacerNbrSAT{}
-against PACER's \pacerNpaEqESAT{} at the same energy, by re-expressing an
-aggregated Interest until its lifetime runs out. BestRoute appears as
-points and not as a line because its suppression interval does not map
-monotonically to energy.}
+\caption{Service delivered at a given energy budget; read vertically.
+Each scheme trades energy for service through one knob --- PACER's price,
+BestRoute's suppression interval --- so both are swept rather than fixed.
+PACER leads on $J$ and $\HR$ at every budget BestRoute reaches. BestRoute
+is points, not a line, because its interval does not map monotonically to
+energy; Multicast and ASF sit on top of it, one producer per content
+leaving them the same decision.}
 \label{fig:curves}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \tikzexternaldisable  % legend to name is incompatible with externalisation
 \centering
 \ref{retlegend}\\[2pt]
 \begin{tikzpicture}
-\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.05cm},
-  pacerplot,width=0.50\linewidth,height=3.2cm,ylabel={$\SAT$},
-  legend style={font=\footnotesize,draw=none,fill=none,column sep=1.0ex}]
-\nextgroupplot[xlabel={capacity $\cH$},xmin=0,xmax=11,
+\begin{groupplot}[group style={group size=3 by 2,horizontal sep=1.1cm,
+  vertical sep=1.25cm},pacerplot,width=0.30\textwidth,height=3.1cm,
+  legend style={font=\footnotesize,draw=none,fill=none,column sep=1.2ex}]
+\nextgroupplot[ylabel={$\SAT$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,
   legend to name=retlegend,legend columns=5]
 \addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluSAT,
   y error=YcaluSATerror]{\pacerTcachingretentionmatched}; \addlegendentry{CALU}
@@ -2155,7 +2151,32 @@ monotonically to energy.}
   y error=YcfpcSATerror]{\pacerTcachingretentionmatched}; \addlegendentry{CFPC}
 \addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruSAT,
   y error=YlruSATerror]{\pacerTcachingretentionmatched}; \addlegendentry{LRU}
-\nextgroupplot[xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
+% fixed-point ticks, as in Fig.~\ref{fig:isolated}: the default
+% $5\cdot10^{-2}$ form sets a multiplier label over the axis.
+\nextgroupplot[ylabel={$\HR$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,ymin=0,
+  scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
+\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluHR,
+  y error=YcaluHRerror]{\pacerTcachingretentionmatched};
+\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluHR,
+  y error=YluHRerror]{\pacerTcachingretentionmatched};
+\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuHR,
+  y error=YlfuHRerror]{\pacerTcachingretentionmatched};
+\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcHR,
+  y error=YcfpcHRerror]{\pacerTcachingretentionmatched};
+\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruHR,
+  y error=YlruHRerror]{\pacerTcachingretentionmatched};
+\nextgroupplot[ylabel={$J$},xlabel={cache capacity $\cH$},xmin=0,xmax=11]
+\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluJnorm,
+  y error=YcaluJnormerror]{\pacerTcachingretentionmatched};
+\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluJnorm,
+  y error=YluJnormerror]{\pacerTcachingretentionmatched};
+\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuJnorm,
+  y error=YlfuJnormerror]{\pacerTcachingretentionmatched};
+\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcJnorm,
+  y error=YcfpcJnormerror]{\pacerTcachingretentionmatched};
+\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruJnorm,
+  y error=YlruJnormerror]{\pacerTcachingretentionmatched};
+\nextgroupplot[ylabel={$\SAT$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
 \addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluSAT,
   y error=YcaluSATerror]{\pacerTcachinglinksweep};
 \addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluSAT,
@@ -2166,20 +2187,133 @@ monotonically to energy.}
   y error=YcfpcSATerror]{\pacerTcachinglinksweep};
 \addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruSAT,
   y error=YlruSATerror]{\pacerTcachinglinksweep};
+\nextgroupplot[ylabel={$\HR$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
+\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluHR,
+  y error=YcaluHRerror]{\pacerTcachinglinksweep};
+\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluHR,
+  y error=YluHRerror]{\pacerTcachinglinksweep};
+\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuHR,
+  y error=YlfuHRerror]{\pacerTcachinglinksweep};
+\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcHR,
+  y error=YcfpcHRerror]{\pacerTcachinglinksweep};
+\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruHR,
+  y error=YlruHRerror]{\pacerTcachinglinksweep};
+\nextgroupplot[ylabel={$J$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
+\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluJnorm,
+  y error=YcaluJnormerror]{\pacerTcachinglinksweep};
+\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluJnorm,
+  y error=YluJnormerror]{\pacerTcachinglinksweep};
+\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuJnorm,
+  y error=YlfuJnormerror]{\pacerTcachinglinksweep};
+\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcJnorm,
+  y error=YcfpcJnormerror]{\pacerTcachinglinksweep};
+\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruJnorm,
+  y error=YlruJnormerror]{\pacerTcachinglinksweep};
 \end{groupplot}
 \end{tikzpicture}
-\caption{Retention rules at matched realized energy, $\lambda$
-recalibrated per rule per point, 20 seeds. \textbf{Left:} cache capacity
-at $R_D=T_D$, so a copy expires with its content. \textbf{Right:} channel
-state at $R_D=10T_D$ and $\cH=6$. The two panels carry different reuse
-horizons and are read separately: pricing retention by residual utility
-buys 0.0--7.3\% in $\SAT$ over LRU on the left and up to 44.8\% on the
-right, where a copy stays servable for ten content lifetimes. At
-$n_{\max}\le0.1$ scarcely a probe succeeds and no rule separates from any
-other. Hit rate and $J$ behave alike and are omitted.}
+\caption{Retention rules at matched realized energy, $\lambda$ recalibrated
+per rule per point, 20 seeds. \textbf{Top:} cache capacity at $R_D=T_D$,
+so a copy expires with its content. \textbf{Bottom:} channel state at
+$R_D=10T_D$, $\cH=6$. The two rows carry different reuse horizons and are
+read separately: pricing retention by residual utility buys 0.0--7.3\% in
+$\SAT$ over LRU on the capacity axis and up to 44.8\% on the channel
+axis. At $n_{\max}\le0.1$ scarcely a probe succeeds and no rule
+separates.}
 \label{fig:retention}
 \tikzexternalenable
-\end{figure}
+\end{figure*}
+
+\begin{figure*}[t]
+\tikzexternaldisable  % legend to name is incompatible with externalisation
+\centering
+\ref{isolegend}\\[2pt]
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 2,horizontal sep=1.1cm,
+  vertical sep=1.25cm},pacerplot,width=0.30\textwidth,height=3.1cm,
+  legend style={font=\footnotesize,draw=none,fill=none,column sep=1.2ex}]
+\nextgroupplot[ylabel={$\SAT$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,legend to name=isolegend,legend columns=5]
+\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluSAT,
+  y error=YcaluSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{CALU}
+\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluSAT,
+  y error=YluSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{LU}
+\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuSAT,
+  y error=YlfuSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{LFU}
+\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcSAT,
+  y error=YcfpcSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{CFPC}
+\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruSAT,
+  y error=YlruSATerror]{\pacerTcachingisolatedfigcap}; \addlegendentry{LRU}
+% fixed-point ticks: the default 5\cdot10^{-2} form is wide enough that the
+% ylabel is pushed out of this panel and into the one on its left.
+\nextgroupplot[ylabel={$\HR$},xlabel={cache capacity $\cH$},xmin=0,xmax=11,ymin=0,
+  scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
+\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluHR,
+  y error=YcaluHRerror]{\pacerTcachingisolatedfigcap};
+\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluHR,
+  y error=YluHRerror]{\pacerTcachingisolatedfigcap};
+\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuHR,
+  y error=YlfuHRerror]{\pacerTcachingisolatedfigcap};
+\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcHR,
+  y error=YcfpcHRerror]{\pacerTcachingisolatedfigcap};
+\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruHR,
+  y error=YlruHRerror]{\pacerTcachingisolatedfigcap};
+\nextgroupplot[ylabel={$J$},xlabel={cache capacity $\cH$},xmin=0,xmax=11]
+\addplot+[CALU sim,ebar] table[x=Xcachecapacity,y=YcaluJnorm,
+  y error=YcaluJnormerror]{\pacerTcachingisolatedfigcap};
+\addplot+[LU sim,ebar] table[x=Xcachecapacity,y=YluJnorm,
+  y error=YluJnormerror]{\pacerTcachingisolatedfigcap};
+\addplot+[LFU sim,ebar] table[x=Xcachecapacity,y=YlfuJnorm,
+  y error=YlfuJnormerror]{\pacerTcachingisolatedfigcap};
+\addplot+[FR sim,ebar] table[x=Xcachecapacity,y=YcfpcJnorm,
+  y error=YcfpcJnormerror]{\pacerTcachingisolatedfigcap};
+\addplot+[LRU sim,ebar] table[x=Xcachecapacity,y=YlruJnorm,
+  y error=YlruJnormerror]{\pacerTcachingisolatedfigcap};
+\nextgroupplot[ylabel={$\SAT$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
+\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluSAT,
+  y error=YcaluSATerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluSAT,
+  y error=YluSATerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuSAT,
+  y error=YlfuSATerror]{\pacerTcachingisolatedfiglink};
+\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcSAT,
+  y error=YcfpcSATerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruSAT,
+  y error=YlruSATerror]{\pacerTcachingisolatedfiglink};
+\nextgroupplot[ylabel={$\HR$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0,
+  scaled y ticks=false,yticklabel style={/pgf/number format/fixed}]
+\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluHR,
+  y error=YcaluHRerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluHR,
+  y error=YluHRerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuHR,
+  y error=YlfuHRerror]{\pacerTcachingisolatedfiglink};
+\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcHR,
+  y error=YcfpcHRerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruHR,
+  y error=YlruHRerror]{\pacerTcachingisolatedfiglink};
+\nextgroupplot[ylabel={$J$},xlabel={link quality $n_{\max}$},xmin=0,xmax=0.85,ymin=0]
+\addplot+[CALU sim,ebar] table[x=Xlinkhigh,y=YcaluJnorm,
+  y error=YcaluJnormerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LU sim,ebar] table[x=Xlinkhigh,y=YluJnorm,
+  y error=YluJnormerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LFU sim,ebar] table[x=Xlinkhigh,y=YlfuJnorm,
+  y error=YlfuJnormerror]{\pacerTcachingisolatedfiglink};
+\addplot+[FR sim,ebar] table[x=Xlinkhigh,y=YcfpcJnorm,
+  y error=YcfpcJnormerror]{\pacerTcachingisolatedfiglink};
+\addplot+[LRU sim,ebar] table[x=Xlinkhigh,y=YlruJnorm,
+  y error=YlruJnormerror]{\pacerTcachingisolatedfiglink};
+\end{groupplot}
+\end{tikzpicture}
+\caption{The same five rules at Zipf skew $s=0$, where uniform demand
+cancels the weight from both utilities and link quality alone separates
+items; read against Fig.~\ref{fig:retention} it isolates what the
+popularity signal contributes. \textbf{Top:} cache capacity.
+\textbf{Bottom:} channel state at $\cH=6$. LU collapses onto LRU, which
+is the check that the isolation worked; CALU separates from everything;
+and hit rate is pinned at $\cH/N$ under every rule, so retention can act
+only on what a miss costs.}
+\label{fig:isolated}
+\tikzexternalenable
+\end{figure*}
 
 \subsection{Against a Standard NDN Strategy}\label{sec:res-nfd}
 FRESH is the $s=0$ specialization of our own rule
@@ -2647,62 +2781,6 @@ closed form for sizing only on $\SAT$ and $J$, only at $\cH\ge5$, and
 only with roughly a fifth held in margin. It should not be used to size
 the store. The per-axis breakdown is released with the artifact.
 
-\subsection{A Contended Medium}\label{sec:res-contention}
-Remark~\ref{rem:energyscope} concedes that contention, backoff and
-collisions sit outside the model, and declines to argue that the omission
-cancels across policies because the policies do not contend alike. That
-is an experiment, and we run it. The router and every producer share one
-IEEE 802.15.4 PAN, so CSMA-CA is real physics; consumers stay on
-point-to-point links behind the router, since contention belongs on the
-producer side. Per-producer $n_i$ is still imposed on top, so contention
-is the only new physics. As in Fig.~\ref{fig:curves} we sweep the price
-rather than pick one, \pacerNconNruns{} runs in all.
-
-\par \textbf{What the medium changes is the metric, not the ordering.}
-The round trip here is \pacerNconRttSlots{} slots against a content
-lifetime of \pacerNconTdSlots{} --- a factor of
-\pacerNconRttOverTd{} --- so a reply that arrives at all arrives after
-the item it carries has expired. Satisfaction and delivered freshness
-therefore come apart completely, and which one is reported decides the
-answer. On satisfaction the budgeted rule is not close: BestRoute reaches
-\pacerNconBrSAT{} where PACER reaches \pacerNconPaSAT{} at comparable
-Interest volume. On the objective~\eqref{eq:num} maximizes, the ordering
-is the one the rest of the paper reports: BestRoute delivers
-\pacerNconBrJ{} of freshness per issued request against
-\pacerNconPaJHi{} for PACER and \pacerNconFrJHi{} for FRESH. BestRoute
-wins the count and loses the content, which is the same trade
-Section~\ref{sec:res-nfd} measures on an uncontended link, arriving here
-in a sharper form.
-
-\par Demand weighting survives the transfer on both metrics. Against the
-best FRESH setting at or below its own energy, PACER leads at
-\pacerNconPacerWins{} of \pacerNconPacerOf{} prices on $\SAT$ and
-\pacerNconPacerJWins{} of \pacerNconPacerJOf{} on $J$. Contention is
-therefore not what breaks the mechanism.
-
-\par \textbf{What contention does break is the timescale the formulation
-is built on.} Section~\ref{sec:sysmod} takes one slot to be one
-round-trip time, and~\eqref{eq:threshold} is evaluated once per slot, so
-the rule gives a probe one slot to be answered. Here only
-\pacerNconSuccLo--\pacerNconSuccHi\% of probes are answered within that
-window, against the $d_in_i$ the model expects, and the belief update
-reads the rest as evidence of a sleeping producer. The assumption fails
-by an order of magnitude, and with it the probe lifetime derived from it.
-
-\par We therefore state the scope by the quantity that does the
-excluding, which is the ratio of round-trip time to content lifetime and
-not the access method as such. Where a reply can return inside the
-lifetime of what it carries, the rule applies; where it cannot, no
-freshness-respecting policy can serve fresh data, and a persistence-only
-strategy wins a satisfaction count made of expired copies.
-Assumption~\ref{as:access} already presumes a medium in which the router
-is granted transmission opportunities it controls, and this experiment
-says the exclusion is load-bearing rather than a convenience. Letting the
-probe lifetime track a measured round-trip time would decouple the two
-timescales~\eqref{eq:threshold} currently conflates; it would not repair
-this configuration, in which the reply cannot beat the deadline whatever
-the probe lifetime, and we have not made the change.
-
 \subsection{Robustness to a Misspecified Wake Schedule}\label{sec:res-wake}
 Assumption~\ref{as:duty} draws the on/off state once per period and holds it, which is
 what makes~\eqref{eq:belief} an exact posterior, and
@@ -2855,8 +2933,8 @@ work.
 \subsection{Configuring a Deployment}\label{sec:guidance}
 The envelope collects the boundaries above: deploy where aggregate load
 satisfies $C\gamma\gtrsim\pacerNgammaCrossLoad$ and the catalogue is under
-about \pacerNpopCrossSAT{} producers at this budget, on a medium whose
-round trip fits inside the content lifetime, and expect the demand weight
+about \pacerNpopCrossSAT{} producers at this budget, on a link whose round
+trip fits inside one arrival slot, and expect the demand weight
 to buy nothing resolvable unless $\rho_c$ can be obtained from a registry
 or from previous logs rather than estimated online
 (Section~\ref{sec:res-learning}). Capacity is not a constraint on whether
@@ -2922,11 +3000,11 @@ the nominal point (Remark~\ref{rem:identify}).
 as a second multiplier, relax the one-item-per-producer and
 single-timescale conditions of Remark~\ref{rem:timescales}, and relax the
 medium-agnostic energy model of Remark~\ref{rem:energyscope}, which
-prices the radio's power states but leaves contention, backoff and
-collisions outside the account. Section~\ref{sec:res-contention} locates
-the specific repair that transfer needs: a probe lifetime that tracks a
-measured round-trip time rather than the arrival slot, decoupling two
-timescales the threshold currently conflates.
+prices the radio's power states rather than the frame exchanges a
+particular link layer performs. Carrying the rule to a medium the router
+does not schedule would also require decoupling two timescales the
+threshold currently conflates, since a probe is given one arrival slot to
+be answered and a round trip need not fit inside one.
 
 \appendix
 
