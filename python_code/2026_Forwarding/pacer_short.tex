@@ -55,6 +55,7 @@
 \input{results/pacer-wake}
 \input{results/pacer-referee}
 \input{results/pacer-learned}
+\input{results/pacer-energy}
 
 % Plot styles, as in the prior submission: solid + hollow marks for
 % simulation, dashed + filled for the analytical model.
@@ -550,14 +551,14 @@ $T_D$ & duty-cycle period, and content lifetime \\
 $R_D$, $R_c$ & freshness cap for a cached copy, and residual freshness \\
 $M_c$ & probes spent on $c$ within one period \\
 $P_s(c)$, $h_c$ & per-period service and hit probability for $c$ \\
-$\ep$ & energy of one probe \\
+$\ep$ & energy of one probe, \pacerNengProbeMilli\,mJ by~\eqref{eq:eabs} \\
 $e^R$, $e^N$ & energy of an answered and an unanswered probe \\
-$B$, $\lambda$ & per-slot energy budget, and its Lagrange price \\
+$B$, $\lambda$ & per-slot energy budget (mJ), and its Lagrange price \\
 $\cH$, $\Hot$ & Content Store capacity, and the resident set \\
 $\alpha$ & link-quality exponent in the retention rule \eqref{eq:lu} \\
 $U_c$ & retention utility of a cached copy \\
 $J$, $\SAT$, $\HR$ & objective, satisfaction ratio, hit rate \\
-$\mathcal{E}$ & realized energy per slot, the quantity $B$ bounds \\
+$\mathcal{E}$ & realized energy per slot (mJ), the quantity $B$ bounds \\
 $f$ & demand floor, weighting item $c$ by $\max(\rho_c,f\bar\rho)$ \\
 \hline
 \end{tabular}
@@ -784,6 +785,45 @@ $\ep\approx P_T\tau_{\mathrm{tx}}$ used in the conference
 version~\cite{fresh}. That case is the parity column, it is what the
 packet-level implementation runs, and every result not explicitly quoted
 at a premium is read against it.
+
+\par \textbf{What a probe costs in joules.} The rule is dimensionless: it
+prices a probe at $\ep$ and the evaluation reports realized energy in
+probes per slot, which is the right internal scale but leaves the joule
+unanchored. We anchor it once here. An answered probe sends the Interest
+and receives the Data, while an unanswered one holds the receiver open
+for a reply window $\tau_{\mathrm{w}}$ instead:
+\begin{equation}\label{eq:eabs}
+e^{\mathrm R}=P_T\tau_{\mathrm{tx}}+P_R\tau_{\mathrm{rx}},
+\qquad
+e^{\mathrm N}=P_T\tau_{\mathrm{tx}}+P_I\tau_{\mathrm{w}}.
+\end{equation}
+Taking the 2.4\,GHz figures of~\cite{daneels_tsch} at a
+\pacerNengVolts\,V supply gives $P_T=\pacerNengPtx$\,mW,
+$P_R=\pacerNengPrx$\,mW and $P_I=\pacerNengPidle$\,mW; at
+802.15.4's 250\,kbit/s a short Interest occupies
+$\tau_{\mathrm{tx}}=\pacerNengTauTx$\,ms and a full-size Data
+$\tau_{\mathrm{rx}}=\pacerNengTauRx$\,ms. So
+$e^{\mathrm R}=\pacerNengProbe$\,$\mu$J, or
+\pacerNengProbeMilli\,mJ. Parity $e^{\mathrm N}=e^{\mathrm R}$
+corresponds to a reply window of \pacerNengWindowParity\,ms, and the
+premium $e^{\mathrm N}/e^{\mathrm R}=4$ to one of about
+\pacerNengWindowFour\,ms. On that scale the budget $B=5$ probes per slot
+is \pacerNengBudgetSlot\,mJ per slot and the nominal operating point
+spends \pacerNengNomSlot\,mJ.
+
+\par Two things follow, and the second is a constraint the dimensionless
+form hides. Converting a per-slot energy into a power needs the slot's
+real duration, which is a parameter of the mapping and not of the model:
+at the \pacerNengSlotMs\,ms slot the evaluation uses, the budget is
+\pacerNengBudgetPower\,mW and the nominal point
+\pacerNengNomPower\,mW. And a probe occupies
+\pacerNengAirtime\,ms of radio time on these numbers, so one radio
+cannot fit the nominal \pacerNnomEnergyPacer{} probes into a
+\pacerNengSlotMs\,ms slot; it needs at least \pacerNengSlotMin\,ms. The
+slot is therefore the model's decision interval and not a radio duty
+cycle, and a physical instantiation must choose one at least as long as
+the airtime it admits. This is a conversion from a published
+characterization, not a measurement of our own: no hardware anchors it.
 
 \begin{remark}[Scope of the energy simplification]\label{rem:energyscope}
 Equation~\eqref{eq:energycost} prices the radio states a probe passes
@@ -1562,7 +1602,9 @@ replicates over populations instead and reports that. Five axes
 are swept ($B$, $\gamma$, $|\Prod|$, $s$, $\cH$) each with the
 rest held nominal, plus a variant in which $\cH$ grows with $|\Prod|$ as
 a control on the catalogue axis. With $\ep=1$ the budget is numerically
-a cap of 5 probes per slot, of which the nominal configuration
+a cap of 5 probes per slot --- \pacerNengBudgetSlot\,mJ per slot
+by~\eqref{eq:eabs}, at \pacerNengProbeMilli\,mJ a probe --- of which the
+nominal configuration
 uses \pacerNnomEnergyPacer{}, so the $B$ axis is a probe-count axis
 (Remark~\ref{rem:energyscope}). Demand is concentrated enough for reuse
 to be fast, the head item drawing $\rho_1=1.53$ requests per
