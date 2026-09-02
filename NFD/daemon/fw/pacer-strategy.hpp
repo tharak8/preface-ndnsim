@@ -281,6 +281,15 @@ private:
   /// Remark 9's second remedy: probe an item the threshold would abandon, with this
   /// probability, so that periods with M >= 2 keep occurring and (d,n) stay identifiable.
   double m_explore = 0.0;
+  /// Remark 9's third remedy, priced rather than forced. A producer whose duty-cycle estimate
+  /// rests on few observed periods carries an information bonus in the gain, worth
+  /// m_coverage * lambda * e_p / (1 + periods observed). At m_coverage = 1 a never-observed
+  /// producer is admitted at exactly zero net gain: it clears the bar but wins nothing, so it
+  /// takes a slot only when nothing better wants one. The probe still spends a budget token
+  /// and still passes through the ranking, so the cost lands in realized energy and the
+  /// comparison stays at matched energy -- which a forced floor cannot do, since its probes
+  /// bypass the admission test and leave the multiplier authority over only what is left.
+  double m_coverage = 0.0;
   /// Projected dual descent on the realized energy deficit. Inactive at m_dualStep = 0, which
   /// is the fixed-price mode every oracle sweep runs in.
   double m_dualStep = 0.0;

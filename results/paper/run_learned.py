@@ -38,6 +38,7 @@ TARGET = 2.0             # probes/slot, the matched-energy target the rest of th
 EXPLORE = 0.02           # epsilon; charged like any other probe, so it shows up in energy
 FLOOR = 0.2              # belief floor, Remark 9's first remedy
 DUAL_STEP = 0.01
+COVERAGE = 1.0           # information bonus weight; see CONFIGS
 ARMS = ("proposed", "fresh")
 
 # name -> extra flags. The oracle row is the control: it must reproduce the main sweeps.
@@ -47,6 +48,15 @@ CONFIGS = {
     "estimated_explore": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR),
     "estimated_dual": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR,
                            dualStep=DUAL_STEP, dualTarget=TARGET),
+    # Remark 9's third remedy, priced into the index. COVERAGE = 1 is the principled value:
+    # a never-observed producer is admitted at exactly zero net gain, so it takes a slot only
+    # when nothing better wants one. The half weight is carried as a sensitivity, not as a
+    # tuning knob -- the configuration the paper reports is the principled one.
+    "estimated_floor": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR,
+                            dualStep=DUAL_STEP, dualTarget=TARGET, coverage=COVERAGE),
+    "estimated_floor_half": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR,
+                                 dualStep=DUAL_STEP, dualTarget=TARGET,
+                                 coverage=COVERAGE / 2.0),
 }
 
 RUNS_CSV = OUT / "learned" / "learned_runs.csv"

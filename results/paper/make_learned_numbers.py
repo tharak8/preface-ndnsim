@@ -20,7 +20,8 @@ SRC = OUT / "learned" / "learned_runs.csv"
 DST = OUT.parent.parent / "python_code" / "2026_Forwarding" / "results" / "pacer-learned.tex"
 
 TAGS = {"oracle": "Oracle", "estimated": "Est", "estimated_explore": "Exp",
-        "estimated_dual": "Dual"}
+        "estimated_dual": "Dual", "estimated_floor": "Floor",
+        "estimated_floor_half": "FloorHalf"}
 
 
 def main():

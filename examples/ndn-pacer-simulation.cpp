@@ -158,6 +158,7 @@ main(int argc, char* argv[])
   bool estimated = false;
   double beliefFloor = 0.0;    // Remark 9 remedy 1
   double explore = 0.0;        // Remark 9 remedy 2: epsilon-exploration
+  double coverage = 0.0;       // Remark 9 remedy 3, priced into the index rather than forced
   double dualStep = 0.0;       // Eq. 5's projected dual descent; 0 = fixed price
   double dualTarget = 0.0;     // probes/slot the controller drives realized energy to
   std::string policy = "pacer";// "pacer" (this tree's own rule) | "la" (the
@@ -218,6 +219,9 @@ main(int argc, char* argv[])
   cmd.AddValue("beliefFloor", "Floor the belief at this value (Remark 9, remedy 1)", beliefFloor);
   cmd.AddValue("explore", "Probability of probing an item the threshold would abandon "
                "(Remark 9, remedy 2). Charged like any other probe", explore);
+  cmd.AddValue("coverage", "Weight of the information bonus a poorly-observed producer "
+               "carries in the gain (Remark 9, remedy 3). Priced: the probe competes for and "
+               "spends budget like any other", coverage);
   cmd.AddValue("dualStep", "Step size for the projected dual descent on lambda; 0 holds the "
                "price fixed", dualStep);
   cmd.AddValue("dualTarget", "Probes/slot the dual controller drives realized energy to",
@@ -432,6 +436,9 @@ main(int argc, char* argv[])
   }
   if (explore > 0.0) {
     strategyName.append("explore~" + std::to_string(explore));
+  }
+  if (coverage > 0.0) {
+    strategyName.append("coverage~" + std::to_string(coverage));
   }
   if (dualStep > 0.0) {
     strategyName.append("dual-step~" + std::to_string(dualStep));

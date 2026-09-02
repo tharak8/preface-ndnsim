@@ -166,6 +166,9 @@ PacerStrategy::processParams(const PartialName& parsed)
       else if (f == "explore") {
         m_explore = boost::lexical_cast<double>(s);
       }
+      else if (f == "coverage") {
+        m_coverage = boost::lexical_cast<double>(s);
+      }
       else if (f == "dual-step") {
         m_dualStep = boost::lexical_cast<double>(s);
       }
@@ -623,8 +626,15 @@ PacerStrategy::runSlot()
     // and rho is per slot,
     // so the whole expression is in the same units the paper's lambda was calibrated in.
     double rho = m_demandWeighted ? estRho(state) : 1.0;
+    // Remark 9's third remedy, priced into the index rather than pre-empting it: a producer
+    // whose duty-cycle estimate rests on few observed periods is worth probing for the
+    // information alone, and that worth is expressed in the same units the price is. It
+    // decays as the estimate fills in, and it is zero when m_coverage is.
+    double coverage = m_coverage > 0.0
+      ? m_coverage * m_lambda * m_probeCost / (1.0 + static_cast<double>(state.dPeriods))
+      : 0.0;
     double gain = rho * state.belief * estLink(state) * remaining
-                  - m_lambda * m_probeCost;
+                  + coverage - m_lambda * m_probeCost;
     ranked.emplace_back(gain, &kv.first, &state);
   }
 

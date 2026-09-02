@@ -149,24 +149,23 @@ republication/redistribution requires IEEE permission.
 \maketitle
 
 \begin{abstract}
-An energy-constrained edge router fetching transient sensor data from
-duty-cycled producers must decide how long to probe, what to probe for,
-and what to cache. All three spend one radio budget. Pricing them against
-one multiplier exposes a structural result neither layer shows alone:
-forwarding under an energy budget abandons the poor links first,
-truncating exactly the dispersion in fetch cost that a link-aware
-retention rule exists to exploit, so that rule is provably inert wherever
-forwarding binds. Empirically the layers substitute where capacity is scarce
-and complement where it is ample, the curves crossing under demand-aware
-and recency-based stores. Against a
-persistence-only NDN strategy the ordering turns on the deadline: it
-serves far more requests, \pacerNbrSATdShare\% of them after the item has
-expired, and once satisfaction is conditioned on arriving in time we lead
-at every budget it reaches. We map where the coupling pays over 20 populations. One scope condition is a result rather than a
-caveat: under estimated rather than known parameters the demand weight
-buys nothing resolvable at the nominal point. Energy is modelled from
-published radio-state currents, not measured, and quoted percentages are
-at known parameters over a single-hop link with per-producer loss.
+An energy-constrained edge router retrieves transient sensor readings
+from duty-cycled producers over a lossy last-mile link. It must decide
+how long to keep probing, what to probe for, and what to cache. All three
+spend one radio budget, yet the layers that decide them are usually
+designed and evaluated apart. We price probing and retention
+against a single Lagrange multiplier on energy, which makes their
+interaction measurable. The main result is structural. We prove that a
+forwarding layer operating under an energy budget abandons the poorest
+links first, removing the dispersion in re-acquisition cost that a
+link-aware retention rule exists to price; that rule is therefore inert
+wherever forwarding binds, and the evaluation confirms it. The layers substitute where cache capacity is scarce and
+complement where it is ample. In a packet-level ndnSIM campaign running
+the NFD daemon, matched-energy accounting matters: at a shared price the
+freshness-only baseline consumes 2.3 times the energy, and equalizing it
+leaves the demand weight worth \pacerNpopNomLuSATRel\% more satisfaction over 20
+producer populations. Under estimated rather than known parameters that
+margin is not resolved.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -237,8 +236,9 @@ prices is the one we published in~\cite{fresh}, multiplied by a demand
 weight $\rho_c$, together with a Content Store priced against the same
 multiplier; at zero skew and zero capacity the formulation reduces to
 that earlier rule exactly (Remark~\ref{rem:reductions}). The
-contribution is not the weight. It is what pricing two layers against one
-multiplier lets us prove and measure about how they interact.
+contribution is therefore not the demand weight itself, but what pricing
+two layers against one multiplier allows us to prove and to measure about
+the way they interact.
 
 \par \textbf{Contributions.} (i)~We prove that an energy-constrained
 forwarding layer removes the very dispersion a link-aware retention rule
@@ -789,7 +789,7 @@ at a premium is read against it.
 \par \textbf{What a probe costs in joules.} The rule is dimensionless: it
 prices a probe at $\ep$ and the evaluation reports realized energy in
 probes per slot, which is the right internal scale but leaves the joule
-unanchored. We anchor it once here. An answered probe sends the Interest
+unanchored. We therefore anchor it once, here. An answered probe sends the Interest
 and receives the Data, while an unanswered one holds the receiver open
 for a reply window $\tau_{\mathrm{w}}$ instead:
 \begin{equation}\label{eq:eabs}
@@ -822,8 +822,40 @@ cannot fit the nominal \pacerNnomEnergyPacer{} probes into a
 \pacerNengSlotMs\,ms slot; it needs at least \pacerNengSlotMin\,ms. The
 slot is therefore the model's decision interval and not a radio duty
 cycle, and a physical instantiation must choose one at least as long as
-the airtime it admits. This is a conversion from a published
-characterization, not a measurement of our own: no hardware anchors it.
+the airtime it admits.
+
+\par \textbf{What that costs a battery.} Because the slot is free, so is
+the power, and battery life scales linearly in it.
+Table~\ref{tab:battery} converts the nominal operating point for a
+\pacerNengCellMah\,mAh cell at \pacerNengVolts\,V, giving the content
+lifetime $T_D=\pacerNengTdSlots$ slots implies at each choice. The table
+also settles the airtime question in operational terms: the
+\pacerNengSlotMs\,ms slot the evaluation uses is not a deployable
+setting, at three days on a pair of AA cells, whereas a one-second slot,
+which puts $T_D$ at forty seconds and is unremarkable for sensor
+telemetry, runs for most of a year on the same cell. These figures count
+only the radio energy the policy spends probing --- sleep, sensing and
+everything the budget does not constrain are excluded --- so they bound
+lifetime from this cause rather than budgeting a device.
+
+\begin{table}[t]
+\caption{The nominal operating point as an operational figure, for a
+\pacerNengCellMah\,mAh cell at \pacerNengVolts\,V. The slot is a
+parameter of the mapping, not of the model, so each row is a different
+choice of it; $T_D=\pacerNengTdSlots$ slots throughout.}
+\label{tab:battery}
+\centering\footnotesize
+\begin{tabular}{@{}llrr@{}}
+\hline
+slot & $T_D$ & mean current (mA) & battery life (days) \\
+\hline
+\pacerNengBatteryRows
+\hline
+\end{tabular}
+\end{table}
+
+\par The conversion is from a published characterization, not a
+measurement of our own: no hardware anchors it.
 
 \begin{remark}[Scope of the energy simplification]\label{rem:energyscope}
 Equation~\eqref{eq:energycost} prices the radio states a probe passes
@@ -904,7 +936,7 @@ for.
 \par \textbf{What we claim from it, stated at the outset.} The
 relaxation~\eqref{eq:lagrangian} is exact, and
 Proposition~\ref{prop:threshold} solves the relaxed per-item problem
-exactly. What we deploy is not that solution. The index~\eqref{eq:index}
+exactly. The rule we deploy is not that exact solution. The index~\eqref{eq:index}
 is a myopic surrogate: it drops both the batch a success serves and the
 continuation value of the cache entry it creates
 (Remark~\ref{rem:myopic}). We therefore claim a priced threshold rule
@@ -964,7 +996,7 @@ Substituting the router's own pending count for $\rho_c$
 in~\eqref{eq:index} repairs exactly the rate-versus-batch error and moves
 the ratio to 2.4, so the omitted batch accounts for a
 factor of about 9 and the omitted continuation value for
-the remaining 2.4. The gap is thus identified and not
+the remaining 2.4, so the gap is accounted for rather than
 residual. As Remark~\ref{rem:myopic} records, repairing it makes the
 policy worse.
 
@@ -1847,7 +1879,8 @@ budget relaxes the concentration softens exactly as
 Remark~\ref{rem:regime} predicts, to
 \pacerNmcHeadRatioSlack$\times$ at the slack budget, where nothing is
 abandoned: demand weighting is a rationing mechanism, and where nothing
-is scarce it has nothing to ration. The figure is averaged over
+is scarce it has nothing to ration, which is why the concentration
+softens as the budget relaxes. The figure is averaged over
 \pacerNmcWorlds{} independent populations because which contents clear
 the threshold is fixed by each population's own draw and is identical
 across traffic seeds; the supplementary material records the two caveats that follow
