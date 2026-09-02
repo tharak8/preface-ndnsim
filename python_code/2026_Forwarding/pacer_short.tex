@@ -1364,8 +1364,10 @@ Section~\ref{sec:res-learning} evaluates all three and finds the failure
 to be real. Without exploration the learner stalls 0.159
 below the oracle and never recovers, whereas $\varepsilon$-exploration
 recovers 37\% of that gap for 0.3\%
-of the energy budget. The targeted remedy achieves the best parameter
-coverage and the worst service of the three.
+of the energy budget. The third remedy is the effective one once it is
+priced into the index rather than forced: it restores coverage while both
+arms hold the energy target, and it is the configuration
+Section~\ref{sec:res-learning} reports as deployable.
 \end{remark}
 
 \section{Analytical Characterization}\label{sec:analysis}
@@ -2693,6 +2695,9 @@ Estimated, fixed price & \pacerNlearnEstPaSAT & \pacerNlearnEstFrSAT
 \ + online price & \pacerNlearnDualPaSAT & \pacerNlearnDualFrSAT
   & \pacerNlearnDualRel\% & \pacerNlearnDualSigma
   & \pacerNlearnDualPaE/\pacerNlearnDualFrE \\
+\ + priced coverage & \pacerNlearnFloorPaSAT & \pacerNlearnFloorFrSAT
+  & \pacerNlearnFloorRel\% & \pacerNlearnFloorSigma
+  & \pacerNlearnFloorPaE/\pacerNlearnFloorFrE \\
 \hline
 \end{tabular}}
 \end{center}
@@ -2796,17 +2801,46 @@ yet raises self-configuring $\SAT$ from 0.407 to
 diagnosis is therefore confirmed. What LA had was coverage and not a
 better rule, and the estimator feedback is treatable.
 
-\par We report the coverage floor as a diagnostic and not yet as the
-recommended configuration. A hard floor is unpriced: its probes bypass the admission test, so the multiplier can
-only modulate what is left, and the more items a rule leaves pending the
-less budget authority the controller retains. Run with the same floor,
-the freshness-only baseline overshoots its energy target by
-15.6\% for exactly this reason, which makes a
-like-for-like margin under the floor uninterpretable until the floor is
-itself priced. The deployable margins quoted above are accordingly the
-price-only ones, where both policies hold the budget. Pricing the
-coverage floor into~\eqref{eq:index}, so that exploration competes for
-energy rather than pre-empting it, is the open problem this leaves.
+\par \textbf{Pricing the coverage floor.} A hard floor is unpriced: its
+probes bypass the admission test, so the multiplier governs only what is
+left, and the freshness-only baseline run under the same floor overshoots
+its energy target by 15.6\%, which makes a like-for-like
+margin uninterpretable. We therefore price coverage into the index
+instead of pre-empting the budget with it. A producer whose duty-cycle
+estimate rests on few observed periods carries an information bonus worth
+$\lambda\ep/(1+R_i)$, with $R_i$ the periods in which it has been probed;
+a never-observed producer is admitted at exactly zero net gain, clearing
+the bar but winning nothing, so it takes a slot only when nothing better
+wants one. The probe spends a budget token and is ranked with every
+other, so its cost lands in realized energy. Both arms receive the floor
+and both hold the target to within 2\%: the overshoot is
+gone, which is the direct check that the pricing did what it was meant
+to.
+
+\par The last row of the table is that configuration, and it is the one a
+deployment would run. It closes most of the satisfaction deficit ---
+\pacerNlearnDualRel\% becomes \pacerNlearnFloorRel\%, at
+\pacerNlearnFloorSigma{} standard errors --- which is parity rather than
+a win: the demand weight buys no resolvable satisfaction advantage once
+every parameter is estimated. What the floor does resolve is hit rate,
+which moves from \pacerNlearnDualHRRel\% at
+\pacerNlearnDualHRSigma{} errors, indistinguishable from nothing, to
+\pacerNlearnFloorHRRel\% at \pacerNlearnFloorHRSigma{} and so past the
+resolution threshold of Section~\ref{sec:setup}. Because $\HR$ measures
+energy avoided rather than latency avoided, the self-configuring claim
+that survives is about energy rather than about service: at matched
+realized energy the demand weight serves about as many requests as the
+freshness-only rule while fetching measurably fewer of them.
+
+\par One quantity moves the other way, and it belongs with the rest.
+Delivered freshness per issued request is \pacerNlearnFloorJRel\% behind
+at \pacerNlearnFloorJSigma{} errors, marginally worse than without the
+floor. The coverage probes go to producers the threshold had
+deprioritized, and what they return is worth less on arrival than what
+the budget would otherwise have bought. Coverage is therefore a trade
+rather than a free repair: it buys identifiability and reuse at the cost
+of delivered freshness, and a deployment that values freshness above
+reuse should weight it below the value used here.
 
 \par \textbf{Exploration.} It buys back a third of the gap. At the
 nominal horizon the un-explored learner sits 0.159 below
@@ -2960,6 +2994,21 @@ resolved over populations. The $\HR$ crossing is not, at
 $-\pacerNpopGamLowHRSigma$ standard errors with PACER ahead in
 \pacerNpopGamLowHRAhead{} of \pacerNnWorlds{}, so we locate it without
 claiming it.
+
+\par \textbf{Self-configuration} is a limit on which claim survives, not
+on where the mechanism runs. With every parameter estimated online and
+the price maintained by~\eqref{eq:dual}, the priced coverage floor of
+Section~\ref{sec:res-learning} brings satisfaction to parity with the
+freshness-only rule --- \pacerNlearnFloorRel\% at
+\pacerNlearnFloorSigma{} standard errors --- and resolves a
+\pacerNlearnFloorHRRel\% lead on hit rate at
+\pacerNlearnFloorHRSigma, while delivered freshness runs
+\pacerNlearnFloorJRel\% behind at \pacerNlearnFloorJSigma. The
+self-configuring claim is therefore about energy avoided and not about
+service delivered, and a deployment that cannot obtain $\rho_c$ from a
+registry or from previous logs should expect reuse, not satisfaction. The
+oracle-parameter figures quoted elsewhere in this paper bound what the
+mechanism is worth, not what a deployment obtains.
 
 \par \textbf{Satisfaction against a persistence-only strategy} is the
 second limit, and unlike the others it is not a crossing but a standing

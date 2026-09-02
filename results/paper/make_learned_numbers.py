@@ -58,6 +58,19 @@ def main():
         m[f"pacerNlearn{tag}PaHR"] = f"{ms(p, 'HR')[0]:.3f}"
         m[f"pacerNlearn{tag}FrHR"] = f"{ms(f, 'HR')[0]:.3f}"
 
+    # The hit-rate margin under the floor is the one that resolves, so it needs its own
+    # sigma; HR is where "energy avoided" shows up, which is the quantity the budget bounds.
+    for cfg, tag in (("estimated_dual", "Dual"), ("estimated_floor", "Floor")):
+        p_, f_ = by.get((cfg, "proposed"), []), by.get((cfg, "fresh"), [])
+        if not p_ or not f_:
+            continue
+        for key, kt in (("HR", "HR"), ("RToF", "J")):
+            ph, phe = ms(p_, key)
+            fh, fhe = ms(f_, key)
+            den = (phe ** 2 + fhe ** 2) ** 0.5
+            m[f"pacerNlearn{tag}{kt}Rel"] = f"{100 * (ph / fh - 1):+.1f}"
+            m[f"pacerNlearn{tag}{kt}Sigma"] = f"{(ph - fh) / den:+.1f}" if den else "n/a"
+
     # the stall: how far the un-remedied learner sits below the oracle, on its own arm
     o, e = ms(by[("oracle", "proposed")], "SAT")[0], ms(by[("estimated", "proposed")], "SAT")[0]
     d = ms(by[("estimated_dual", "proposed")], "SAT")[0]
