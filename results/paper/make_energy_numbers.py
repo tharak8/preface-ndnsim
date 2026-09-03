@@ -19,12 +19,19 @@ from __future__ import annotations
 from harness import BASE, OUT
 
 # ---- platform constants -------------------------------------------------------------------
-# Daneels et al. report per-state draw for the OpenMote-B. The paper already quotes the
-# ratios; these are the absolutes they are ratios of, for the 2.4 GHz CC2538 interface.
+# Measured, not derived. Daneels et al., Sensors 18(2):437 (2018), Table 15: OpenMote-CC2538
+# at 3.0 V, the nominal voltage of two series AA cells. These are whole-device figures with
+# the CPU active, which is what a probe actually costs a mote -- a radio-only datasheet
+# number would understate it by the CPU's share. The ratios the paper quotes fall out of
+# them: 26.94/31.47 = 0.86 and 31.14/31.47 = 0.99, as printed.
 V_SUPPLY = 3.0          # V
-I_TX_MA = 24.0          # mA, transmit at 0 dBm
-RATIO_RX = 0.86         # receive / transmit, 2.4 GHz  (quoted in the paper)
-RATIO_IDLE = 0.99       # idle listening / transmit, 2.4 GHz  (quoted in the paper)
+I_TX_MA = 31.47         # mA, CPU active + radio TX at 0 dBm
+I_RX_MA = 26.94         # mA, CPU active + radio RX
+I_LISTEN_MA = 31.14     # mA, CPU active + radio listening
+I_SLEEP_MA = 0.00156    # mA, CPU in PM2 with the radio off -- negligible, as the paper says
+# Daneels' own TSCH timeslot is 15 ms, which is an external check on the slot-length
+# constraint below: a real deployment on this hardware already uses a slot of that order.
+TSCH_SLOT_MS = 15.0
 
 # ---- frame airtimes -----------------------------------------------------------------------
 RATE_KBPS = 250.0       # IEEE 802.15.4 O-QPSK at 2.4 GHz
@@ -32,8 +39,8 @@ INTEREST_BYTES = 60     # a short NDN Interest plus MAC and PHY headers
 DATA_BYTES = 127        # the 802.15.4 maximum PHY payload
 
 P_TX = V_SUPPLY * I_TX_MA                 # mW
-P_RX = RATIO_RX * P_TX
-P_IDLE = RATIO_IDLE * P_TX
+P_RX = V_SUPPLY * I_RX_MA
+P_IDLE = V_SUPPLY * I_LISTEN_MA
 
 TAU_TX = INTEREST_BYTES * 8.0 / RATE_KBPS   # ms  (bytes*8 / kbit/s = ms)
 TAU_RX = DATA_BYTES * 8.0 / RATE_KBPS       # ms
@@ -78,6 +85,10 @@ def main():
         "pacerNengAirtime": f"{airtime:.1f}",
         "pacerNengSlotMin": f"{NOMINAL_PROBES * airtime:.0f}",   # ms a slot must span
         "pacerNengSlotMs": f"{SLOT_MS:.0f}",
+        "pacerNengItx": f"{I_TX_MA:.1f}",
+        "pacerNengIrx": f"{I_RX_MA:.1f}",
+        "pacerNengIlisten": f"{I_LISTEN_MA:.1f}",
+        "pacerNengTschSlot": f"{TSCH_SLOT_MS:.0f}",
     }
     # ---- battery life at the nominal operating point --------------------------------------
     # Radio energy the policy spends on probing, only: sleep, sensing and everything the

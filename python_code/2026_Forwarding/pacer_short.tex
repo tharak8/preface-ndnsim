@@ -797,12 +797,16 @@ e^{\mathrm R}=P_T\tau_{\mathrm{tx}}+P_R\tau_{\mathrm{rx}},
 \qquad
 e^{\mathrm N}=P_T\tau_{\mathrm{tx}}+P_I\tau_{\mathrm{w}}.
 \end{equation}
-Taking the 2.4\,GHz figures of~\cite{daneels_tsch} at a
-\pacerNengVolts\,V supply gives $P_T=\pacerNengPtx$\,mW,
-$P_R=\pacerNengPrx$\,mW and $P_I=\pacerNengPidle$\,mW; at
-802.15.4's 250\,kbit/s a short Interest occupies
-$\tau_{\mathrm{tx}}=\pacerNengTauTx$\,ms and a full-size Data
-$\tau_{\mathrm{rx}}=\pacerNengTauRx$\,ms. So
+The powers are measured rather than assumed. Daneels \emph{et
+al.}~\cite{daneels_tsch} report, for the 2.4\,GHz OpenMote-CC2538 at a
+\pacerNengVolts\,V supply, \pacerNengItx\,mA transmitting at 0\,dBm,
+\pacerNengIrx\,mA receiving and \pacerNengIlisten\,mA listening, each
+with the CPU active --- whole-device figures, which is what a probe costs
+a mote, and from which the ratios quoted above follow. That gives
+$P_T=\pacerNengPtx$\,mW, $P_R=\pacerNengPrx$\,mW and
+$P_I=\pacerNengPidle$\,mW. At 802.15.4's 250\,kbit/s a short Interest
+occupies $\tau_{\mathrm{tx}}=\pacerNengTauTx$\,ms and a full-size Data
+$\tau_{\mathrm{rx}}=\pacerNengTauRx$\,ms, so
 $e^{\mathrm R}=\pacerNengProbe$\,$\mu$J, or
 \pacerNengProbeMilli\,mJ. Parity $e^{\mathrm N}=e^{\mathrm R}$
 corresponds to a reply window of \pacerNengWindowParity\,ms, and the
@@ -822,7 +826,10 @@ cannot fit the nominal \pacerNnomEnergyPacer{} probes into a
 \pacerNengSlotMs\,ms slot; it needs at least \pacerNengSlotMin\,ms. The
 slot is therefore the model's decision interval and not a radio duty
 cycle, and a physical instantiation must choose one at least as long as
-the airtime it admits.
+the airtime it admits. That is not a demanding condition: the TSCH
+deployment~\cite{daneels_tsch} measures runs a
+\pacerNengTschSlot\,ms timeslot on this same hardware, which already
+satisfies it.
 
 \par \textbf{What that costs a battery.} Because the slot is free, so is
 the power, and battery life scales linearly in it.
@@ -854,8 +861,15 @@ slot & $T_D$ & mean current (mA) & battery life (days) \\
 \end{tabular}
 \end{table}
 
-\par The conversion is from a published characterization, not a
-measurement of our own: no hardware anchors it.
+\par What is measured and what is not should be stated exactly. The
+per-state powers are measured, on the hardware this setting targets, by a
+study whose model agrees with its own bench to within
+3\%~\cite{daneels_tsch}; the airtimes follow from the
+802.15.4 rate and the frame sizes. What we have not done is instrument a
+radio end to end ourselves, so~\eqref{eq:eabs} is a composition of
+measured parts rather than a measured whole, and a bench capture of a
+complete probe exchange would tighten it. The released artifact carries
+the harness for that measurement.
 
 \begin{remark}[Scope of the energy simplification]\label{rem:energyscope}
 Equation~\eqref{eq:energycost} prices the radio states a probe passes
