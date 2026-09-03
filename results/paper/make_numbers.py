@@ -370,6 +370,19 @@ def main():
                 put(f"dep{tag}Energy", deployed[name]["E"], "{:.2f}")
                 put(f"dep{tag}SAT", deployed[name]["SAT"])
 
+    # --- tab:headline's SAT_D column, from the dedicated nominal runs ---------------------
+    # A policy whose delay sits far inside the deadline loses nothing to it, so SAT_D and SAT
+    # coincide; BestRoute's do not, and that contrast is the point of carrying the column.
+    satd = OUT / "nominal_satd.csv"
+    if satd.exists():
+        rows = defaultdict(list)
+        for r in csv.DictReader(open(satd)):
+            if r["rc"] == "0":
+                rows[r["arm"]].append(r)
+        for arm, tag in (("proposed", "Pacer"), ("fresh", "Fresh"), ("la", "La")):
+            if rows[arm]:
+                put(f"nomSATd{tag}", mean(rows[arm], "SATd"))
+
     # --- run accounting, for the methods section ---
     put("nSeeds", len(SEEDS))
     put("nWorldsMcrankDrawn", len(WORLD_SEEDS))

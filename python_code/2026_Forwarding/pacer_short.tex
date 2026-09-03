@@ -1782,29 +1782,38 @@ and $0.70$ for the learning policy.
 \caption{The nominal operating point, one place to check every headline
 number against its error. PA, FR and LA are read at the configuration of
 Section~\ref{sec:setup} over one population with an LRU store; BestRoute
-at its own default, which is not the same energy. $\sigma$ is the paired
-PACER--FRESH difference in between-population standard errors over
-\pacerNnWorlds{} populations.}
+at its own default, which is not the same energy. $\SATd$ counts only
+deliveries that arrive with residual life; it equals $\SAT$ for the three
+budgeted rules, whose delay sits far inside the deadline, and falls well
+below it for BestRoute, which buys satisfaction with delay
+(Section~\ref{sec:res-nfd}). $\sigma$ is the paired PACER--FRESH
+difference in between-population standard errors over \pacerNnWorlds{}
+populations.}
 \label{tab:headline}
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lccccc@{}}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
 \hline
-Policy & $\SAT$ & $\HR$ & $J$ & probes/slot & delay \\
+Policy & $\SAT$ & $\SATd$ & $\HR$ & $J$ & probes/slot & delay \\
 \hline
-PACER          & \pacerNnomSATPacer & \pacerNnomHRPacer & \pacerNnomRToFPacer
+PACER          & \pacerNnomSATPacer & \pacerNnomSATdPacer & \pacerNnomHRPacer
+               & \pacerNnomRToFPacer
                & \pacerNnomEnergyPacer & \pacerNnomDelayPacer \\
-FRESH~\cite{fresh} & \pacerNnomSATFresh & \pacerNnomHRFresh & \pacerNnomRToFFresh
+FRESH~\cite{fresh} & \pacerNnomSATFresh & \pacerNnomSATdFresh & \pacerNnomHRFresh
+               & \pacerNnomRToFFresh
                & \pacerNnomEnergyFresh & \pacerNnomDelayFresh \\
-LA~\cite{INDN_2024} & \pacerNnomSATLa & \pacerNnomHRLa & \pacerNnomRToFLa
+LA~\cite{INDN_2024} & \pacerNnomSATLa & \pacerNnomSATdLa & \pacerNnomHRLa
+               & \pacerNnomRToFLa
                & \pacerNnomEnergyLa & \pacerNnomDelayLa \\
-BestRoute~\cite{nfd2021} & \pacerNbrSAT & 0.332 & \pacerNbrJ
+BestRoute~\cite{nfd2021} & \pacerNbrSAT & \pacerNbrSATd & \pacerNcurveBrHRHi
+               & \pacerNbrJ
                & \pacerNbrEnergy & \pacerNbrDelay \\
 \hline
-PA$-$FR, $\sigma$ & \pacerNpopNomSATSigma & \pacerNpopNomHRSigma
+PA$-$FR, $\sigma$ & \pacerNpopNomSATSigma & --- & \pacerNpopNomHRSigma
                & \pacerNpopNomRToFSigma & --- & --- \\
 \hline
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \subsection{Sampling Over Producer Populations}\label{sec:res-worlds}
