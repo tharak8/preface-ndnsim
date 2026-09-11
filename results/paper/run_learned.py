@@ -50,13 +50,23 @@ CONFIGS = {
                            dualStep=DUAL_STEP, dualTarget=TARGET),
     # Remark 9's third remedy, priced into the index. COVERAGE = 1 is the principled value:
     # a never-observed producer is admitted at exactly zero net gain, so it takes a slot only
-    # when nothing better wants one. The half weight is carried as a sensitivity, not as a
-    # tuning knob -- the configuration the paper reports is the principled one.
+    # when nothing better wants one.
+    #
+    # The weight w is swept, not fixed. It buys hit rate with delivered freshness, so it is a
+    # deployment parameter with a characterized cost -- the same kind of object as the demand
+    # floor f -- and Section XI-B reports the frontier rather than a single setting. w = 0 is
+    # the estimated_dual row above, so these four configs plus that one give five points.
     "estimated_floor": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR,
                             dualStep=DUAL_STEP, dualTarget=TARGET, coverage=COVERAGE),
+    "estimated_floor_quarter": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR,
+                                    dualStep=DUAL_STEP, dualTarget=TARGET,
+                                    coverage=COVERAGE * 0.25),
     "estimated_floor_half": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR,
                                  dualStep=DUAL_STEP, dualTarget=TARGET,
-                                 coverage=COVERAGE / 2.0),
+                                 coverage=COVERAGE * 0.5),
+    "estimated_floor_threequarter": dict(estimated="true", explore=EXPLORE, beliefFloor=FLOOR,
+                                         dualStep=DUAL_STEP, dualTarget=TARGET,
+                                         coverage=COVERAGE * 0.75),
 }
 
 RUNS_CSV = OUT / "learned" / "learned_runs.csv"

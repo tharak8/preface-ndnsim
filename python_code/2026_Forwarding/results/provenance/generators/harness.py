@@ -1,0 +1,122 @@
+"""Shared plumbing for the ndnSIM runs that back PreFACE.tex's figures.
+
+Every figure in the short paper is regenerated from this scenario binary. See
+docs/PAPER_RESULTS.md for the campaign protocol and TUTORIAL.md for the pipeline it feeds.
+
+Two things here are protocol, not convenience, and both mirror the reference experiments:
+
+* **One world, ten traffic seeds.** experiments/run_r11_cache_matched.py draws the producer
+  population once (`make_world(cfg0, rng(0))`) and varies only the per-run seed, so its error
+  bars are over traffic realisations, not populations. `--worldSeed`/`--trafficSeed` reproduce
+  that: WORLD_SEED is held fixed and only the traffic seed moves. Varying ns-3's RngRun alone
+  (what the earlier sweep scripts did) redraws the population too, which is a different
+  experiment with wider, non-comparable error bars.
+* **Where lambda comes from is per figure.** The energy and producers sweeps hold it at the
+  E5 baseline calibration (run_r6_analytical.py's LAM_PROPOSED/LAM_FRESH); the cache sweep and
+  fig:mcrank recalibrate it by bisection to a target realised energy (run_r11, run_supplemental).
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+# PACER_OUT redirects every output (runs.csv, lambda.json, mcrank/) elsewhere, so a smoke
+# test at a short horizon cannot leave rows in the real sweep's resume state.
+OUT = Path(os.environ.get("PACER_OUT", REPO / "results" / "paper"))
+OUT.mkdir(parents=True, exist_ok=True)
+
+# The optimized build is ~an order of magnitude faster and is what the sweeps run on; the
+# debug build is kept as a fallback so a fresh checkout still works without reconfiguring.
+_BUILD = REPO / "ns-3" / "build" / "src" / "ndnSIM" / "examples"
+_CANDIDATES = [_BUILD / "ns3.35-ndn-pacer-simulation-optimized",
+               _BUILD / "ns3.35-ndn-pacer-simulation-debug"]
+
+
+def binary() -> Path:
+    """The scenario binary. PACER_BIN pins a specific one.
+
+    Long sweeps snapshot the binary and pin to the copy (results/paper/bin/), because ./waf
+    replaces the build output in place: a rebuild part-way through a multi-hour sweep would
+    silently split it across two binaries, with the runs before and after the rebuild not
+    strictly comparable. Pinning lets later phases be developed and built while a sweep runs.
+    """
+    env = os.environ.get("PACER_BIN")
+    if env:
+        return Path(env)
+    for c in _CANDIDATES:
+        if c.exists():
+            return c
+    raise SystemExit(f"no ndn-pacer-simulation binary found; looked in {_BUILD}")
+
+
+# forwarding_suite(): N=50, C=200, GAMMA=0.05, S=0.8, T_D=40, B=5, C_H=10, T_SLOTS=20000.
+BASE = dict(nProducers=50, nConsumers=200, gamma=0.05, zipfS=0.8, slotMs=10, tdSlots=40,
+            nSlots=20000, cacheSize=10, probeBudget=5, cachePolicy="lru")
+
+# run_r6_analytical.py's LAM_PROPOSED/LAM_FRESH: E5's baseline calibration, held fixed across
+# the fixed-lambda sweeps.
+LAM_FIXED = {"proposed": 1.5930, "fresh": 12.2131, "la": 2.0}
+
+WORLD_SEED = 1          # the single producer population every forwarding sweep runs on
+SEEDS = list(range(1, 11))   # traffic realisations (Python's seed=0..9)
+
+
+WORLD_SEEDS = list(range(1, 31))   # producer populations, for the world-averaged fig:mcrank
+
+
+def flags_for(arm: str, lam: float, seed: int, world: int | None = None, **overrides) -> dict:
+    """Full flag set for one run: base suite + arm + seed protocol + per-figure overrides.
+
+    `seed` is the traffic realisation and `world` the producer population; passing `world`
+    overrides the single fixed population the sweeps otherwise share (see the module note).
+    """
+    f = dict(BASE)
+    f.update(overrides)
+    f["lambda"] = lam
+    # LA (engine.py's forward_step_la) has no marginal-gain threshold and no probe budget, so
+    # lambda and demandWeighted are inert for it; run_r11_cache_matched.py likewise leaves LA
+    # at cfg.LAM rather than calibrating it.
+    f["policy"] = "la" if arm == "la" else "pacer"
+    f["demandWeighted"] = "true" if arm in ("proposed", "la") else "false"
+    f["worldSeed"] = WORLD_SEED if world is None else world
+    f["trafficSeed"] = seed
+    f["rngRun"] = seed
+    return f
+
+
+_SUMMARY = re.compile(r"^SUMMARY (.*)$", re.M)
+
+
+def run_sim(flags: dict, log: Path | None = None) -> dict:
+    """Run one simulation and return its SUMMARY fields plus rc/wall_s.
+
+    The SUMMARY line is the only output read: it reports issued/served/hits/SAT/HR/J/RToF on
+    pacer/engine.py::_summarize()'s definitions. ndnSIM's own tracers measure different
+    quantities (CsTracer is a stub in this release, AppDelayTracer undercounts deliveries --
+    docs/CORRECTNESS.md, point 10) and are left off.
+    """
+    cmd = [str(binary())] + [f"--{k}={v}" for k, v in flags.items()]
+    t0 = time.time()
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    row = {"rc": p.returncode, "wall_s": round(time.time() - t0, 1)}
+    if log is not None:
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text(p.stdout + p.stderr)
+    m = _SUMMARY.search(p.stdout)
+    if m:
+        for kv in m.group(1).split():
+            k, v = kv.split("=", 1)
+            # Not every field is numeric: the line also carries the strategy and cache-policy
+            # names, so a value that will not parse is kept verbatim rather than aborting the
+            # run's row (and, through the pool, the whole sweep).
+            try:
+                row[k] = float(v) if ("." in v or "nan" in v or "inf" in v or "e" in v) else int(v)
+            except ValueError:
+                row[k] = v
+    else:
+        row["error"] = (p.stderr or p.stdout)[-400:].replace("\n", " | ")
+    return row

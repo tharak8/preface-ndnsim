@@ -56,7 +56,22 @@ def main():
         put(f"nomSAT{tag}", mean(rows, "SAT"))
         put(f"nomHR{tag}", mean(rows, "HR"))
         put(f"nomRToF{tag}", mean(rows, "RToF"), "{:.1f}")
+        # Two delays, over two populations of deliveries, and the paper reports both.
+        #
+        # mean_delay_slots is a fetch-only accumulator divided by `served`, which counts cache
+        # hits (ndn-pacer-simulation.cpp: only EpisodeEnd::FETCHED touches it), so it is delay
+        # per SERVED REQUEST with a hit entering as an exact zero. The p50/p95/p99 fields
+        # beside it come from delaySamples, populated in that same branch, so they are per
+        # FETCH. Quoting the two together as one distribution is what made the reported mean
+        # (0.46) fall below the reported median (0.69), which no nonnegative right-skewed
+        # distribution can do. Dividing back by the served-hit fraction recovers the fetch
+        # mean, exactly rather than approximately, and puts it on the percentiles' population.
         put(f"nomDelay{tag}", mean(rows, "mean_delay_slots"))
+        hit_frac = [float(r["hits"]) / float(r["served"]) for r in rows if float(r["served"])]
+        if hit_frac and max(hit_frac) < 1.0:
+            fetch = [float(r["mean_delay_slots"]) / (1.0 - float(r["hits"]) / float(r["served"]))
+                     for r in rows if float(r["served"])]
+            put(f"nomFetchDelay{tag}", sum(fetch) / len(fetch))
         put(f"nomEnergy{tag}", mean(rows, "mean_energy_per_slot"), "{:.2f}")
     if ("energy", "5", "proposed") in runs and ("energy", "5", "fresh") in runs:
         gap = mean(runs[("energy", "5", "proposed")], "SAT") - mean(runs[("energy", "5", "fresh")], "SAT")
@@ -428,11 +443,18 @@ def main():
         wlds = sorted({k[1] for k in wby})
 
         def paired(cfg, metric):
-            """PACER - FRESH per population, each arm first averaged over its seeds."""
+            """PACER - FRESH per population, each arm first averaged over its seeds.
+
+            `metric` is a run-field name, or a callable over the run row for a quantity
+            that is not stored directly (J per joule, say). Taking a callable keeps
+            derived metrics on the same pairing and the same between-population
+            denominator as the stored ones, rather than growing a second code path.
+            """
+            fn = metric if callable(metric) else (lambda x: float(x[metric]))
             out = []
             for w in wlds:
-                pa = [float(x[metric]) for x in wby.get((cfg, w, "proposed"), [])]
-                fr = [float(x[metric]) for x in wby.get((cfg, w, "fresh"), [])]
+                pa = [fn(x) for x in wby.get((cfg, w, "proposed"), [])]
+                fr = [fn(x) for x in wby.get((cfg, w, "fresh"), [])]
                 if pa and fr:
                     out.append((st.mean(pa), st.mean(fr)))
             return out
@@ -475,6 +497,54 @@ def main():
                     put(f"pop{tag}{metric}Rel", v["rel"], "{:.1f}")
                     put(f"pop{tag}{metric}Sigma", v["sigma"], "{:.1f}")
                     put(f"pop{tag}{metric}Ahead", int(round(v["ahead"] / 100 * v["n"])))
+                    # The RToF run field is J per issued request -- the objective (8a)
+                    # maximizes -- as the comment on the adv* block above says. Emit it
+                    # under that name too. The paper reports the objective by name; a
+                    # macro called RToF for the quantity the paper calls J went unused
+                    # for four drafts while a referee read the manuscript as silent on
+                    # its own objective. Both names carry the identical value.
+                    if metric == "RToF":
+                        put(f"pop{tag}JRel", v["rel"], "{:.1f}")
+                        put(f"pop{tag}JSigma", v["sigma"], "{:.1f}")
+                        put(f"pop{tag}JAhead", int(round(v["ahead"] / 100 * v["n"])))
+            # Delivered freshness per joule, over the same populations and pairing. This
+            # corroborates the objective at a green-communications venue; it is not the
+            # objective, which stays J -- energy is already matched by construction, so
+            # this differs from J only by the residual energy mismatch.
+            vj = stats(cfg, lambda x: float(x["RToF"]) / float(x["energy_spent"]))
+            if vj:
+                put(f"pop{tag}JPerJouleRel", vj["rel"], "{:.1f}")
+                put(f"pop{tag}JPerJouleSigma", vj["sigma"], "{:.1f}")
+                put(f"pop{tag}JPerJouleAhead", int(round(vj["ahead"] / 100 * vj["n"])))
+
+            # Time to service, over the same populations and pairing. Two quantities, and
+            # they run in opposite directions, so both are emitted and the paper reports
+            # the decomposition rather than whichever is favourable.
+            #
+            # The scenario divides a fetch-only delay accumulator by `served`, which counts
+            # cache hits, so mean_delay_slots is delay per SERVED REQUEST with a hit
+            # entering as an exact zero. Dividing it back by the served-hit fraction
+            # recovers delay per FETCH. The inversion is exact, not an approximation: a hit
+            # never touches the accumulator (ndn-pacer-simulation.cpp, EpisodeEnd::FETCHED).
+            #
+            # `ahead` counts populations where the difference is POSITIVE, which for a
+            # latency is the wrong direction, so it is inverted here rather than left for
+            # the prose to reinterpret.
+            def per_fetch(x):
+                srv, hits = float(x["served"]), float(x["hits"])
+                h = hits / srv if srv else 0.0
+                return float(x["mean_delay_slots"]) / (1.0 - h) if h < 1.0 else float("nan")
+
+            for key, lbl in ((lambda x: float(x["mean_delay_slots"]), "Delay"),
+                             (per_fetch, "FetchDelay")):
+                vd = stats(cfg, key)
+                if vd and vd["rel"] == vd["rel"]:
+                    put(f"pop{tag}{lbl}Rel", vd["rel"], "{:.1f}")
+                    put(f"pop{tag}{lbl}Mag", abs(vd["rel"]), "{:.1f}")
+                    put(f"pop{tag}{lbl}Sigma", vd["sigma"], "{:.1f}")
+                    # lower is better: report populations where PACER is FASTER
+                    put(f"pop{tag}{lbl}Ahead",
+                        vd["n"] - int(round(vd["ahead"] / 100 * vd["n"])))
         # the catalogue size at which the paired SAT difference crosses zero over populations
         pts = []
         for cfg, n in (("nominal", 50), ("N80", 80), ("N90", 90), ("N100", 100)):

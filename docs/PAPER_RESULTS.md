@@ -46,7 +46,7 @@ python3 calibrate.py cache mcrank                                 # -> lambda.js
 python3 run_grid.py energy producers cache mcrank --workers 28    # -> runs.csv (resumable)
 python3 verify.py                                                 # protocol checks
 python3 make_paper_csvs.py --dry-run                              # then without --dry-run
-cd ../../python_code/2026_Forwarding && python3 tools/inline_data.py && latexmk -pdf pacer_short
+cd ../../python_code/2026_Forwarding && python3 tools/inline_data.py && latexmk -pdf PreFACE
 ```
 
 Each `*_runs.csv` is one row per run, long format, and is the resume state: re-running a runner
@@ -57,7 +57,7 @@ skips any `(figure, X, arm, seed)` that already succeeded.
 (see [`docs/PACER.md`](PACER.md)).
 
 Reproducing from scratch: `test_runners.py`, then `run_all.sh`, then the generators below, then
-`tools/inline_data.py` and `latexmk -pdf pacer_short`.
+`tools/inline_data.py` and `latexmk -pdf PreFACE`.
 
 ## Campaign totals
 

@@ -115,6 +115,79 @@ CfpcTick()
   nfd::cs::CfpcPolicy::Tick();
 }
 
+/// A link whose losses arrive in bursts instead of independently.
+///
+/// Assumption 5 makes each probe an independent Bernoulli(n_i) trial, and that independence is
+/// exactly what makes the router's belief update (2) an exact posterior: a failed probe is
+/// then evidence about sleep and nothing else. Real low-power links fade, so a failure run can
+/// be entirely link-driven, and the belief charges it to the producer's duty cycle. This model
+/// imposes that violation while holding everything the arms are compared on fixed.
+///
+/// It is a Gilbert chain over two states, good (delivers) and bad (drops), advanced once per
+/// arriving packet. With delivery probability n and burst parameter zeta,
+///
+///     P(good -> bad) = (1 - zeta)(1 - n),   P(bad -> good) = (1 - zeta) n,
+///
+/// so stationary P(good) = n exactly and the chain's second eigenvalue is 1 - (1 - zeta) =
+/// zeta. The outcome is deterministic given the state, so zeta *is* the lag-1 autocorrelation
+/// of the success indicator. Long-run loss is therefore identical to RateErrorModel's at the
+/// same n, and only the clustering of it changes -- the same discipline WakeSchedule follows
+/// on the availability side. Mean bad run is 1/((1 - zeta) n) packets.
+///
+/// zeta = 0 is not merely equivalent to the i.i.d. channel, it is unreachable: the scenario
+/// installs a plain RateErrorModel there, so a zeta = 0 sweep reproduces the existing runs bit
+/// for bit rather than merely in distribution.
+class GilbertErrorModel : public ErrorModel {
+public:
+  static TypeId
+  GetTypeId()
+  {
+    static TypeId tid = TypeId("ns3::GilbertErrorModel")
+                          .SetParent<ErrorModel>()
+                          .SetGroupName("Network")
+                          .AddConstructor<GilbertErrorModel>();
+    return tid;
+  }
+
+  /// Start the chain in its stationary distribution, so no burn-in is needed and realized loss
+  /// over any horizon is unbiased for 1 - success.
+  void
+  Setup(double success, double zeta)
+  {
+    m_success = success;
+    m_zeta = zeta;
+    m_rv = CreateObject<UniformRandomVariable>();
+    m_good = m_rv->GetValue() < m_success;
+  }
+
+private:
+  bool
+  DoCorrupt(Ptr<Packet>) override
+  {
+    // The current state decides this packet, then the chain advances. Splitting it that way is
+    // what makes the stationary initialisation correct for the first packet too.
+    const bool delivered = m_good;
+    const double flip = m_good ? (1.0 - m_zeta) * (1.0 - m_success)
+                               : (1.0 - m_zeta) * m_success;
+    if (m_rv->GetValue() < flip) {
+      m_good = !m_good;
+    }
+    return !delivered;
+  }
+
+  void
+  DoReset() override
+  {
+  }
+
+  double m_success = 1.0;
+  double m_zeta = 0.0;
+  bool m_good = true;
+  Ptr<UniformRandomVariable> m_rv;
+};
+
+NS_OBJECT_ENSURE_REGISTERED(GilbertErrorModel);
+
 int
 main(int argc, char* argv[])
 {
@@ -150,6 +223,7 @@ main(int argc, char* argv[])
   bool popularityLinkCorr = false; // Remark 4's "popular = lossy" regime
   bool oracleInfo = true;      // wire SetOracleInfo()/SetOracleRho()
   std::string wakeSchedule = "bernoulli";   // see DutyCycleProducer::WakeSchedule
+  double linkBurst = 0.0;      // see GilbertErrorModel; 0 keeps the i.i.d. RateErrorModel path
   bool demandWeighted = true;  // false = FRESH (Eq. 10's rho_c forced to 1)
   // Section VII: run the rule on its own estimates of d_i, n_i and rho_c instead of on the
   // values SetOracleInfo() registers. The duty-cycle *phase* stays oracle-known either way --
@@ -234,6 +308,14 @@ main(int argc, char* argv[])
   cmd.AddValue("retransmission", "Let consumers retransmit unanswered Interests "
               "(the model never does; the router owns retries)", retransmission);
   cmd.AddValue("traces", "Write cs-trace.txt / rate-trace.txt / app-delays.txt", traces);
+  cmd.AddValue("linkBurst",
+               "Lag-1 autocorrelation zeta of the per-probe success indicator. 0 (default) "
+               "installs the i.i.d. RateErrorModel the rest of the paper runs, so a zeta = 0 "
+               "sweep reproduces those runs bit for bit. Above 0 the link becomes a Gilbert "
+               "chain with the same stationary loss and mean bad run 1/((1-zeta) n_i): "
+               "long-run loss is held fixed and only its clustering changes, which is what "
+               "Assumption 5 and the belief update (2) assume away",
+               linkBurst);
   cmd.AddValue("wakeSchedule",
               "Producer availability within a period: bernoulli (Assumption 3, and what "
               "every published result used) | deterministic | jittered. The last two hold "
@@ -374,11 +456,24 @@ main(int argc, char* argv[])
     NetDeviceContainer devices = p2p.Install(router, producers.Get(i - 1));
 
     // Lossy link (Assumption 3): drop Interests arriving at the producer with probability
-    // 1 - n_i, so one probe is one Bernoulli(n_i) trial as the model specifies.
+    // 1 - n_i, so one probe is one Bernoulli(n_i) trial as the model specifies -- unless
+    // --linkBurst asks for the correlated channel, which keeps that marginal and drops the
+    // independence.
     Ptr<PointToPointNetDevice> producerDevice = DynamicCast<PointToPointNetDevice>(devices.Get(1));
-    Ptr<RateErrorModel> errorModel = CreateObject<RateErrorModel>();
-    errorModel->SetAttribute("ErrorUnit", StringValue("ERROR_UNIT_PACKET"));
-    errorModel->SetAttribute("ErrorRate", DoubleValue(1.0 - linkSuccessRates[i]));
+    Ptr<ErrorModel> errorModel;
+    if (linkBurst > 0.0) {
+      // Same stationary loss, clustered: the belief update's independence assumption is what
+      // is under test, not the loss rate. See GilbertErrorModel.
+      Ptr<GilbertErrorModel> burst = CreateObject<GilbertErrorModel>();
+      burst->Setup(linkSuccessRates[i], linkBurst);
+      errorModel = burst;
+    }
+    else {
+      Ptr<RateErrorModel> rate = CreateObject<RateErrorModel>();
+      rate->SetAttribute("ErrorUnit", StringValue("ERROR_UNIT_PACKET"));
+      rate->SetAttribute("ErrorRate", DoubleValue(1.0 - linkSuccessRates[i]));
+      errorModel = rate;
+    }
     producerDevice->SetAttribute("ReceiveErrorModel", PointerValue(errorModel));
   }
 

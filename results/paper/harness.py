@@ -1,4 +1,4 @@
-"""Shared plumbing for the ndnSIM runs that back pacer_short.tex's figures.
+"""Shared plumbing for the ndnSIM runs that back PreFACE.tex's figures.
 
 Every figure in the short paper is regenerated from this scenario binary. See
 docs/PAPER_RESULTS.md for the campaign protocol and TUTORIAL.md for the pipeline it feeds.

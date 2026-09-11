@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Drives ns3.35-ndn-pacer-simulation-debug across the 4 sweeps matched to
-pacer_short.tex's fig:cache, fig:energy, fig:producers, fig:mcrank (oracle "proposed"
+PreFACE.tex's fig:cache, fig:energy, fig:producers, fig:mcrank (oracle "proposed"
 vs "fresh" only -- LA/learned/LFU/CFPC aren't ported to C++, see README).
 
 Reduced scale vs the paper (nSlots=2000 not 20000, 2 seeds not 10 -- see docs/CORRECTNESS.md)

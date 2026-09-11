@@ -1,6 +1,6 @@
 """Renders the 4 ndnSIM-vs-Python comparison figures from all_sweeps.csv +
 python_side_full.json (+ per-producer probe-count dumps for mcrank). Reduced-scale
-validation plots, not a reproduction of pacer_short.tex's own figures at paper scale --
+validation plots, not a reproduction of PreFACE.tex's own figures at paper scale --
 see docs/CORRECTNESS.md."""
 import csv
 import json

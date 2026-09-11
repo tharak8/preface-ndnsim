@@ -51,7 +51,7 @@ narrow changes to upstream NFD are documented in §7.
 | [`docs/PACER.md`](docs/PACER.md) | Condensed reference version of this tutorial |
 | [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md) | The model semantics that are easy to get wrong, and how each mechanism was verified. **Read before modifying the strategy.** |
 | [`docs/PAPER_RESULTS.md`](docs/PAPER_RESULTS.md) | The experiment campaign and what it found |
-| `python_code/2026_Forwarding/pacer_short.tex` | The manuscript. Equation numbers cited in source comments refer to it. |
+| `python_code/2026_Forwarding/PreFACE.tex` | The manuscript. Equation numbers cited in source comments refer to it. |
 
 ---
 
@@ -580,7 +580,7 @@ python_code/2026_Forwarding/data/*.csv  ← the plotted series, + PROVENANCE.jso
 python_code/2026_Forwarding/results/pacer-data.tex   ← inlined pgfplots tables
         │
         ▼
-    figures in pacer_short.tex
+    figures in PreFACE.tex
 ```
 
 Prose numbers travel a **parallel** path, and this is the part most likely to go wrong:
@@ -620,9 +620,9 @@ python3 make_curves_caching.py
 python3 make_numbers.py && python3 make_worlds_table.py && python3 make_nfd_table.py
 
 cd ../../python_code/2026_Forwarding
-rm -f figures/pacer_short-figure*.pdf      # tikzexternalize caches silently — see §11
+rm -f figures/PreFACE-figure*.pdf      # tikzexternalize caches silently — see §11
 python3 tools/inline_data.py
-pdflatex -shell-escape -interaction=nonstopmode pacer_short.tex   # twice
+pdflatex -shell-escape -interaction=nonstopmode PreFACE.tex   # twice
 ```
 
 Check the log for zero `Undefined control sequence`, zero `Overfull \hbox`, and zero
@@ -708,7 +708,7 @@ workload. See [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md).
 expired copies are still being served.
 
 **A figure came out blank, or plotting a completely different scale.** `tikzexternalize` silently
-reuses cached plots. Delete `python_code/2026_Forwarding/figures/pacer_short-figure*.pdf` and
+reuses cached plots. Delete `python_code/2026_Forwarding/figures/PreFACE-figure*.pdf` and
 rebuild with `-shell-escape`. Separately, check for stale `ymin`/`ymax` in the axis options —
 limits from an older data generation render an empty axis without any error.
 

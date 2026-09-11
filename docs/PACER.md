@@ -11,7 +11,7 @@ awake to answer, and every cached copy it holds is a copy it does not have to fe
 which grows stale. Probing and retention are two purchases from one budget, so this extension
 prices both against a single Lagrange multiplier on energy.
 
-- **The design in full**: the manuscript at `python_code/2026_Forwarding/pacer_short.tex`
+- **The design in full**: the manuscript at `python_code/2026_Forwarding/PreFACE.tex`
   (short form) and `pacer.tex` (long form). Equation numbers cited in the source comments refer
   to the short form.
 - **Correctness notes**: [`docs/CORRECTNESS.md`](CORRECTNESS.md) — the model semantics that are

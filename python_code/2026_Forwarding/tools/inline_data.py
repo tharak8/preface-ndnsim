@@ -12,7 +12,7 @@ import csv, os, re
 # both manuscripts: a table plotted only by the short version must still be
 # inlined, or its figure comes out blank -- the exact defect this file exists
 # to prevent.
-TEX = ["pacer.tex", "pacer_short.tex"]
+TEX = ["pacer.tex", "PreFACE.tex"]
 DATA = "data"
 # the generated \input files live beside the manuscript in results/
 OUTDIR = "results"

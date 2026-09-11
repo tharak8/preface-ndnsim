@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Full paper-scale ndnSIM sweep: T_SLOTS=20000, 10 seeds, the exact grids
-pacer_short.tex's fig:cache/energy/producers/mcrank use. ~520 base runs, parallelized
+PreFACE.tex's fig:cache/energy/producers/mcrank use. ~520 base runs, parallelized
 across worker processes. Resumable: re-running this script skips any (figure,X,arm,seed)
 that already has a successful row in full_sweeps.csv.
 
