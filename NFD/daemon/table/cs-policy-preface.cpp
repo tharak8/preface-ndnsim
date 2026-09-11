@@ -1,22 +1,22 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /*
- * PacerLuPolicy - see cs-policy-pacer.hpp for the model this implements.
+ * PrefaceLuPolicy - see cs-policy-preface.hpp for the model this implements.
  */
 
-#include "cs-policy-pacer.hpp"
+#include "cs-policy-preface.hpp"
 #include "cs.hpp"
 
 #include <algorithm>
 
 namespace nfd {
 namespace cs {
-namespace pacer {
+namespace preface {
 
-const std::string PacerLuPolicy::POLICY_NAME = "pacer-lu";
-NFD_REGISTER_CS_POLICY(PacerLuPolicy);
+const std::string PrefaceLuPolicy::POLICY_NAME = "preface-lu";
+NFD_REGISTER_CS_POLICY(PrefaceLuPolicy);
 
-const double PacerLuPolicy::POPULARITY_EWMA_ALPHA = 0.3;
-const double PacerLuPolicy::POPULARITY_PRIOR = 1.0;
+const double PrefaceLuPolicy::POPULARITY_EWMA_ALPHA = 0.3;
+const double PrefaceLuPolicy::POPULARITY_PRIOR = 1.0;
 
 static double
 toSeconds(time::nanoseconds d)
@@ -24,32 +24,32 @@ toSeconds(time::nanoseconds d)
   return static_cast<double>(d.count()) / 1e9;
 }
 
-PacerLuPolicy::PacerLuPolicy()
+PrefaceLuPolicy::PrefaceLuPolicy()
   : Policy(POLICY_NAME)
 {
 }
 
 std::map<Name, double>&
-PacerLuPolicy::getLinkWeights()
+PrefaceLuPolicy::getLinkWeights()
 {
   static std::map<Name, double> weights;
   return weights;
 }
 
 void
-PacerLuPolicy::SetLinkWeight(const Name& prefix, double weight)
+PrefaceLuPolicy::SetLinkWeight(const Name& prefix, double weight)
 {
   getLinkWeights()[prefix] = weight;
 }
 
 void
-PacerLuPolicy::ClearLinkWeights()
+PrefaceLuPolicy::ClearLinkWeights()
 {
   getLinkWeights().clear();
 }
 
 double
-PacerLuPolicy::linkWeight(const Name& name)
+PrefaceLuPolicy::linkWeight(const Name& name)
 {
   double best = 1.0;
   size_t bestLen = 0;
@@ -65,26 +65,26 @@ PacerLuPolicy::linkWeight(const Name& name)
 }
 
 std::map<Name, double>&
-PacerLuPolicy::getOracleRhoMap()
+PrefaceLuPolicy::getOracleRhoMap()
 {
   static std::map<Name, double> rhos;
   return rhos;
 }
 
 void
-PacerLuPolicy::SetOracleRho(const Name& prefix, double rho)
+PrefaceLuPolicy::SetOracleRho(const Name& prefix, double rho)
 {
   getOracleRhoMap()[prefix] = rho;
 }
 
 void
-PacerLuPolicy::ClearOracleRho()
+PrefaceLuPolicy::ClearOracleRho()
 {
   getOracleRhoMap().clear();
 }
 
 bool
-PacerLuPolicy::tryOracleRho(const Name& name, double& rho)
+PrefaceLuPolicy::tryOracleRho(const Name& name, double& rho)
 {
   bool found = false;
   size_t bestLen = 0;
@@ -99,7 +99,7 @@ PacerLuPolicy::tryOracleRho(const Name& name, double& rho)
 }
 
 void
-PacerLuPolicy::bumpPopularity(EntryInfo& info, time::steady_clock::TimePoint now)
+PrefaceLuPolicy::bumpPopularity(EntryInfo& info, time::steady_clock::TimePoint now)
 {
   if (info.lastEventTime != time::steady_clock::TimePoint::min()) {
     double dt = toSeconds(time::duration_cast<time::nanoseconds>(now - info.lastEventTime));
@@ -112,7 +112,7 @@ PacerLuPolicy::bumpPopularity(EntryInfo& info, time::steady_clock::TimePoint now
 }
 
 double
-PacerLuPolicy::utilityOf(EntryRef i, const EntryInfo& info, time::steady_clock::TimePoint now) const
+PrefaceLuPolicy::utilityOf(EntryRef i, const EntryInfo& info, time::steady_clock::TimePoint now) const
 {
   double periodSeconds = toSeconds(time::duration_cast<time::nanoseconds>(i->getData().getFreshnessPeriod()));
   double elapsed = toSeconds(time::duration_cast<time::nanoseconds>(now - info.bornAt));
@@ -125,7 +125,7 @@ PacerLuPolicy::utilityOf(EntryRef i, const EntryInfo& info, time::steady_clock::
 }
 
 void
-PacerLuPolicy::doAfterInsert(EntryRef i)
+PrefaceLuPolicy::doAfterInsert(EntryRef i)
 {
   auto now = time::steady_clock::now();
   EntryInfo info{now, time::steady_clock::TimePoint::min(), POPULARITY_PRIOR};
@@ -163,7 +163,7 @@ PacerLuPolicy::doAfterInsert(EntryRef i)
 }
 
 void
-PacerLuPolicy::doAfterRefresh(EntryRef i)
+PrefaceLuPolicy::doAfterRefresh(EntryRef i)
 {
   auto now = time::steady_clock::now();
   auto it = m_info.find(i);
@@ -176,13 +176,13 @@ PacerLuPolicy::doAfterRefresh(EntryRef i)
 }
 
 void
-PacerLuPolicy::doBeforeErase(EntryRef i)
+PrefaceLuPolicy::doBeforeErase(EntryRef i)
 {
   m_info.erase(i);
 }
 
 void
-PacerLuPolicy::doBeforeUse(EntryRef i)
+PrefaceLuPolicy::doBeforeUse(EntryRef i)
 {
   auto it = m_info.find(i);
   if (it == m_info.end()) {
@@ -192,7 +192,7 @@ PacerLuPolicy::doBeforeUse(EntryRef i)
 }
 
 void
-PacerLuPolicy::evictEntries()
+PrefaceLuPolicy::evictEntries()
 {
   BOOST_ASSERT(this->getCs() != nullptr);
   auto now = time::steady_clock::now();
@@ -213,6 +213,6 @@ PacerLuPolicy::evictEntries()
   }
 }
 
-} // namespace pacer
+} // namespace preface
 } // namespace cs
 } // namespace nfd

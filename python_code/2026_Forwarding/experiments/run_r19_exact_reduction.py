@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, ORACLE, run_simulation
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import FRESH, ORACLE, run_simulation
+from preface.world import make_world
 
 FIELDS = ("issued", "served", "hits", "energy_spent", "J", "SAT", "HR", "RToF",
           "episodes_started", "episodes_fetched", "episodes_gave_up")
@@ -40,7 +40,7 @@ def main(n_seeds=10, lam_pa=1.8494):
 
     # and the contrast: independently bisected prices do NOT coincide, which is
     # what the earlier statistical comparison was measuring.
-    from pacer.engine import calibrate_lambda
+    from preface.engine import calibrate_lambda
     lp = calibrate_lambda(cfg, world, ORACLE, 2.0, seed=0)
     lf = calibrate_lambda(cfg, world, FRESH, 2.0, seed=0)
     ra = run_simulation(cfg.with_(LAM=lp), world, ORACLE, seed=0)

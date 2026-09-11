@@ -1,6 +1,6 @@
 """B3: does the ordering survive a shared, contended medium?
 
-examples/ndn-pacer-contention.cpp puts the router and every producer on one IEEE 802.15.4
+examples/ndn-preface-contention.cpp puts the router and every producer on one IEEE 802.15.4
 PAN, so CSMA-CA contention, backoff and collisions are real physics rather than assumed away
 (Remark 2 concedes they sit outside the analytical model). Consumers stay on point-to-point
 links behind the router: contention belongs on the producer side, which is where the paper
@@ -21,10 +21,10 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = Path(os.environ.get("PACER_OUT", REPO / "results" / "paper")) / "contention"
+OUT = Path(os.environ.get("PREFACE_OUT", REPO / "results" / "paper")) / "contention"
 OUT.mkdir(parents=True, exist_ok=True)
-BIN = Path(os.environ.get("PACER_CONTENTION_BIN",
-      REPO / "ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-contention-optimized"))
+BIN = Path(os.environ.get("PREFACE_CONTENTION_BIN",
+      REPO / "ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-contention-optimized"))
 
 # The scenario's own configuration. The slot is 40 ms rather than the point-to-point suite's
 # 10 ms because the 250 kbit/s channel cannot carry probeBudget probes every 10 ms; T_D stays
@@ -69,7 +69,7 @@ def run_one(job):
 def jobs_all():
     out = [("best-route", 0, s) for s in SEEDS]
     for lam in LAMBDAS:
-        out += [(arm, lam, s) for arm in ("pacer", "fresh") for s in SEEDS]
+        out += [(arm, lam, s) for arm in ("preface", "fresh") for s in SEEDS]
     return out
 
 

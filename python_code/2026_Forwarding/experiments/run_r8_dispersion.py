@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import ORACLE
-from pacer.world import World, make_world
+from preface.config import forwarding_suite
+from preface.engine import ORACLE
+from preface.world import World, make_world
 
 from .common import write_csv
 from .common_rev import agg, calibrate_parallel, run_many

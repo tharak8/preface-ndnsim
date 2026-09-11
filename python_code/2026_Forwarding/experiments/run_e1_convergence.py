@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.estimators import estimate_n_hat
-from pacer.metrics import error_pair, rmse
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.estimators import estimate_n_hat
+from preface.metrics import error_pair, rmse
+from preface.world import make_world
 
 from .common import write_csv
 

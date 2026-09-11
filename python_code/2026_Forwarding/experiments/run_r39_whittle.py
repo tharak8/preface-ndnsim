@@ -32,8 +32,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.estimators import belief_update
+from preface.config import forwarding_suite
+from preface.estimators import belief_update
 
 from .common import write_csv
 

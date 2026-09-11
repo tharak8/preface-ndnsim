@@ -1,8 +1,8 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /*
- * PacerStrategy - energy-budgeted, demand-weighted threshold-probing forwarding.
+ * PrefaceStrategy - energy-budgeted, demand-weighted threshold-probing forwarding.
  *
- * The PACER retrieval policy as an NFD forwarding strategy.
+ * The PreFACE retrieval policy as an NFD forwarding strategy.
  *
  * The policy is defined on a *discrete-time, per-slot* clock: every slot it (i) resolves
  * the previous slot's probe outcomes, (ii) ranks every pending
@@ -21,8 +21,8 @@
  * valuable content -- see docs/CORRECTNESS.md.
  */
 
-#ifndef NFD_DAEMON_FW_PACER_STRATEGY_HPP
-#define NFD_DAEMON_FW_PACER_STRATEGY_HPP
+#ifndef NFD_DAEMON_FW_PREFACE_STRATEGY_HPP
+#define NFD_DAEMON_FW_PREFACE_STRATEGY_HPP
 
 #include "fw/strategy.hpp"
 
@@ -37,16 +37,16 @@
 namespace nfd {
 namespace fw {
 
-/** \brief PACER: energy-budgeted, demand-weighted threshold-probing forwarding strategy
+/** \brief PreFACE: energy-budgeted, demand-weighted threshold-probing forwarding strategy
  *
- *  \see docs/PACER.md for the model this implements, and docs/CORRECTNESS.md for the
+ *  \see docs/PreFACE.md for the model this implements, and docs/CORRECTNESS.md for the
  *       semantics that are easy to get wrong when changing it.
  */
-class PacerStrategy : public Strategy
+class PrefaceStrategy : public Strategy
 {
 public:
   explicit
-  PacerStrategy(Forwarder& forwarder, const Name& name = getStrategyName());
+  PrefaceStrategy(Forwarder& forwarder, const Name& name = getStrategyName());
 
   static const Name&
   getStrategyName();
@@ -72,7 +72,7 @@ public:
    *              of the producer's real on/off period and Assumption 3 is asserted across a
    *              toggle boundary.
    *  \note longest-prefix match is used when several registrations could apply to a name,
-   *        mirroring PacerLuPolicy::SetLinkWeight().
+   *        mirroring PrefaceLuPolicy::SetLinkWeight().
    */
   static void
   SetOracleInfo(const Name& prefix, double dutyCycle, double linkQuality, double rho,
@@ -104,14 +104,14 @@ public: // instrumentation
    *  cache hit count -- which is how the scenario derives HR, NFD's CsTracer being a stub in
    *  this ndnSIM release (see results/README.md).
    */
-  signal::Signal<PacerStrategy, Name> afterRequestArrived;
+  signal::Signal<PrefaceStrategy, Name> afterRequestArrived;
 
   /** \brief a probe was actually sent (fig:mcrank's M_c). Fired for every probe that spends
    *         a budget token, confirmed or not. */
-  signal::Signal<PacerStrategy, Name> afterProbeSent;
+  signal::Signal<PrefaceStrategy, Name> afterProbeSent;
 
   /** \brief a sent probe resolved; bool is whether it was answered within the slot */
-  signal::Signal<PacerStrategy, Name, bool> afterProbeOutcome;
+  signal::Signal<PrefaceStrategy, Name, bool> afterProbeOutcome;
 
   /** \brief an episode ended: (name, requests aggregated behind it, why, age in slots)
    *
@@ -122,7 +122,7 @@ public: // instrumentation
    *  concurrent requests for one content from one consumer collapse into a single FullDelay
    *  event), so the count is reported from here instead.
    */
-  signal::Signal<PacerStrategy, Name, uint64_t, EpisodeEnd, double> afterEpisodeEnded;
+  signal::Signal<PrefaceStrategy, Name, uint64_t, EpisodeEnd, double> afterEpisodeEnded;
 
 private:
   /** \brief one producer's true parameters, as handed to the policy under oracle info */
@@ -186,12 +186,12 @@ private:
 
   /** \brief which forwarding rule runSlot() applies
    *
-   *  PACER is this tree's own policy; LA is the learning-automata baseline the evaluation
+   *  PreFACE is this tree's own policy; LA is the learning-automata baseline the evaluation
    *  compares against, implemented here so that the baseline curve comes from the same
    *  simulator as the curves it is compared with.
    */
   enum class Policy {
-    PACER = 0,
+    PreFACE = 0,
     LA = 1,
   };
 
@@ -271,7 +271,7 @@ private:
   /// representation of one, which is why the LA curve is flat along the energy-budget axis;
   /// capping it here would silently invent a budget-aware baseline the comparison does not
   /// intend.
-  Policy m_policy = Policy::PACER;
+  Policy m_policy = Policy::PreFACE;
 
   // ---- Section VII: run on estimates rather than on registered oracle values ----
   bool m_estimated = false;         ///< estimated~1 switches the rule onto its own estimates
@@ -317,4 +317,4 @@ private:
 } // namespace fw
 } // namespace nfd
 
-#endif // NFD_DAEMON_FW_PACER_STRATEGY_HPP
+#endif // NFD_DAEMON_FW_PREFACE_STRATEGY_HPP

@@ -4,9 +4,9 @@ import sys, json
 sys.path.insert(0, "/Users/tharak/ndnSIM/python_code/2026_Forwarding")
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
-from pacer.config import forwarding_suite
-from pacer.world import make_world
-from pacer.engine import run_simulation, ORACLE, FRESH
+from preface.config import forwarding_suite
+from preface.world import make_world
+from preface.engine import run_simulation, ORACLE, FRESH
 
 T_SLOTS, NSEEDS = 2000, 30
 LAM = {"proposed": 1.5930, "fresh": 12.2131}

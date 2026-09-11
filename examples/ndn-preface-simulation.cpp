@@ -1,9 +1,9 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /**
- * ndn-pacer-simulation.cpp
+ * ndn-preface-simulation.cpp
  *
- * The PACER energy-constrained retrieval model on a point-to-point topology. See
- * docs/PACER.md for the model and docs/CORRECTNESS.md for the semantics that are easy to
+ * The PreFACE energy-constrained retrieval model on a point-to-point topology. See
+ * docs/PreFACE.md for the model and docs/CORRECTNESS.md for the semantics that are easy to
  * get wrong.
  *
  * Topology: a single star -- one router, N producer leaves, C consumer leaves.
@@ -21,7 +21,7 @@
  *   T_D (real)     = --tdSlots * --slotMs      horizon (real) = --nSlots * --slotMs
  *   rho (per slot) = C * gamma * p_c           <- handed to the strategy as-is
  *
- * rho must stay per *slot*, because PacerStrategy's gain multiplies it by a residual
+ * rho must stay per *slot*, because PrefaceStrategy's gain multiplies it by a residual
  * freshness measured in slots and compares the product against lambda. Passing a per-second
  * rho (which this file used to do) inflates the demand term by 1/slotSeconds -- 100x at the
  * default 10 ms slot -- so a calibrated lambda gates essentially nothing, every content in
@@ -35,14 +35,14 @@
  * The model draws an independent phase per producer, uniform over the period, so producers
  * redraw their on/off state at staggered times. Each producer here gets the same treatment
  * via DutyCycleProducer's PhaseOffset, and the *same* phase is handed to
- * PacerStrategy::SetOracleInfo() so the router's belief resets land exactly on the
+ * PrefaceStrategy::SetOracleInfo() so the router's belief resets land exactly on the
  * producer's own toggle boundaries -- otherwise Assumption 3 ("confirmed on for the rest of
  * this period") is asserted across a toggle.
  *
  * ---------------------------------------------------------------------------------------
  * Metrics
  * ---------------------------------------------------------------------------------------
- * SAT/HR/delay are taken from the router's own Content Store signals and PacerStrategy's
+ * SAT/HR/delay are taken from the router's own Content Store signals and PrefaceStrategy's
  * episode instrumentation, not from ndnSIM's tracers:
  *
  *   issued  = CS hits + CS misses at the router
@@ -57,7 +57,7 @@
  * alone runs to 150-300 MB at paper scale).
  *
  * Usage:
- *     ./waf --run="ndn-pacer-simulation --nProducers=50 --nConsumers=200 --gamma=0.05"
+ *     ./waf --run="ndn-preface-simulation --nProducers=50 --nConsumers=200 --gamma=0.05"
  */
 
 #include "ns3/core-module.h"
@@ -65,9 +65,9 @@
 #include "ns3/point-to-point-module.h"
 #include "ns3/ndnSIM-module.h"
 
-#include "ns3/ndnSIM/NFD/daemon/table/cs-policy-pacer.hpp"
+#include "ns3/ndnSIM/NFD/daemon/table/cs-policy-preface.hpp"
 #include "ns3/ndnSIM/NFD/daemon/table/cs-policy-retention.hpp"
-#include "ns3/ndnSIM/NFD/daemon/fw/pacer-strategy.hpp"
+#include "ns3/ndnSIM/NFD/daemon/fw/preface-strategy.hpp"
 #include "ns3/ndnSIM/NFD/daemon/fw/best-route-strategy.hpp"
 #include "ns3/ndnSIM/NFD/daemon/fw/multicast-strategy.hpp"
 #include "ns3/ndnSIM/NFD/daemon/fw/asf-strategy.hpp"
@@ -212,11 +212,11 @@ main(int argc, char* argv[])
                                    // default) | "lu" (Eq. 12) | "calu" (Eq. 18)
                                    // | "lfu" | "cfpc" (the conventional rules Sec. VII-J
                                    // compares against)
-  // Which forwarding strategy the router runs. "pacer" is this port's own; the other three
+  // Which forwarding strategy the router runs. "preface" is this port's own; the other three
   // are stock NFD, used as deployed baselines. They have no probe/episode concept, so their
   // metrics come from the generic forwarder-signal accounting below rather than from
-  // PacerStrategy's instrumentation.
-  std::string strategy = "pacer";
+  // PrefaceStrategy's instrumentation.
+  std::string strategy = "preface";
   uint32_t retxInitialMs = 0;  // best-route only: retransmission-suppression interval. 0 keeps
                                // NFD's own default (10ms), i.e. the strategy exactly as shipped
   bool linkBimodal = false;    // caching_suite(): N_LINK as two ramps meeting at the midpoint
@@ -235,7 +235,7 @@ main(int argc, char* argv[])
   double coverage = 0.0;       // Remark 9 remedy 3, priced into the index rather than forced
   double dualStep = 0.0;       // Eq. 5's projected dual descent; 0 = fixed price
   double dualTarget = 0.0;     // probes/slot the controller drives realized energy to
-  std::string policy = "pacer";// "pacer" (this tree's own rule) | "la" (the
+  std::string policy = "preface";// "preface" (this tree's own rule) | "la" (the
                                // naive one-attempt-per-period baseline)
   bool stagger = true;         // independent per-producer duty-cycle phase
   bool retransmission = false; // consumer-side retx (the model has none)
@@ -275,7 +275,7 @@ main(int argc, char* argv[])
   cmd.AddValue("linkHigh", "Upper bound of per-producer link success probability N_LINK", linkHigh);
   cmd.AddValue("cachePolicy", "Content Store replacement policy: lru | lu | calu | lfu | cfpc",
                cachePolicy);
-  cmd.AddValue("strategy", "Forwarding strategy: pacer | best-route | multicast | asf. The "
+  cmd.AddValue("strategy", "Forwarding strategy: preface | best-route | multicast | asf. The "
                "last three are stock NFD, measured as deployed", strategy);
   cmd.AddValue("retxInitialMs", "best-route: retransmission-suppression interval in ms "
                "(0 = NFD's shipped default). This is BestRoute's energy knob -- how often an "
@@ -300,7 +300,7 @@ main(int argc, char* argv[])
                "price fixed", dualStep);
   cmd.AddValue("dualTarget", "Probes/slot the dual controller drives realized energy to",
                dualTarget);
-  cmd.AddValue("policy", "Forwarding rule: pacer (the paper's own) | la (the naive "
+  cmd.AddValue("policy", "Forwarding rule: preface (the paper's own) | la (the naive "
                "one-attempt-per-duty-cycle-period baseline; ignores lambda and the probe "
                "budget, as published)", policy);
   cmd.AddValue("stagger", "Give each producer an independent duty-cycle phase, as "
@@ -380,6 +380,11 @@ main(int argc, char* argv[])
   Ptr<UniformRandomVariable> worldRand = CreateObject<UniformRandomVariable>();
   worldRand->SetStream(1);
 
+  // The content-name root stays "/pacer" although the scheme is now PreFACE. It is part of every
+  // Interest and Data name on the wire, so renaming it adds two bytes to each packet: that shifts
+  // transmission times on the point-to-point links and, on the 127-byte 802.15.4 frames of the
+  // contention scenario, changes results outright. Keeping it lets this binary reproduce the
+  // recorded campaigns byte for byte. It is a wire-format constant, not the scheme's name.
   const ndn::Name rootPrefix("/pacer");
   std::vector<ndn::Name> producerNames(nProducers + 1); // 1-based, matching GetNextSeq()'s [1, N]
   std::vector<double> dutyCycles(nProducers + 1);
@@ -433,7 +438,7 @@ main(int argc, char* argv[])
     producerNames[i] = contentName;
 
     if (cachePolicy == "calu") {
-      nfd::cs::PacerLuPolicy::SetLinkWeight(contentName, 1.0 / linkSuccessRates[i]);
+      nfd::cs::PrefaceLuPolicy::SetLinkWeight(contentName, 1.0 / linkSuccessRates[i]);
     }
 
     if (oracleInfo) {
@@ -441,9 +446,9 @@ main(int argc, char* argv[])
       double rho = slotDemandRate * pPop;   // per slot -- see header
       auto phaseNs = ::ndn::time::nanoseconds(
         MilliSeconds(static_cast<int64_t>(phaseSlots[i]) * slotMs).GetNanoSeconds());
-      nfd::fw::PacerStrategy::SetOracleInfo(contentName, dutyCycles[i], linkSuccessRates[i],
+      nfd::fw::PrefaceStrategy::SetOracleInfo(contentName, dutyCycles[i], linkSuccessRates[i],
                                               rho, phaseNs);
-      nfd::cs::PacerLuPolicy::SetOracleRho(contentName, rho);
+      nfd::cs::PrefaceLuPolicy::SetOracleRho(contentName, rho);
     }
   }
 
@@ -493,13 +498,13 @@ main(int argc, char* argv[])
   ndn::StackHelper routerHelper;
   std::string csPolicyName = "nfd::cs::lru";
   if (cachePolicy == "lu" || cachePolicy == "calu") {
-    csPolicyName = "nfd::cs::pacer-lu";
+    csPolicyName = "nfd::cs::preface-lu";
   }
   else if (cachePolicy == "lfu") {
-    csPolicyName = "nfd::cs::pacer-lfu";
+    csPolicyName = "nfd::cs::preface-lfu";
   }
   else if (cachePolicy == "cfpc") {
-    csPolicyName = "nfd::cs::pacer-cfpc";
+    csPolicyName = "nfd::cs::preface-cfpc";
   }
   else if (cachePolicy != "lru") {
     std::cerr << "FATAL: unknown --cachePolicy=" << cachePolicy << std::endl;
@@ -512,7 +517,7 @@ main(int argc, char* argv[])
   // appendVersion(1) is required: parseInstanceName() locates parameters by scanning back for
   // a version component, and without one the whole string is treated as an unregistered
   // strategy name -- StrategyChoiceHelper then fails *silently* and best-route stays active.
-  ndn::Name strategyName("/localhost/nfd/strategy/pacer");
+  ndn::Name strategyName("/localhost/nfd/strategy/preface");
   strategyName.appendVersion(1);
   strategyName.append("probe-budget~" + std::to_string(probeBudget));
   strategyName.append("lambda~" + std::to_string(lambda));
@@ -540,7 +545,7 @@ main(int argc, char* argv[])
     strategyName.append("dual-target~" + std::to_string(dualTarget));
   }
   strategyName.append("policy~" + policy);
-  // Install(router, ...), NOT InstallAll(): InstallAll() puts a separate PacerStrategy --
+  // Install(router, ...), NOT InstallAll(): InstallAll() puts a separate PrefaceStrategy --
   // its own probe budget, its own belief map -- on every producer and consumer too, so every
   // consumer independently gain-checks and throttles its own traffic.
   if (strategy == "best-route") {
@@ -557,7 +562,7 @@ main(int argc, char* argv[])
   else if (strategy == "asf") {
     strategyName = nfd::fw::AsfStrategy::getStrategyName();
   }
-  else if (strategy != "pacer") {
+  else if (strategy != "preface") {
     std::cerr << "FATAL: unknown --strategy=" << strategy << std::endl;
     return 1;
   }
@@ -620,13 +625,13 @@ main(int argc, char* argv[])
   // settles the comparison against a retransmitting strategy. Weighted by the requests each
   // fetch serves, exactly as the mean is: the percentile is over served requests, not over
   // episodes, so a fetch that serves a large PIT batch counts once per request behind it.
-  std::vector<std::pair<double, uint64_t>> delaySamples;         // pacer accounting
+  std::vector<std::pair<double, uint64_t>> delaySamples;         // preface accounting
   std::vector<std::pair<double, uint64_t>> delaySamplesGeneric;  // strategy-independent
   // J: freshness-weighted service. Every served request is credited the
   // residual freshness of the copy that served it, on the R_D scale, so a hit and a fresh
   // fetch are worth the same for the same residual. J/issued is the paper's RToF.
   double jHits = 0.0;          // credit from Content Store hits (shared by both accountings)
-  double jFetchStrategy = 0.0;  // credit from PacerStrategy's own episode signals
+  double jFetchStrategy = 0.0;  // credit from PrefaceStrategy's own episode signals
   double jFetchGeneric = 0.0;   // credit from the strategy-independent accounting below
   std::map<ndn::Name, Time> cacheBorn;              // when each cached copy was fetched
   // Deadline-conditioned service: requests served with residual life still on the copy.
@@ -636,11 +641,11 @@ main(int argc, char* argv[])
   uint64_t servedInTimeGeneric = 0;                // strategy-independent accounting
 
   // Strategy-independent episode accounting, driven only by forwarder signals. The stock NFD
-  // strategies have no probe or episode concept and emit none of PacerStrategy's signals, so
+  // strategies have no probe or episode concept and emit none of PrefaceStrategy's signals, so
   // without this there is nothing to compare them on. It reconstructs the same definitions
   // from CS hit/miss and satisfaction alone: an episode opens on the first miss for a name,
   // every further miss aggregates behind it, and a Data that satisfies the PIT entry serves all
-  // of them. For the pacer arm both accountings run and must agree -- see the SUMMARY line's
+  // of them. For the preface arm both accountings run and must agree -- see the SUMMARY line's
   // served_generic, which exists to be diffed against served.
   struct GenEpisode
   {
@@ -730,12 +735,12 @@ main(int argc, char* argv[])
     });
 
     nfd::fw::Strategy& active = forwarder->getStrategyChoice().findEffectiveStrategy(rootPrefix);
-    auto* pacer = dynamic_cast<nfd::fw::PacerStrategy*>(&active);
-    if (strategy != "pacer") {
-      // A stock NFD strategy: none of PacerStrategy's signals exist, and the generic
+    auto* preface = dynamic_cast<nfd::fw::PrefaceStrategy*>(&active);
+    if (strategy != "preface") {
+      // A stock NFD strategy: none of PrefaceStrategy's signals exist, and the generic
       // accounting above is the only source of served/J for this arm.
-      if (pacer != nullptr) {
-        std::cerr << "FATAL: --strategy=" << strategy << " but PacerStrategy is active"
+      if (preface != nullptr) {
+        std::cerr << "FATAL: --strategy=" << strategy << " but PrefaceStrategy is active"
                   << std::endl;
         return 1;
       }
@@ -744,28 +749,28 @@ main(int argc, char* argv[])
       // Deliberately not NS_ASSERT: an optimized build compiles those out, and this is the one
       // failure that is otherwise silent -- if the strategy name does not parse, NFD falls back
       // to best-route and the run produces plausible-looking numbers for the wrong strategy.
-      if (pacer == nullptr) {
-      std::cerr << "FATAL: PacerStrategy is not the effective strategy on " << rootPrefix
+      if (preface == nullptr) {
+      std::cerr << "FATAL: PrefaceStrategy is not the effective strategy on " << rootPrefix
                 << " (got " << active.getInstanceName() << ")" << std::endl;
       return 1;
     }
 
-    pacer->afterProbeSent.connect([&probeCounts, &totalProbes](const ndn::Name& name) {
+    preface->afterProbeSent.connect([&probeCounts, &totalProbes](const ndn::Name& name) {
       probeCounts[name]++;
       totalProbes++;
     });
-    pacer->afterProbeOutcome.connect(
+    preface->afterProbeOutcome.connect(
       [&totalProbeSuccesses](const ndn::Name&, bool answered) {
         if (answered) {
           totalProbeSuccesses++;
         }
       });
-    pacer->afterEpisodeEnded.connect(
-      [&](const ndn::Name& name, uint64_t waiting, nfd::fw::PacerStrategy::EpisodeEnd why,
+    preface->afterEpisodeEnded.connect(
+      [&](const ndn::Name& name, uint64_t waiting, nfd::fw::PrefaceStrategy::EpisodeEnd why,
           double ageSlots) {
         ++episodesStarted;
         switch (why) {
-        case nfd::fw::PacerStrategy::EpisodeEnd::FETCHED:
+        case nfd::fw::PrefaceStrategy::EpisodeEnd::FETCHED:
           ++episodesFetched;
           servedByFetch += waiting;
           delayWeightedSlots += static_cast<double>(waiting) * ageSlots;
@@ -781,10 +786,10 @@ main(int argc, char* argv[])
           }
           cacheBorn[name] = Simulator::Now();
           break;
-        case nfd::fw::PacerStrategy::EpisodeEnd::GAVE_UP:
+        case nfd::fw::PrefaceStrategy::EpisodeEnd::GAVE_UP:
           ++episodesGaveUp;
           break;
-        case nfd::fw::PacerStrategy::EpisodeEnd::EXPIRED:
+        case nfd::fw::PrefaceStrategy::EpisodeEnd::EXPIRED:
           ++episodesExpired;
           break;
         }
@@ -839,9 +844,9 @@ main(int argc, char* argv[])
 
   // ---------------- Summary -----------------------------------------------------------
   // Interests the router actually put on the wire, read off its own face counters. This is
-  // the energy measure for every arm: PacerStrategy counts its probes itself, but the stock
+  // the energy measure for every arm: PrefaceStrategy counts its probes itself, but the stock
   // strategies have no such notion, and a counter that is maintained by NFD rather than by
-  // this port is the one number both can be compared on. For the pacer arm it is also a
+  // this port is the one number both can be compared on. For the preface arm it is also a
   // check on the strategy's own counter -- see probes vs probes_out on the SUMMARY line.
   uint64_t probesOut = 0;
   {
@@ -866,19 +871,19 @@ main(int argc, char* argv[])
   // in every comparison, and filtering it now would make new runs incomparable with the
   // completed sweeps for no measurable gain. The episode accounting above *is* filtered,
   // because there the contamination is not a rounding error but the whole signal.
-  const bool isPacer = (strategy == "pacer");
+  const bool isPreface = (strategy == "preface");
   uint64_t issued = csHits + csMisses;
-  uint64_t served = csHits + (isPacer ? servedByFetch : servedGeneric);
-  double J = jHits + (isPacer ? jFetchStrategy : jFetchGeneric);
-  uint64_t energyProbes = isPacer ? totalProbes : probesOut;
+  uint64_t served = csHits + (isPreface ? servedByFetch : servedGeneric);
+  double J = jHits + (isPreface ? jFetchStrategy : jFetchGeneric);
+  uint64_t energyProbes = isPreface ? totalProbes : probesOut;
   double sat = issued ? static_cast<double>(served) / issued : std::nan("");
   double hr = issued ? static_cast<double>(csHits) / issued : std::nan("");
   // Weighted by the requests each fetch serves. The generic path has to
-  // carry its own accumulator: PacerStrategy's episode signal is where the other one comes
+  // carry its own accumulator: PrefaceStrategy's episode signal is where the other one comes
   // from, and a stock NFD strategy emits nothing. Reporting the unpopulated field would have
   // shown every baseline serving in exactly 0.00 slots, which is not a measurement.
   double meanDelay = served
-    ? (isPacer ? delayWeightedSlots : delayWeightedGeneric) / served
+    ? (isPreface ? delayWeightedSlots : delayWeightedGeneric) / served
     : std::nan("");
   // C_ENERGY = 1.0 is the only value implemented, so energy spent == probes issued.
   double energySpent = static_cast<double>(energyProbes);
@@ -894,9 +899,9 @@ main(int argc, char* argv[])
             << " SAT=" << sat
             << " HR=" << hr
             << " mean_delay_slots=" << meanDelay
-            << " p50_delay_slots=" << delayPercentile(isPacer ? delaySamples : delaySamplesGeneric, 0.50)
-            << " p95_delay_slots=" << delayPercentile(isPacer ? delaySamples : delaySamplesGeneric, 0.95)
-            << " p99_delay_slots=" << delayPercentile(isPacer ? delaySamples : delaySamplesGeneric, 0.99)
+            << " p50_delay_slots=" << delayPercentile(isPreface ? delaySamples : delaySamplesGeneric, 0.50)
+            << " p95_delay_slots=" << delayPercentile(isPreface ? delaySamples : delaySamplesGeneric, 0.95)
+            << " p99_delay_slots=" << delayPercentile(isPreface ? delaySamples : delaySamplesGeneric, 0.99)
             << " probes=" << totalProbes
             << " probe_successes=" << totalProbeSuccesses
             << " mean_energy_per_slot=" << (nSlots ? static_cast<double>(energyProbes) / nSlots : 0.0)
@@ -905,11 +910,11 @@ main(int argc, char* argv[])
             << " episodes_gave_up=" << episodesGaveUp
             << " episodes_expired=" << episodesExpired
             << " J=" << J
-            << " served_in_time=" << (isPacer ? servedInTime : servedInTimeGeneric)
+            << " served_in_time=" << (isPreface ? servedInTime : servedInTimeGeneric)
             // SAT_D: the fraction of *issued* requests served while the copy still had
             // residual life. SAT counts a delivery whenever it arrives; this counts it only
             // if it arrived in time to be worth anything (eq. 24 credits exactly these).
-            << " SATd=" << (issued ? static_cast<double>(isPacer ? servedInTime
+            << " SATd=" << (issued ? static_cast<double>(isPreface ? servedInTime
                                                                 : servedInTimeGeneric) / issued
                                    : 0.0)
             << " RToF=" << rtof

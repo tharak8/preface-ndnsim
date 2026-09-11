@@ -18,7 +18,7 @@ ndnsim_rows = list(csv.DictReader(open(OUT / "all_sweeps.csv")))
 python_rows = json.load(open(OUT / "python_side_full.json"))
 
 ARM_COLOR = {"proposed": "tab:blue", "fresh": "tab:orange"}
-ARM_LABEL = {"proposed": "oracle-PACER", "fresh": "FRESH"}
+ARM_LABEL = {"proposed": "oracle-PreFACE", "fresh": "FRESH"}
 
 
 def ndnsim_agg(figure, metric):

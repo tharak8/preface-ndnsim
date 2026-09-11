@@ -2,7 +2,7 @@
 /**
  * ConsumerZipfBernoulli - a Zipf-popular consumer that issues Interests on a slotted Bernoulli
  * arrival process (Binomial(C, gamma*p_c) per-slot arrivals, at the per-consumer level: each
- * slot, flip one Bernoulli(SlotProbability) coin). See docs/PACER.md for the model.
+ * slot, flip one Bernoulli(SlotProbability) coin). See docs/PreFACE.md for the model.
  *
  * Note: ConsumerZipfMandelbrot's own SendPacket()/ScheduleNextPacket() reschedule themselves via
  * *qualified* self-calls (e.g. "ConsumerZipfMandelbrot::ScheduleNextPacket();"), which bypasses
@@ -52,7 +52,7 @@ public:
    *  backlog stops generating new demand, distorting the arrival process the whole model
    *  rests on, and every retransmission is also counted again as an issued Interest.
    *  Retransmission is off by default here for that reason; the router owns retries in this
-   *  model (PacerStrategy re-probes a pending episode every slot until it fetches, gives
+   *  model (PrefaceStrategy re-probes a pending episode every slot until it fetches, gives
    *  up, or expires).
    */
   virtual void

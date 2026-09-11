@@ -10,7 +10,7 @@ from __future__ import annotations
 import dataclasses
 import json
 
-from pacer.config import caching_suite, forwarding_suite
+from preface.config import caching_suite, forwarding_suite
 
 from .common import N_SEEDS_DEFAULT, OUTPUT_ROOT
 
@@ -131,7 +131,7 @@ def main():
             "D_MIN_note": "spec-mandated default (0.05); NOT tuned even though it is empirically a weak remedy at this suite's energy scale -- see FINDINGS.md E4.",
             "EPS_A": fwd.EPS_A,
             "EPS_B": fwd.EPS_B,
-            "EPS_note": "not spec-mandated (unlike D_MIN); tuned so expected total exploration probes over a 20k-slot horizon is a multiple of N -- see pacer/config.py.",
+            "EPS_note": "not spec-mandated (unlike D_MIN); tuned so expected total exploration probes over a 20k-slot horizon is a multiple of N -- see preface/config.py.",
             "explore_default_for_E2_E3_E5_headline_series": "epsilon",
             "explore_identify_note": (
                 "Change 3 adds a fourth EXPLORE mode, 'identify': deterministically forces a "

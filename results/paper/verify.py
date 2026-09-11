@@ -152,7 +152,7 @@ def main():
         # numbers can be judged rather than assumed sound.
         if pit:
             print(f"  note   {fname}: {len(pit)} runs needed the PIT double-erase guard "
-                  f"(expected for the stock-NFD baselines, never for PacerStrategy)")
+                  f"(expected for the stock-NFD baselines, never for PrefaceStrategy)")
 
     print("\n" + ("ALL CHECKS PASSED" if not fails else f"{len(fails)} CHECK(S) FAILED"))
     raise SystemExit(1 if fails else 0)

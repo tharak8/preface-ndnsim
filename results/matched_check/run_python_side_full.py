@@ -7,9 +7,9 @@ were run at a different horizon and would confound "does the port match the mode
 import sys, json
 sys.path.insert(0, "/Users/tharak/ndnSIM/python_code/2026_Forwarding")
 import numpy as np
-from pacer.config import forwarding_suite
-from pacer.world import make_world
-from pacer.engine import run_simulation, ORACLE, FRESH
+from preface.config import forwarding_suite
+from preface.world import make_world
+from preface.engine import run_simulation, ORACLE, FRESH
 
 T_SLOTS = 2000
 SEEDS = [0, 1]

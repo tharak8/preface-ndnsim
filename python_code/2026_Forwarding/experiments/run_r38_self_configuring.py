@@ -18,7 +18,7 @@ This runs the 2x2 that decomposes the loss:
     learned params + online price   the deployable system
 
 FRESH is carried through the same 2x2 so every comparison stays like-for-like:
-a self-configuring PACER must be judged against a self-configuring baseline,
+a self-configuring PreFACE must be judged against a self-configuring baseline,
 not against an oracle one. All arms are held to the same energy target, the
 offline arms by bisection and the online arms by the controller, so the
 comparison is matched-energy by construction rather than by calibration.
@@ -27,8 +27,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, LEARNED, LEARNED_FRESH_WEIGHTING, ORACLE
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, LEARNED, LEARNED_FRESH_WEIGHTING, ORACLE
 
 from .common import write_csv
 from .common_rev import agg, calibrate_parallel, run_many, world_factory
@@ -51,11 +51,11 @@ METRICS = ("SAT", "HR", "J_norm", "mean_energy")
 # like-for-like comparison stays like-for-like.
 EPS = dict(EXPLORE="epsilon")
 ARMS = [
-    ("pacer_oracle_offline",     ORACLE,                  False, {}),
-    ("pacer_learned_offline",    LEARNED,                 False, {}),
-    ("pacer_oracle_online",      ORACLE,                  True,  {}),
-    ("pacer_learned_online",     LEARNED,                 True,  {}),
-    ("pacer_learned_online_eps", LEARNED,                 True,  EPS),
+    ("preface_oracle_offline",     ORACLE,                  False, {}),
+    ("preface_learned_offline",    LEARNED,                 False, {}),
+    ("preface_oracle_online",      ORACLE,                  True,  {}),
+    ("preface_learned_online",     LEARNED,                 True,  {}),
+    ("preface_learned_online_eps", LEARNED,                 True,  EPS),
     ("fresh_oracle_offline",     FRESH,                   False, {}),
     ("fresh_learned_online",     LEARNED_FRESH_WEIGHTING, True,  {}),
     ("fresh_learned_online_eps", LEARNED_FRESH_WEIGHTING, True,  EPS),
@@ -120,10 +120,10 @@ def main():
             rows.append(row)
 
         # the two comparisons that matter
-        for lo, hi, name in (("fresh_oracle_offline", "pacer_oracle_offline", "headline (both oracle/offline)"),
-                             ("fresh_learned_online", "pacer_learned_online", "deployable, price only"),
-                             ("fresh_learned_online_eps", "pacer_learned_online_eps", "deployable, price+explore"),
-                             ("la_reference", "pacer_learned_online_eps", "deployable vs LA reference")):
+        for lo, hi, name in (("fresh_oracle_offline", "preface_oracle_offline", "headline (both oracle/offline)"),
+                             ("fresh_learned_online", "preface_learned_online", "deployable, price only"),
+                             ("fresh_learned_online_eps", "preface_learned_online_eps", "deployable, price+explore"),
+                             ("la_reference", "preface_learned_online_eps", "deployable vs LA reference")):
             for met in ("SAT", "HR", "J_norm"):
                 a = np.array(acc[(T, hi, met)]); b = np.array(acc[(T, lo, met)])
                 d = a - b

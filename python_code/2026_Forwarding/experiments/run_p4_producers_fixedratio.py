@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.analytical import analytical_prediction_corrected
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, ORACLE, calibrate_lambda, run_simulation
-from pacer.world import make_world
+from preface.analytical import analytical_prediction_corrected
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, ORACLE, calibrate_lambda, run_simulation
+from preface.world import make_world
 
 from .common import N_SEEDS_DEFAULT, series_dual, sliced_world, write_csv
 

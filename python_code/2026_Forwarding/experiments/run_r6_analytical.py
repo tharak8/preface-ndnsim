@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from pacer.analytical import analytical_prediction_corrected, analytical_prediction_period
-from pacer.config import forwarding_suite
+from preface.analytical import analytical_prediction_corrected, analytical_prediction_period
+from preface.config import forwarding_suite
 
 from .common import OUTPUT_ROOT, sliced_world
 

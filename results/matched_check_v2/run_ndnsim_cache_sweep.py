@@ -11,7 +11,7 @@ import csv, json, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-BIN = "/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-debug"
+BIN = "/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-debug"
 OUT = Path(__file__).parent
 T_SLOTS = 2000
 SEEDS = [1, 2]

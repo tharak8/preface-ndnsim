@@ -19,12 +19,12 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-from pacer.engine import run_simulation
-from pacer.metrics import error_pair
-from pacer.world import World
+from preface.engine import run_simulation
+from preface.metrics import error_pair
+from preface.world import World
 
 MASTER_N = 100
-N_WORKERS = int(os.environ.get("PACER_WORKERS", "6"))
+N_WORKERS = int(os.environ.get("PREFACE_WORKERS", "6"))
 
 
 def world_factory(cfg, world_id: int) -> World:
@@ -64,7 +64,7 @@ def run_many(tasks, workers: int | None = None):
 
 
 def calibrate_parallel(cfg, world, policy, target_energy: float, seed: int = 0, iters: int = 12):
-    """Bisection identical to pacer.engine.calibrate_lambda (kept separate only
+    """Bisection identical to preface.engine.calibrate_lambda (kept separate only
     so the revision scripts can call it from inside a worker process)."""
     lo, hi = 0.0, 50.0
     for _ in range(iters):

@@ -6,7 +6,7 @@
 # first result -- which is what a bad SUMMARY field did once -- otherwise costs however long it
 # takes anyone to notice.
 cd "$(dirname "$0")"
-export PACER_BIN="$PWD/bin/sim-v3"
+export PREFACE_BIN="$PWD/bin/sim-v3"
 set -x
 
 python3 run_curves.py --workers 50                                  || exit 1

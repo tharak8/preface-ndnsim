@@ -24,33 +24,33 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-# PACER_OUT redirects every output (runs.csv, lambda.json, mcrank/) elsewhere, so a smoke
+# PREFACE_OUT redirects every output (runs.csv, lambda.json, mcrank/) elsewhere, so a smoke
 # test at a short horizon cannot leave rows in the real sweep's resume state.
-OUT = Path(os.environ.get("PACER_OUT", REPO / "results" / "paper"))
+OUT = Path(os.environ.get("PREFACE_OUT", REPO / "results" / "paper"))
 OUT.mkdir(parents=True, exist_ok=True)
 
 # The optimized build is ~an order of magnitude faster and is what the sweeps run on; the
 # debug build is kept as a fallback so a fresh checkout still works without reconfiguring.
 _BUILD = REPO / "ns-3" / "build" / "src" / "ndnSIM" / "examples"
-_CANDIDATES = [_BUILD / "ns3.35-ndn-pacer-simulation-optimized",
-               _BUILD / "ns3.35-ndn-pacer-simulation-debug"]
+_CANDIDATES = [_BUILD / "ns3.35-ndn-preface-simulation-optimized",
+               _BUILD / "ns3.35-ndn-preface-simulation-debug"]
 
 
 def binary() -> Path:
-    """The scenario binary. PACER_BIN pins a specific one.
+    """The scenario binary. PREFACE_BIN pins a specific one.
 
     Long sweeps snapshot the binary and pin to the copy (results/paper/bin/), because ./waf
     replaces the build output in place: a rebuild part-way through a multi-hour sweep would
     silently split it across two binaries, with the runs before and after the rebuild not
     strictly comparable. Pinning lets later phases be developed and built while a sweep runs.
     """
-    env = os.environ.get("PACER_BIN")
+    env = os.environ.get("PREFACE_BIN")
     if env:
         return Path(env)
     for c in _CANDIDATES:
         if c.exists():
             return c
-    raise SystemExit(f"no ndn-pacer-simulation binary found; looked in {_BUILD}")
+    raise SystemExit(f"no ndn-preface-simulation binary found; looked in {_BUILD}")
 
 
 # forwarding_suite(): N=50, C=200, GAMMA=0.05, S=0.8, T_D=40, B=5, C_H=10, T_SLOTS=20000.
@@ -67,6 +67,19 @@ SEEDS = list(range(1, 11))   # traffic realisations (Python's seed=0..9)
 
 WORLD_SEEDS = list(range(1, 31))   # producer populations, for the world-averaged fig:mcrank
 
+# The scheme was renamed PACER -> PreFACE on 2026-09-11. Campaign CSVs recorded before then
+# label the proposed strategy "pacer", and they are kept exactly as the runs wrote them; new
+# runs write "preface". Every generator reads the arm through arm_label(), so old and new runs
+# land under one key. To reproduce a recorded sweep bit for bit, check out the commit before
+# the rename: the pinned binaries in bin/ take the old flag values.
+LEGACY_ARM = {"pacer": "preface"}
+
+
+def arm_label(row: dict) -> str:
+    """The row's arm, with the pre-rename label mapped to the current one."""
+    return LEGACY_ARM.get(row["arm"], row["arm"])
+
+
 
 def flags_for(arm: str, lam: float, seed: int, world: int | None = None, **overrides) -> dict:
     """Full flag set for one run: base suite + arm + seed protocol + per-figure overrides.
@@ -80,7 +93,7 @@ def flags_for(arm: str, lam: float, seed: int, world: int | None = None, **overr
     # LA (engine.py's forward_step_la) has no marginal-gain threshold and no probe budget, so
     # lambda and demandWeighted are inert for it; run_r11_cache_matched.py likewise leaves LA
     # at cfg.LAM rather than calibrating it.
-    f["policy"] = "la" if arm == "la" else "pacer"
+    f["policy"] = "la" if arm == "la" else "preface"
     f["demandWeighted"] = "true" if arm in ("proposed", "la") else "false"
     f["worldSeed"] = WORLD_SEED if world is None else world
     f["trafficSeed"] = seed
@@ -95,7 +108,7 @@ def run_sim(flags: dict, log: Path | None = None) -> dict:
     """Run one simulation and return its SUMMARY fields plus rc/wall_s.
 
     The SUMMARY line is the only output read: it reports issued/served/hits/SAT/HR/J/RToF on
-    pacer/engine.py::_summarize()'s definitions. ndnSIM's own tracers measure different
+    preface/engine.py::_summarize()'s definitions. ndnSIM's own tracers measure different
     quantities (CsTracer is a stub in this release, AppDelayTracer undercounts deliveries --
     docs/CORRECTNESS.md, point 10) and are left off.
     """

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Runs the PACER ndnSIM scenario (examples/ndn-pacer-simulation.cpp) across a baseline
+Runs the PreFACE ndnSIM scenario (examples/ndn-preface-simulation.cpp) across a baseline
 configuration and two parameter sweeps (cache size, probe/energy budget), plus a small
 LU-vs-CALU caching comparison, and writes:
 
@@ -34,7 +34,7 @@ import matplotlib.pyplot as plt
 
 REPO = Path(__file__).resolve().parent.parent
 NS3 = REPO / "ns-3"
-BIN = NS3 / "build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-debug"
+BIN = NS3 / "build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-debug"
 LIBDIR = NS3 / "build/lib"
 RESULTS = REPO / "results"
 RAW = RESULTS / "raw"
@@ -137,7 +137,7 @@ def main():
     ax.plot(sorted_delay.values, cdf.values)
     ax.set_xlabel("End-to-end delay (s)")
     ax.set_ylabel("CDF")
-    ax.set_title("PACER baseline: Interest-to-Data delay CDF")
+    ax.set_title("PreFACE baseline: Interest-to-Data delay CDF")
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
     fig.savefig(PLOTS / "baseline_delay_cdf.png", dpi=150)
@@ -161,7 +161,7 @@ def main():
     ax.plot(deliveries_over_time.index, deliveries_over_time.values, label="Data delivered", marker=".")
     ax.set_xlabel("Simulation time (s)")
     ax.set_ylabel(f"Count per {bin_s}s bin")
-    ax.set_title("PACER baseline: demand vs. delivery over time")
+    ax.set_title("PreFACE baseline: demand vs. delivery over time")
     ax.legend()
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -189,7 +189,7 @@ def main():
     axs[2].set_xlabel("Cache size (C_H)"); axs[2].set_ylabel("Deliveries (count)")
     for ax in axs:
         ax.grid(True, alpha=0.3)
-    fig.suptitle("PACER: effect of router cache size (nfd::cs::pacer-lu)")
+    fig.suptitle("PreFACE: effect of router cache size (nfd::cs::preface-lu)")
     fig.tight_layout()
     fig.savefig(PLOTS / "cache_size_sweep.png", dpi=150)
     plt.close(fig)
@@ -213,7 +213,7 @@ def main():
     axs[1].set_xlabel("Probe budget (B, probes/slot)"); axs[1].set_ylabel("Mean delay (s)")
     for ax in axs:
         ax.grid(True, alpha=0.3)
-    fig.suptitle("PACER: effect of the single-radio energy/probe budget")
+    fig.suptitle("PreFACE: effect of the single-radio energy/probe budget")
     fig.tight_layout()
     fig.savefig(PLOTS / "probe_budget_sweep.png", dpi=150)
     plt.close(fig)
@@ -237,7 +237,7 @@ def main():
     axs[1].set_xlabel("Lambda (shadow price)"); axs[1].set_ylabel("Deliveries (count)")
     for ax in axs:
         ax.grid(True, alpha=0.3)
-    fig.suptitle("PACER: Eq. 8 marginal-gain threshold -- higher lambda abandons more requests")
+    fig.suptitle("PreFACE: Eq. 8 marginal-gain threshold -- higher lambda abandons more requests")
     fig.tight_layout()
     fig.savefig(PLOTS / "lambda_sweep.png", dpi=150)
     plt.close(fig)
@@ -248,7 +248,7 @@ def main():
     # Verified directly (SetLinkWeight/linkWeight() instrumented) that CALU really does apply
     # different, varying weights per item here -- but in these single-seed runs the resulting
     # SAT/delay still come out identical to plain LU. That matches the notebooks' own caveat
-    # (PACER_caching.ipynb, "Why multiple seeds"): the LU/CALU gap is small, comparable to
+    # (PREFACE_caching.ipynb, "Why multiple seeds"): the LU/CALU gap is small, comparable to
     # ordinary run-to-run noise, and only shows up reliably averaged over several seeds -- not a
     # bug in this port, just not visible from one run at this scale.
     lossy_kwargs = dict(linkLow=0.05, linkHigh=0.6, cacheSize=6, simSeconds=90,
@@ -271,7 +271,7 @@ def main():
     for ax in axs:
         ax.grid(True, axis="y", alpha=0.3)
         ax.tick_params(axis="x", rotation=15)
-    fig.suptitle("PACER caching: plain LU vs. channel-aware CALU\n(lossy links, N_LINK in [0.05, 0.6])")
+    fig.suptitle("PreFACE caching: plain LU vs. channel-aware CALU\n(lossy links, N_LINK in [0.05, 0.6])")
     fig.tight_layout()
     fig.savefig(PLOTS / "lu_vs_calu.png", dpi=150)
     plt.close(fig)

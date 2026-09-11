@@ -7,7 +7,7 @@ sigma-counts of 100+ appear next to differences of a few points.
 
 This re-runs the nominal operating point and both bracketing points of every
 crossing in the paper's crossover table across N_WORLDS independent producer
-populations, and reports the between-world SEM of the PACER-FRESH difference
+populations, and reports the between-world SEM of the PreFACE-FRESH difference
 (paired within a world, since both policies see the same population).
 
 Protocol otherwise matches E5: lambda is calibrated once per world at the
@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, ORACLE
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, ORACLE
 
 from .common import write_csv
 from .common_rev import agg, calibrate_parallel, run_many, world_factory

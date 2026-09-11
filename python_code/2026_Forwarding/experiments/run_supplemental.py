@@ -30,14 +30,14 @@ import csv as csv_module
 
 import numpy as np
 
-from pacer.analytical import compute_M
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, ORACLE, VANILLA, calibrate_lambda, run_simulation
-from pacer.estimators import belief_update
-from pacer.world import World, make_world
+from preface.analytical import compute_M
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, ORACLE, VANILLA, calibrate_lambda, run_simulation
+from preface.estimators import belief_update
+from preface.world import World, make_world
 
 from .common import N_SEEDS_DEFAULT, OUTPUT_ROOT, series_dual, write_csv
-from pacer.metrics import error_pair
+from preface.metrics import error_pair
 
 N_SEEDS = N_SEEDS_DEFAULT
 ENERGY_GRID = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 4.9]

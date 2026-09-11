@@ -6,7 +6,7 @@ the question. The forwarding suite sets R_D=None, so a cached copy expires with
 its content at T_D=40; retaining an expensive item buys at most one lifetime of
 reuse, and 1/n_i measures futility as much as cost.
 
-The caching suite (pacer/config.py::caching_suite) is the regime the retention
+The caching suite (preface/config.py::caching_suite) is the regime the retention
 rule was written for:
 
     N=100, C=50, GAMMA=0.02, S=0.8, T_D=20, R_D=200, B=50, LAM=2.0,
@@ -37,9 +37,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import caching_suite
-from pacer.engine import ORACLE, run_simulation
-from pacer.world import make_world
+from preface.config import caching_suite
+from preface.engine import ORACLE, run_simulation
+from preface.world import make_world
 
 from .common import write_csv
 from .common_rev import agg, run_many

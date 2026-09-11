@@ -1,4 +1,4 @@
-"""Bisect lambda to a target realised energy -- a port of pacer/engine.py::calibrate_lambda.
+"""Bisect lambda to a target realised energy -- a port of preface/engine.py::calibrate_lambda.
 
 The reference calibrates on one seed at the full horizon. This bisects at a shorter horizon
 (--calSlots, default 4000) because lambda* is a property of the threshold rather than of the

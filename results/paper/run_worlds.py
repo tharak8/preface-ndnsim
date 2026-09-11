@@ -1,4 +1,4 @@
-"""tab:worlds -- paired PACER-FRESH differences over independent producer populations.
+"""tab:worlds -- paired PreFACE-FRESH differences over independent producer populations.
 
 Port of experiments/run_r1_multiworld.py's protocol, which exists to answer a specific
 objection: every error bar in the sweeps is taken over traffic seeds with ONE population held
@@ -8,7 +8,7 @@ Here the unit of replication is the population.
 
 Protocol, matching the reference:
   * 20 independent populations; within each, the two arms see the *same* population, so the
-    PACER-FRESH difference is paired and the population draw cancels.
+    PreFACE-FRESH difference is paired and the population draw cancels.
   * lambda is calibrated per world at the nominal point to a common realised energy of 2.0
     for each arm, then held fixed across that world's configurations. Recalibrating per
     configuration would confound the configuration's effect with a moving threshold.

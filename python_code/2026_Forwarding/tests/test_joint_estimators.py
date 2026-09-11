@@ -9,7 +9,7 @@ Both traps the task calls out are checked directly here:
 import numpy as np
 import pytest
 
-from pacer.estimators import (
+from preface.estimators import (
     DHatEstimator,
     JointMLEEstimator,
     JointMomentsEstimator,

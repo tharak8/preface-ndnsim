@@ -22,12 +22,12 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import LEARNED, ORACLE, calibrate_lambda, run_simulation
-from pacer.metrics import rmse
+from preface.config import forwarding_suite
+from preface.engine import LEARNED, ORACLE, calibrate_lambda, run_simulation
+from preface.metrics import rmse
 
 from .common import N_SEEDS_DEFAULT, series_dual, write_csv
-from pacer.world import make_world
+from preface.world import make_world
 
 N_SEEDS = N_SEEDS_DEFAULT
 TARGET_ENERGY = 2.0

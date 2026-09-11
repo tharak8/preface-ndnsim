@@ -2,7 +2,7 @@
 
 Until now Section X-K was the one results section that was not ndnSIM output -- the
 estimators of Section VII lived only in the slotted implementation. They are now part of
-PacerStrategy (`--estimated`), together with Remark 9's two remedies (`--beliefFloor`,
+PrefaceStrategy (`--estimated`), together with Remark 9's two remedies (`--beliefFloor`,
 `--explore`) and the projected dual descent that maintains the price (`--dualStep`,
 `--dualTarget`). This sweep runs them.
 
@@ -15,7 +15,7 @@ Four configurations per arm, which is what the section's claims need:
                       would actually run: nothing registered, price maintained from the
                       realized energy deficit
 
-Both arms throughout, because the comparison M1 turns on is PACER against FRESH with *both*
+Both arms throughout, because the comparison M1 turns on is PreFACE against FRESH with *both*
 self-configuring and *both* explored -- withholding the remedy from the baseline is the
 asymmetry the equal-energy protocol exists to avoid.
 

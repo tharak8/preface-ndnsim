@@ -1,13 +1,13 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /*
- * PacerLuPolicy - popularity x residual-freshness ("LU") ContentStore replacement policy,
+ * PrefaceLuPolicy - popularity x residual-freshness ("LU") ContentStore replacement policy,
  * with an optional per-prefix channel-quality weight ("CALU"). Implements Eq. 11-12 and 18;
- * see docs/PACER.md for the model. Structure follows cs-policy-lru.hpp /
+ * see docs/PreFACE.md for the model. Structure follows cs-policy-lru.hpp /
  * cs-policy-priority-fifo.hpp.
  */
 
-#ifndef NFD_DAEMON_TABLE_CS_POLICY_PACER_HPP
-#define NFD_DAEMON_TABLE_CS_POLICY_PACER_HPP
+#ifndef NFD_DAEMON_TABLE_CS_POLICY_PREFACE_HPP
+#define NFD_DAEMON_TABLE_CS_POLICY_PREFACE_HPP
 
 #include "cs-policy.hpp"
 
@@ -15,23 +15,23 @@
 
 namespace nfd {
 namespace cs {
-namespace pacer {
+namespace preface {
 
 /** \brief popularity x residual-freshness ("LU"/"CALU") replacement policy
  *
  *  Admission/eviction utility for a resident is `popularity * residualFreshness * linkWeight`.
  *  `popularity` is the content's true popularity-weighted arrival rate when a scenario calls
- *  SetOracleRho() for the name's prefix (matching PacerStrategy::SetOracleInfo(), and for
+ *  SetOracleRho() for the name's prefix (matching PrefaceStrategy::SetOracleInfo(), and for
  *  the same reason: the oracle-information variants are handed the true rate rather than an
  *  estimate of it), falling back to a locally estimated EWMA of the observed request rate for
  *  any name with no such registration.
  *  `linkWeight` defaults to 1.0 (plain LU, Eq. 12); a scenario may call SetLinkWeight()
  *  per-producer-prefix to enable the channel-aware CALU term (Eq. 18).
  */
-class PacerLuPolicy final : public Policy
+class PrefaceLuPolicy final : public Policy
 {
 public:
-  PacerLuPolicy();
+  PrefaceLuPolicy();
 
 public:
   static const std::string POLICY_NAME;
@@ -104,11 +104,11 @@ private:
   static const double POPULARITY_PRIOR;
 };
 
-} // namespace pacer
+} // namespace preface
 
-using pacer::PacerLuPolicy;
+using preface::PrefaceLuPolicy;
 
 } // namespace cs
 } // namespace nfd
 
-#endif // NFD_DAEMON_TABLE_CS_POLICY_PACER_HPP
+#endif // NFD_DAEMON_TABLE_CS_POLICY_PREFACE_HPP

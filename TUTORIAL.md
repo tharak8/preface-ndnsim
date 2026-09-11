@@ -1,4 +1,4 @@
-# PACER on ndnSIM — a complete guide
+# PreFACE on ndnSIM — a complete guide
 
 Everything in one place: what this simulator models, how to build it, how to run your first
 simulation, how to read what it prints, what every source file does, and how the experiment
@@ -29,17 +29,17 @@ If you are about to change the forwarding strategy, read [`docs/CORRECTNESS.md`]
 ## 1. What this is
 
 An extension to [ndnSIM](http://ndnsim.net) (NS-3-based Named Data Networking simulator)
-implementing **PACER** — a forwarding strategy and a matching cache replacement policy for an
+implementing **PreFACE** — a forwarding strategy and a matching cache replacement policy for an
 energy-constrained NDN edge router retrieving transient sensor data from duty-cycled, lossy
 producers.
 
 **The problem.** A battery-powered edge router has one radio and a fixed energy budget. Every
 probe it sends toward a producer costs energy whether or not the producer happens to be awake to
 answer. Every copy it keeps in its Content Store is a copy it does not have to fetch again — but
-which grows stale. Probing and retention are two purchases from the same budget, so PACER prices
+which grows stale. Probing and retention are two purchases from the same budget, so PreFACE prices
 both against a single Lagrange multiplier on energy.
 
-**What is new relative to stock ndnSIM.** A forwarding strategy (`PacerStrategy`), three Content
+**What is new relative to stock ndnSIM.** A forwarding strategy (`PrefaceStrategy`), three Content
 Store policies, two applications modelling the demand and the duty-cycled producers, a radio
 energy tracer, two complete simulation scenarios, and a reproducible experiment campaign. Two
 narrow changes to upstream NFD are documented in §7.
@@ -48,7 +48,7 @@ narrow changes to upstream NFD are documented in §7.
 
 | Document | Purpose |
 |---|---|
-| [`docs/PACER.md`](docs/PACER.md) | Condensed reference version of this tutorial |
+| [`docs/PreFACE.md`](docs/PreFACE.md) | Condensed reference version of this tutorial |
 | [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md) | The model semantics that are easy to get wrong, and how each mechanism was verified. **Read before modifying the strategy.** |
 | [`docs/PAPER_RESULTS.md`](docs/PAPER_RESULTS.md) | The experiment campaign and what it found |
 | `python_code/2026_Forwarding/PreFACE.tex` | The manuscript. Equation numbers cited in source comments refer to it. |
@@ -87,7 +87,7 @@ that episode's own window, and `lambda` is the shadow price on energy.
 
 Two arms come out of this one rule:
 
-- **PACER** — the demand-weighted rule above (`--demandWeighted=true`).
+- **PreFACE** — the demand-weighted rule above (`--demandWeighted=true`).
 - **FRESH** — the freshness-only comparator, `rho_c` forced to 1 for every content
   (`--demandWeighted=false`).
 
@@ -149,8 +149,8 @@ automated sync.
 After editing anything under those directories, copy it across before rebuilding:
 
 ```bash
-cp examples/ndn-pacer-simulation.cpp        ns-3/src/ndnSIM/examples/
-cp NFD/daemon/fw/pacer-strategy.{cpp,hpp}   ns-3/src/ndnSIM/NFD/daemon/fw/
+cp examples/ndn-preface-simulation.cpp        ns-3/src/ndnSIM/examples/
+cp NFD/daemon/fw/preface-strategy.{cpp,hpp}   ns-3/src/ndnSIM/NFD/daemon/fw/
 cd ns-3 && ./waf build
 ```
 
@@ -162,7 +162,7 @@ running. **If a fix "isn't working", check this first.**
 ## 4. Your first simulation
 
 ```bash
-BIN=ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-optimized
+BIN=ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-optimized
 
 $BIN --nProducers=50 --nConsumers=200 --gamma=0.05 \
      --cacheSize=10 --probeBudget=5 --lambda=1.593 --nSlots=2000
@@ -183,7 +183,7 @@ The whole paper is a comparison between the demand-weighted rule and the freshne
 the same energy. Run both:
 
 ```bash
-$BIN --demandWeighted=true  --lambda=1.5930 --nSlots=2000   # PACER
+$BIN --demandWeighted=true  --lambda=1.5930 --nSlots=2000   # PreFACE
 $BIN --demandWeighted=false --lambda=12.2131 --nSlots=2000  # FRESH
 ```
 
@@ -217,7 +217,7 @@ Every field of the `SUMMARY` line:
 | `hits` | Requests served from a resident, unexpired copy with no probe. |
 | `SAT` | `served / issued`. |
 | `HR` | `hits / issued`. |
-| `served_generic` | The same count from the strategy-independent path. For the PACER arm both accountings run and **must agree** — a mismatch means the instrumentation is broken. |
+| `served_generic` | The same count from the strategy-independent path. For the PreFACE arm both accountings run and **must agree** — a mismatch means the instrumentation is broken. |
 
 ### Freshness and the objective
 
@@ -236,7 +236,7 @@ Every field of the `SUMMARY` line:
 | Field | Meaning |
 |---|---|
 | `mean_delay_slots` | Request-weighted mean time from arrival to service, in slots. |
-| `p50_delay_slots`, `p95_delay_slots`, `p99_delay_slots` | Weighted percentiles of the same distribution. The tail is where budgeted and persistence-based policies differ most: at matched energy PACER's p99 is ~5.6 slots against BestRoute's ~669. |
+| `p50_delay_slots`, `p95_delay_slots`, `p99_delay_slots` | Weighted percentiles of the same distribution. The tail is where budgeted and persistence-based policies differ most: at matched energy PreFACE's p99 is ~5.6 slots against BestRoute's ~669. |
 
 ### Energy
 
@@ -285,7 +285,7 @@ scale.
 
 ## 6. The full flag reference
 
-`--help` (via `./waf --run="ndn-pacer-simulation --PrintHelp"`) lists everything. The flags that
+`--help` (via `./waf --run="ndn-preface-simulation --PrintHelp"`) lists everything. The flags that
 define an operating point:
 
 ### Workload
@@ -321,8 +321,8 @@ define an operating point:
 | `--lambda` | 2.0 | Shadow price on energy in the threshold |
 | `--probeBudget` | 5 | Probes per slot the router's single radio can afford |
 | `--demandWeighted` | true | `false` gives the FRESH comparator |
-| `--policy` | pacer | `pacer` \| `la` (learning-automata baseline) |
-| `--strategy` | pacer | `pacer` \| `best-route` \| `multicast` \| `asf` |
+| `--policy` | preface | `preface` \| `la` (learning-automata baseline) |
+| `--strategy` | preface | `preface` \| `best-route` \| `multicast` \| `asf` |
 | `--retxInitialMs` | — | Retransmission-suppression interval for `best-route`, in ms — its only energy knob |
 | `--cachePolicy` | lru | `lru` \| `lfu` \| `cfpc` \| `lu` \| `calu` |
 | `--cacheSize` | 10 | Content Store capacity `C_H` |
@@ -350,8 +350,8 @@ sounds — see §8.
 
 ### Oracle information
 
-With `--oracleInfo=true` the scenario calls `PacerStrategy::SetOracleInfo()` and
-`PacerLuPolicy::SetOracleRho()` once per producer with the exact values it drew, so only the
+With `--oracleInfo=true` the scenario calls `PrefaceStrategy::SetOracleInfo()` and
+`PrefaceLuPolicy::SetOracleRho()` once per producer with the exact values it drew, so only the
 *within-period* awake/asleep state is uncertain. This isolates the decision rule from estimation
 error.
 
@@ -364,7 +364,7 @@ online instead of fixing it. The duty-cycle *phase* stays known even then.
 
 ### The contention scenario
 
-`ndn-pacer-contention` takes most of the same flags plus:
+`ndn-preface-contention` takes most of the same flags plus:
 
 | Flag | Meaning |
 |---|---|
@@ -373,7 +373,7 @@ online instead of fixing it. The duty-cycle *phase* stays known even then.
 | `--simSeconds` | Horizon in seconds |
 | `--payloadSize` | Producer Data payload. **lr-wpan's MAC payload ceiling is 114 bytes** with no fragmentation |
 | `--areaRadius` | Radius producers are scattered within around the router |
-| `--strategy` | `pacer` \| `fresh` \| `best-route` |
+| `--strategy` | `preface` \| `fresh` \| `best-route` |
 
 ---
 
@@ -381,8 +381,8 @@ online instead of fixing it. The duty-cycle *phase* stays known even then.
 
 ### The forwarding strategy
 
-**`NFD/daemon/fw/pacer-strategy.{cpp,hpp}`** (812 lines) — `PacerStrategy`, registered as
-`/localhost/nfd/strategy/pacer`.
+**`NFD/daemon/fw/preface-strategy.{cpp,hpp}`** (812 lines) — `PrefaceStrategy`, registered as
+`/localhost/nfd/strategy/preface`.
 
 The per-slot ranked pass of §2 lives in `runSlot()`, fired once per slot interval. Key methods:
 
@@ -403,8 +403,8 @@ The ranking is only possible once every arrival in the slot has been seen.
 The strategy is configured through its instance name rather than attributes:
 
 ```
-/localhost/nfd/strategy/pacer/%FD%01/probe-budget~5/lambda~1.593
-    /slot-duration~10/period~400/slot-offset~4/demand-weighted~1/policy~pacer
+/localhost/nfd/strategy/preface/%FD%01/probe-budget~5/lambda~1.593
+    /slot-duration~10/period~400/slot-offset~4/demand-weighted~1/policy~preface
 ```
 
 `appendVersion(1)` is **required** — without a version component the whole string is treated as
@@ -416,7 +416,7 @@ Emitted signals used for instrumentation: `afterRequestArrived`, `afterProbeSent
 
 ### Content Store policies
 
-**`NFD/daemon/table/cs-policy-pacer.{cpp,hpp}`** — `PacerLuPolicy`, registered as `pacer-lu`.
+**`NFD/daemon/table/cs-policy-preface.{cpp,hpp}`** — `PrefaceLuPolicy`, registered as `preface-lu`.
 Retention utility is `popularity × residualFreshness × linkWeight`. `linkWeight` defaults to 1
 (plain **LU**); a scenario may call `SetLinkWeight()` to enable the channel-aware **CALU** term.
 Falls back to a locally estimated EWMA of the request rate for any name with no `SetOracleRho()`
@@ -424,15 +424,15 @@ registration.
 
 **`NFD/daemon/table/cs-policy-retention.{cpp,hpp}`** — the two conventional baselines:
 
-- `LfuPolicy` (`pacer-lfu`) — ranks residents by hits accrued *since admission*, admits
+- `LfuPolicy` (`preface-lfu`) — ranks residents by hits accrued *since admission*, admits
   unconditionally as LRU does. That detail is load-bearing: counting every issued request instead
   would hand the baseline a global popularity oracle and make it a much stronger, different rule.
-- `CfpcPolicy` (`pacer-cfpc`) — Amadeo et al.'s "Caching Fresh and Popular Contents": EWMA
+- `CfpcPolicy` (`preface-cfpc`) — Amadeo et al.'s "Caching Fresh and Popular Contents": EWMA
   popularity against an EWMA of the mean request count, a freshness gate against an EWMA of the
   mean freshness period, probabilistic admission for short-lived items, LRU replacement.
 
 Policies are selected by `--cachePolicy`; `helper/ndn-stack-helper.cpp` maps the names
-`nfd::cs::pacer-lu`, `pacer-lfu`, `pacer-cfpc` to the classes.
+`nfd::cs::preface-lu`, `preface-lfu`, `preface-cfpc` to the classes.
 
 ### Applications
 
@@ -467,12 +467,12 @@ time-in-state × current × voltage directly. Used by the contention scenario.
 
 ### Scenarios
 
-**`examples/ndn-pacer-simulation.cpp`** (793 lines) — the main scenario. A star: one router, `N`
+**`examples/ndn-preface-simulation.cpp`** (793 lines) — the main scenario. A star: one router, `N`
 producer leaves, `C` consumer leaves, point-to-point links with a per-producer `RateErrorModel`
 so one probe is one Bernoulli(`n_i`) trial. Draws the producer population, wires oracle
 information, installs the strategy on the **router only**, runs, and prints `SUMMARY`.
 
-**`examples/ndn-pacer-contention.cpp`** (622 lines) — the same model with the router and all
+**`examples/ndn-preface-contention.cpp`** (622 lines) — the same model with the router and all
 producers on one shared IEEE 802.15.4 (lr-wpan) PAN, so CSMA-CA contention, backoff and
 collisions are simulated rather than assumed away. Consumers stay on point-to-point links behind
 the router. Per-producer `n_i` is still imposed on top, so contention is the *only* new physics.
@@ -533,9 +533,9 @@ any `(figure, X, arm, seed)` that already succeeded.
 |---|---|---|
 | `calibrate.py` | `lambda.json` | Bisects λ to a target realised energy. Runs at a short horizon (4000 slots) because λ\* is a property of the threshold, not the run length — a shortcut `verify.py` checks rather than assumes. |
 | `run_grid.py` | `runs.csv` | The main sweeps: energy budget, catalogue size, cache capacity (LU and LRU), skew, demand rate, and the per-rank mechanism figure. |
-| `run_curves.py` | `curves_runs.csv` | The energy frontier: PACER's λ swept against BestRoute's suppression interval, plus the stock NFD strategies at their defaults. |
+| `run_curves.py` | `curves_runs.csv` | The energy frontier: PreFACE's λ swept against BestRoute's suppression interval, plus the stock NFD strategies at their defaults. |
 | `run_caching.py` | `caching_runs.csv` | The five retention rules at matched energy, λ recalibrated per rule per point. Four figures across two reuse horizons and two skews. |
-| `run_worlds.py` | `worlds_runs.csv` | Paired PACER−FRESH differences over 20 independent producer populations, at the nominal point and at both bracketing points of every crossing. |
+| `run_worlds.py` | `worlds_runs.csv` | Paired PreFACE−FRESH differences over 20 independent producer populations, at the nominal point and at both bracketing points of every crossing. |
 | `run_contention.py` | `contention/contention_runs.csv` | The shared-medium campaign: a λ grid × 3 arms × 5 seeds on the lr-wpan scenario. |
 | `run_wake.py` | `wake/wake_runs.csv` | Deterministic and phase-jittered wake schedules against the Bernoulli baseline, at matched energy. |
 | `run_all.sh` | — | The whole campaign in cost order, each stage preceded by a one-run smoke test. |
@@ -577,7 +577,7 @@ python_code/2026_Forwarding/data/*.csv  ← the plotted series, + PROVENANCE.jso
         │
         ├─ tools/inline_data.py
         ▼
-python_code/2026_Forwarding/results/pacer-data.tex   ← inlined pgfplots tables
+python_code/2026_Forwarding/results/preface-data.tex   ← inlined pgfplots tables
         │
         ▼
     figures in PreFACE.tex
@@ -587,17 +587,17 @@ Prose numbers travel a **parallel** path, and this is the part most likely to go
 
 ```
 results/paper/*.csv
-        ├─ make_numbers.py          → results/pacer-numbers.tex   (192 macros)
-        ├─ make_worlds_table.py     → results/pacer-worlds.tex    (the population table)
-        ├─ make_nfd_table.py        → results/pacer-nfd.tex       (the NFD comparison)
-        ├─ make_wake_numbers.py     → results/pacer-wake.tex
-        └─ make_referee_numbers.py  → results/pacer-referee.tex   (contention + delay tails)
+        ├─ make_numbers.py          → results/preface-numbers.tex   (192 macros)
+        ├─ make_worlds_table.py     → results/preface-worlds.tex    (the population table)
+        ├─ make_nfd_table.py        → results/preface-nfd.tex       (the NFD comparison)
+        ├─ make_wake_numbers.py     → results/preface-wake.tex
+        └─ make_referee_numbers.py  → results/preface-referee.tex   (contention + delay tails)
 ```
 
 **Why the macros exist.** The manuscript quotes roughly a hundred numbers as literal prose. They
 are not in the figure data path, so regenerating a figure would otherwise leave the sentence
 beside it stating the *old* value — the single most likely way for the paper to end up
-contradicting itself. Every such number is emitted as a `\pacerN...` macro instead, so text and
+contradicting itself. Every such number is emitted as a `\prefaceN...` macro instead, so text and
 figures move together.
 
 > **Rule:** never type a result number into the `.tex`. If no macro exists for a quantity you
@@ -636,7 +636,7 @@ From scratch: `test_runners.py`, then `run_all.sh`, then the generators above.
 
 ### The three clocks
 
-`PacerStrategy` tracks three independent clocks. Conflating any two is a real bug that produces
+`PrefaceStrategy` tracks three independent clocks. Conflating any two is a real bug that produces
 plausible-looking output:
 
 | Clock | Field | Role |
@@ -661,7 +661,7 @@ Both factors must be in slot units. A per-second `rho` inflates the demand term 
 
 ### Adding a Content Store policy
 
-1. Implement it beside `cs-policy-retention.{cpp,hpp}`, following `PacerLuPolicy`'s structure.
+1. Implement it beside `cs-policy-retention.{cpp,hpp}`, following `PrefaceLuPolicy`'s structure.
 2. Give it a `POLICY_NAME` and `NFD_REGISTER_CS_POLICY`.
 3. Register the name in `helper/ndn-stack-helper.cpp`'s `m_csPolicies` map.
 4. Add it to `--cachePolicy`'s accepted values in the scenario.
@@ -731,5 +731,5 @@ every published result was produced under.
 
 Base simulator: [ndnSIM](http://ndnsim.net), [NFD](http://named-data.net/doc/NFD/) and
 [ndn-cxx](http://named-data.net/doc/ndn-cxx/). See `README.md`, `AUTHORS.rst` and `COPYING.md`
-for upstream attribution and licensing. The PACER additions documented here are this tree's own
+for upstream attribution and licensing. The PreFACE additions documented here are this tree's own
 contribution, layered on top.

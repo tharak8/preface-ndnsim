@@ -126,7 +126,7 @@ public:
   /** \brief number of erases that found the entry already detached from the NameTree
    *
    *  Non-zero means this process hit the double-erase described in Pit::erase. Reported by
-   *  the PACER scenarios so a run that hit it can be identified rather than trusted.
+   *  the PreFACE scenarios so a run that hit it can be identified rather than trusted.
    */
   static uint64_t
   getDetachedErases()

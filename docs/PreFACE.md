@@ -1,6 +1,6 @@
-# PACER for ndnSIM
+# PreFACE for ndnSIM
 
-An ndnSIM/NFD extension implementing **PACER**: an energy-budgeted,
+An ndnSIM/NFD extension implementing **PreFACE**: an energy-budgeted,
 demand-weighted, threshold-probing forwarding strategy for an NDN router retrieving transient
 sensor data from duty-cycled, lossy producers, together with a matching
 popularity x residual-freshness Content Store replacement policy.
@@ -12,7 +12,7 @@ which grows stale. Probing and retention are two purchases from one budget, so t
 prices both against a single Lagrange multiplier on energy.
 
 - **The design in full**: the manuscript at `python_code/2026_Forwarding/PreFACE.tex`
-  (short form) and `pacer.tex` (long form). Equation numbers cited in the source comments refer
+  (short form) and `PreFACE_long.tex` (long form). Equation numbers cited in the source comments refer
   to the short form.
 - **Correctness notes**: [`docs/CORRECTNESS.md`](CORRECTNESS.md) — the model semantics that are
   easy to get wrong, the component-level checks each mechanism was verified against, and the
@@ -44,7 +44,7 @@ Once per slot the router runs a single ranked pass:
 `rho_c` is the per-slot arrival rate for content `c`, `remaining` is the slots left in the
 episode's own window, and `lambda` is the shadow price on energy. Setting `rho_c = 1` for every
 content gives the freshness-only comparator the manuscript calls FRESH; a demand-weighted
-`rho_c` gives PACER.
+`rho_c` gives PreFACE.
 
 The Content Store ranks entries by the same currency: an entry's retention utility is its
 popularity times its residual servable freshness, optionally exponentiated by link quality
@@ -54,14 +54,14 @@ popularity times its residual servable freshness, optionally exponentiated by li
 
 | File | What it is |
 |---|---|
-| `NFD/daemon/fw/pacer-strategy.{cpp,hpp}` | `PacerStrategy` — the forwarding strategy: the per-slot ranked pass above |
-| `NFD/daemon/table/cs-policy-pacer.{cpp,hpp}` | `PacerLuPolicy` — retention by popularity x residual freshness (`lu`), optionally link-aware (`calu`) |
+| `NFD/daemon/fw/preface-strategy.{cpp,hpp}` | `PrefaceStrategy` — the forwarding strategy: the per-slot ranked pass above |
+| `NFD/daemon/table/cs-policy-preface.{cpp,hpp}` | `PrefaceLuPolicy` — retention by popularity x residual freshness (`lu`), optionally link-aware (`calu`) |
 | `NFD/daemon/table/cs-policy-retention.{cpp,hpp}` | `LfuPolicy`, `CfpcPolicy` — the conventional retention rules the above is compared against |
 | `apps/ndn-producer-duty-cycle.{cpp,hpp}` | `DutyCycleProducer` — a producer reachable only while awake, on a Bernoulli, deterministic or phase-jittered schedule |
 | `apps/ndn-consumer-zipf-bernoulli.{cpp,hpp}` | `ConsumerZipfBernoulli` — Zipf-popular, slotted-Bernoulli demand |
 | `utils/energy-tracer.{cpp,hpp}` | Attributes router and producer radio energy to answered vs. unanswered probes |
-| `examples/ndn-pacer-simulation.cpp` | Point-to-point scenario: 1 router, N producers, C consumers |
-| `examples/ndn-pacer-contention.cpp` | Same model over a shared IEEE 802.15.4 (lr-wpan) medium, so contention is simulated rather than assumed away |
+| `examples/ndn-preface-simulation.cpp` | Point-to-point scenario: 1 router, N producers, C consumers |
+| `examples/ndn-preface-contention.cpp` | Same model over a shared IEEE 802.15.4 (lr-wpan) medium, so contention is simulated rather than assumed away |
 | `results/paper/` | The experiment campaign — see [`docs/PAPER_RESULTS.md`](PAPER_RESULTS.md) |
 | `results/`, `ndnsim/PATCHES.md` | Experiment outputs, and a record of local patches to the build environment |
 
@@ -115,8 +115,8 @@ automated sync — after editing anything under those directories, copy it acros
 rebuilding:
 
 ```
-cp examples/ndn-pacer-simulation.cpp ns-3/src/ndnSIM/examples/
-cp NFD/daemon/fw/pacer-strategy.{cpp,hpp} ns-3/src/ndnSIM/NFD/daemon/fw/
+cp examples/ndn-preface-simulation.cpp ns-3/src/ndnSIM/examples/
+cp NFD/daemon/fw/preface-strategy.{cpp,hpp} ns-3/src/ndnSIM/NFD/daemon/fw/
 cd ns-3 && ./waf build
 ```
 
@@ -126,7 +126,7 @@ keeps running. If a fix "isn't working", check this first.
 ## Running a scenario
 
 ```
-BIN=ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-optimized
+BIN=ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-optimized
 $BIN --nProducers=50 --nConsumers=200 --gamma=0.05 --cacheSize=10 \
      --probeBudget=5 --lambda=1.593
 ```
@@ -135,7 +135,7 @@ Each run prints one `SUMMARY` line: issued, served, hits, `SAT`, `HR`, `J`, `RTo
 spent, probes, mean and percentile delay, and `pit_detached_erases`. That line is the result;
 the ns-3 tracers are not used (see Known limitations).
 
-`--help` (via `./waf --run="ndn-pacer-simulation --PrintHelp"`) lists every flag. The ones
+`--help` (via `./waf --run="ndn-preface-simulation --PrintHelp"`) lists every flag. The ones
 that define an operating point:
 
 | Flag | Meaning |
@@ -154,8 +154,8 @@ that define an operating point:
 | `--linkLow` / `--linkHigh` | range the per-producer link quality `n_i` is drawn from |
 | `--linkBimodal` | draw `n_i` as two ramps meeting at the midpoint instead of uniformly |
 | `--demandWeighted=false` | force the demand term to 1 — the FRESH comparator |
-| `--policy=pacer\|la` | the threshold rule, or the learning-automata baseline |
-| `--strategy=pacer\|best-route\|multicast\|asf` | stock NFD strategies as deployed baselines |
+| `--policy=preface\|la` | the threshold rule, or the learning-automata baseline |
+| `--strategy=preface\|best-route\|multicast\|asf` | stock NFD strategies as deployed baselines |
 | `--cachePolicy=lru\|lfu\|cfpc\|lu\|calu` | Content Store replacement rule; default `lru` |
 | `--wakeSchedule=bernoulli\|deterministic\|jittered` | how producers choose their awake window each period |
 | `--stagger` | independent duty-cycle phase per producer (default true) |
@@ -174,7 +174,7 @@ calibrated `lambda` gate essentially nothing.
 The model is slotted; ndnSIM is continuous-time, so a slot needs a real duration. `--slotMs`
 (default 10 ms) gives it one, and `T_D` in real time is `--tdSlots * --slotMs`.
 
-`PacerStrategy` tracks **three** clocks:
+`PrefaceStrategy` tracks **three** clocks:
 
 - **The slot** (`m_slotInterval`). Once per slot `runSlot()` performs the ranked pass: resolve
   outcomes, expire and abandon, rank by gain, spend the budget in rank order.
@@ -200,8 +200,8 @@ the mechanism the whole design rests on, could not express itself.
 
 ### Oracle information
 
-With `--oracleInfo=true` (the default) the scenario calls `PacerStrategy::SetOracleInfo()` and
-`PacerLuPolicy::SetOracleRho()` once per producer with the exact `d_i`, `n_i`, `rho_c` and
+With `--oracleInfo=true` (the default) the scenario calls `PrefaceStrategy::SetOracleInfo()` and
+`PrefaceLuPolicy::SetOracleRho()` once per producer with the exact `d_i`, `n_i`, `rho_c` and
 phase it drew, so only the within-period awake/asleep state is uncertain. This isolates the
 decision rule from estimation error.
 
@@ -241,5 +241,5 @@ comparison only, not a stand-in for estimated parameters.
 Base simulator: [ndnSIM](http://ndnsim.net) (an NS-3-based NDN simulator),
 [NFD](http://named-data.net/doc/NFD/) and [ndn-cxx](http://named-data.net/doc/ndn-cxx/) — see
 the top-level `README.md`, `AUTHORS.rst` and `COPYING.md` for upstream attribution and
-licensing. The PACER additions documented here are this tree's own contribution,
+licensing. The PreFACE additions documented here are this tree's own contribution,
 layered on top.

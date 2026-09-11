@@ -5,11 +5,11 @@ import csv, json, re, subprocess, sys, math, statistics as st
 sys.path.insert(0, "/Users/tharak/ndnSIM/python_code/2026_Forwarding")
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from pacer.config import forwarding_suite
-from pacer.world import make_world
-from pacer.engine import run_simulation, ORACLE, FRESH
+from preface.config import forwarding_suite
+from preface.world import make_world
+from preface.engine import run_simulation, ORACLE, FRESH
 
-BIN = "/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-debug"
+BIN = "/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-debug"
 LAM = {"proposed": 1.5930, "fresh": 12.2131}
 BASE = dict(nProducers=50, nConsumers=200, gamma=0.05, zipfS=0.8,
             slotMs=10, tdSlots=40, nSlots=2000, probeBudget=5, cacheSize=0)

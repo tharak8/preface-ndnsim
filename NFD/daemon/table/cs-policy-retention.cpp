@@ -4,12 +4,12 @@
 
 namespace nfd {
 namespace cs {
-namespace pacer {
+namespace preface {
 
 // ---------------------------------------------------------------------------------------
 // LFU
 // ---------------------------------------------------------------------------------------
-const std::string LfuPolicy::POLICY_NAME = "pacer-lfu";
+const std::string LfuPolicy::POLICY_NAME = "preface-lfu";
 NFD_REGISTER_CS_POLICY(LfuPolicy);
 
 LfuPolicy::LfuPolicy()
@@ -96,7 +96,7 @@ LfuPolicy::evictEntries()
 // ---------------------------------------------------------------------------------------
 // CFPC
 // ---------------------------------------------------------------------------------------
-const std::string CfpcPolicy::POLICY_NAME = "pacer-cfpc";
+const std::string CfpcPolicy::POLICY_NAME = "preface-cfpc";
 NFD_REGISTER_CS_POLICY(CfpcPolicy);
 
 namespace {
@@ -106,7 +106,7 @@ constexpr double CFPC_ALPHA = 0.125;
 
 /** CFPC's popularity/freshness state.
  *
- *  Static, like PacerLuPolicy's oracle-rho registry and for the same reason: these scenarios
+ *  Static, like PrefaceLuPolicy's oracle-rho registry and for the same reason: these scenarios
  *  have exactly one router, and the alternative (threading a context object through NFD's
  *  policy factory) buys nothing here. It is reset between runs by Reset().
  */
@@ -218,7 +218,7 @@ CfpcPolicy::doAfterInsert(EntryRef i)
   auto now = time::steady_clock::now();
   if (this->getCs()->size() > this->getLimit() && !admits(i->getName())) {
     // Cs::insert() has already put i in the table, so rejecting the newcomer means evicting
-    // it again -- the same shape PacerLuPolicy's conditional admission uses.
+    // it again -- the same shape PrefaceLuPolicy's conditional admission uses.
     this->emitSignal(beforeEvict, i);
     return;
   }
@@ -257,6 +257,6 @@ CfpcPolicy::evictEntries()
   }
 }
 
-} // namespace pacer
+} // namespace preface
 } // namespace cs
 } // namespace nfd

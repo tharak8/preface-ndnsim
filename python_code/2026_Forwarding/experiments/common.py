@@ -13,14 +13,14 @@ from pathlib import Path
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.metrics import error_pair
-from pacer.world import World
+from preface.config import forwarding_suite
+from preface.metrics import error_pair
+from preface.world import World
 
 # Change 1 (root-defect audit) moved SAT/HR/RToF numbers across every
 # experiment -- these outputs are written to a NEW directory, never
 # overwriting the pre-audit results_learning/ tree from the first pass.
-OUTPUT_ROOT = Path(os.environ.get("PACER_OUTPUT_ROOT", "results_learning_v2"))
+OUTPUT_ROOT = Path(os.environ.get("PREFACE_OUTPUT_ROOT", "results_learning_v2"))
 PRE_AUDIT_ROOT = Path("results_learning")  # the pre-Change-1 tree, used only as the diff report's baseline
 LOG_PATH = OUTPUT_ROOT / "run_log.jsonl"
 

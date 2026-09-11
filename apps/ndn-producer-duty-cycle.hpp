@@ -2,7 +2,7 @@
 /**
  * DutyCycleProducer - a Producer that is only reachable while "on", toggling on/off on a
  * recurring schedule. Implements the duty-cycle background process of Assumption 2; see
- * docs/PACER.md for the model.
+ * docs/PreFACE.md for the model.
  */
 
 #ifndef NDN_PRODUCER_DUTY_CYCLE_H
@@ -81,7 +81,7 @@ private:
   /// state at m_phaseOffset + k * m_period. The model gives every producer an independent
   /// phase, drawn uniformly over the period; leaving this at 0 puts every producer in
   /// lockstep, which the model never does. Must match the phase handed to
-  /// PacerStrategy::SetOracleInfo() for the same prefix, or the router's belief resets
+  /// PrefaceStrategy::SetOracleInfo() for the same prefix, or the router's belief resets
   /// land mid-way through the producer's real on/off period.
   Time m_phaseOffset;
   double m_linkSuccessRate;

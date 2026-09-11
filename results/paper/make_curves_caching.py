@@ -13,7 +13,7 @@ import math
 import statistics as st
 from collections import defaultdict
 
-from harness import OUT, REPO
+from harness import OUT, REPO, arm_label
 
 DATA = REPO / "python_code" / "2026_Forwarding" / "data"
 _T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 9: 2.262, 19: 2.093, 29: 2.045}
@@ -51,7 +51,7 @@ def do_curves(dry):
     by = defaultdict(list)
     for r in csv.DictReader(open(src)):
         if r["rc"] == "0":
-            by[(r["arm"], r["X"])].append(r)
+            by[(arm_label(r), r["X"])].append(r)
 
     header = ["X_energy", "Y_SAT", "Y_SAT_error", "Y_HR", "Y_HR_error", "Y_J", "Y_J_error"]
 
@@ -68,8 +68,8 @@ def do_curves(dry):
             out.append([repr(e), repr(sat), repr(sate), repr(hr), repr(hre), repr(j), repr(je)])
         return sorted(out, key=lambda r: float(r[0]))
 
-    pacer = [k for k in by if k[0] == "pacer"]
-    write(DATA / "2026_1forwarding_curve_pacer.csv", header, rows_for(pacer), dry)
+    preface = [k for k in by if k[0] == "preface"]
+    write(DATA / "2026_1forwarding_curve_preface.csv", header, rows_for(preface), dry)
 
     # BestRoute's own frontier, traced by its retransmission-suppression interval
     br = [k for k in by if k[0] == "best-route"]

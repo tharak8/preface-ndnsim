@@ -1,7 +1,7 @@
 # Correctness notes
 
 This records what was hard to get right in this implementation and how each piece was checked.
-It is the document to read before changing `PacerStrategy`, the duty-cycle producer or the
+It is the document to read before changing `PrefaceStrategy`, the duty-cycle producer or the
 scenario instrumentation, because most of the traps below are silent: the simulation runs, the
 numbers look plausible, and the model being simulated is not the intended one.
 
@@ -72,7 +72,7 @@ remove by accident.
 
 10. **Deliveries include PIT-aggregated requests.** `served` counts every request that
     aggregated behind a fetched episode, which `AppDelayTracer` cannot report (see
-    [`docs/PACER.md`](PACER.md), Known limitations). `SAT`, `HR` and delay come from the
+    [`docs/PreFACE.md`](PreFACE.md), Known limitations). `SAT`, `HR` and delay come from the
     router's own Content Store signals plus the strategy's episode instrumentation.
 
 Points 4, 8 and 9 together are why the strategy has the shape it does: `runSlot()` performs the
@@ -138,7 +138,7 @@ budget). In those three it fired 1-3 times and left no visible trace — their s
 (0.650, 0.655, 0.656) sit mid-distribution against a ten-seed mean of 0.652 with a standard
 deviation of 0.004.
 
-So the honest statement is not that `PacerStrategy` never reaches it, but that reaching it
+So the honest statement is not that `PrefaceStrategy` never reaches it, but that reaching it
 takes the highest probe rates on the axis. The guard is what makes the stock baselines
 measurable at all, and it is not load-bearing for any headline number.
 

@@ -1,6 +1,6 @@
 """fig:retention and fig:isolated -- the five retention rules on the caching suite.
 
-Ports the protocol of experiments/run_r3{1,2,5}.py. Forwarding is held fixed (oracle PACER)
+Ports the protocol of experiments/run_r3{1,2,5}.py. Forwarding is held fixed (oracle PreFACE)
 and only the Content Store rule changes, so the comparison is about retention alone. Crucially
 the rules are compared **at matched realised energy**: a retention rule changes the hit rate,
 which changes how many fetches the forwarder has to make, which changes energy -- so comparing

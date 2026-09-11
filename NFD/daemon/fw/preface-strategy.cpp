@@ -1,10 +1,10 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /*
- * PacerStrategy - see pacer-strategy.hpp for the model this implements, and
+ * PrefaceStrategy - see preface-strategy.hpp for the model this implements, and
  * docs/CORRECTNESS.md for the semantics that are easy to get wrong when changing it.
  */
 
-#include "pacer-strategy.hpp"
+#include "preface-strategy.hpp"
 #include "algorithm.hpp"
 #include "common/global.hpp"
 #include "common/logger.hpp"
@@ -18,8 +18,8 @@
 namespace nfd {
 namespace fw {
 
-NFD_LOG_INIT(PacerStrategy);
-NFD_REGISTER_STRATEGY(PacerStrategy);
+NFD_LOG_INIT(PrefaceStrategy);
+NFD_REGISTER_STRATEGY(PrefaceStrategy);
 
 static double
 toSeconds(time::nanoseconds d)
@@ -47,27 +47,27 @@ nowNs()
   return time::duration_cast<time::nanoseconds>(time::steady_clock::now().time_since_epoch());
 }
 
-std::map<Name, PacerStrategy::OracleInfo>&
-PacerStrategy::getOracleInfoMap()
+std::map<Name, PrefaceStrategy::OracleInfo>&
+PrefaceStrategy::getOracleInfoMap()
 {
   static std::map<Name, OracleInfo> info;
   return info;
 }
 
 void
-PacerStrategy::SetOracleInfo(const Name& prefix, double dutyCycle, double linkQuality,
+PrefaceStrategy::SetOracleInfo(const Name& prefix, double dutyCycle, double linkQuality,
                                double rho, time::nanoseconds periodPhase)
 {
   getOracleInfoMap()[prefix] = OracleInfo{dutyCycle, linkQuality, rho, periodPhase};
 }
 
 void
-PacerStrategy::ClearOracleInfo()
+PrefaceStrategy::ClearOracleInfo()
 {
   getOracleInfoMap().clear();
 }
 
-PacerStrategy::PacerStrategy(Forwarder& forwarder, const Name& name)
+PrefaceStrategy::PrefaceStrategy(Forwarder& forwarder, const Name& name)
   : Strategy(forwarder)
 {
   ParsedInstanceName parsed = parseInstanceName(name);
@@ -77,7 +77,7 @@ PacerStrategy::PacerStrategy(Forwarder& forwarder, const Name& name)
 
   if (parsed.version && *parsed.version != getStrategyName()[-1].toVersion()) {
     NDN_THROW(std::invalid_argument(
-      "PacerStrategy does not support version " + to_string(*parsed.version)));
+      "PrefaceStrategy does not support version " + to_string(*parsed.version)));
   }
   this->setInstanceName(makeInstanceName(name, getStrategyName()));
 
@@ -99,9 +99,9 @@ PacerStrategy::PacerStrategy(Forwarder& forwarder, const Name& name)
 }
 
 const Name&
-PacerStrategy::getStrategyName()
+PrefaceStrategy::getStrategyName()
 {
-  static const auto strategyName = Name("/localhost/nfd/strategy/pacer").appendVersion(1);
+  static const auto strategyName = Name("/localhost/nfd/strategy/preface").appendVersion(1);
   return strategyName;
 }
 
@@ -115,7 +115,7 @@ getParamString(const std::string& param, const std::string& value)
 }
 
 void
-PacerStrategy::processParams(const PartialName& parsed)
+PrefaceStrategy::processParams(const PartialName& parsed)
 {
   bool periodExplicit = false;
   for (const auto& component : parsed) {
@@ -176,14 +176,14 @@ PacerStrategy::processParams(const PartialName& parsed)
         m_dualTarget = boost::lexical_cast<double>(s);
       }
       else if (f == "policy") {
-        if (s == "pacer") {
-          m_policy = Policy::PACER;
+        if (s == "preface") {
+          m_policy = Policy::PreFACE;
         }
         else if (s == "la") {
           m_policy = Policy::LA;
         }
         else {
-          NDN_THROW(std::invalid_argument("policy must be pacer or la, got: " + s));
+          NDN_THROW(std::invalid_argument("policy must be preface or la, got: " + s));
         }
       }
       else {
@@ -203,8 +203,8 @@ PacerStrategy::processParams(const PartialName& parsed)
   }
 }
 
-const PacerStrategy::OracleInfo&
-PacerStrategy::oracleInfo(const Name& name) const
+const PrefaceStrategy::OracleInfo&
+PrefaceStrategy::oracleInfo(const Name& name) const
 {
   const OracleInfo* best = nullptr;
   size_t bestLen = 0;
@@ -225,8 +225,8 @@ PacerStrategy::oracleInfo(const Name& name) const
   return m_fallbackInfo;
 }
 
-PacerStrategy::NameState&
-PacerStrategy::getOrCreateState(const Name& name)
+PrefaceStrategy::NameState&
+PrefaceStrategy::getOrCreateState(const Name& name)
 {
   auto it = m_state.find(name);
   if (it != m_state.end()) {
@@ -241,7 +241,7 @@ PacerStrategy::getOrCreateState(const Name& name)
 }
 
 void
-PacerStrategy::refreshPeriod(NameState& state, time::nanoseconds now)
+PrefaceStrategy::refreshPeriod(NameState& state, time::nanoseconds now)
 {
   // Which duty-cycle period is the producer in right now? Boundaries sit at
   // phase + k * T_D, matching the producer's own toggle schedule (DutyCycleProducer's
@@ -262,7 +262,7 @@ PacerStrategy::refreshPeriod(NameState& state, time::nanoseconds now)
 }
 
 double
-PacerStrategy::remainingSlots(const NameState& state, time::nanoseconds now) const
+PrefaceStrategy::remainingSlots(const NameState& state, time::nanoseconds now) const
 {
   double periodSlots = toSeconds(m_dutyPeriod) / toSeconds(m_slotInterval);
   double ageSlots = toSeconds(now - state.episodeStart) / toSeconds(m_slotInterval);
@@ -270,7 +270,7 @@ PacerStrategy::remainingSlots(const NameState& state, time::nanoseconds now) con
 }
 
 double
-PacerStrategy::estLink(const NameState& state) const
+PrefaceStrategy::estLink(const NameState& state) const
 {
   if (!m_estimated) {
     return state.info->linkQuality;
@@ -285,7 +285,7 @@ PacerStrategy::estLink(const NameState& state) const
 }
 
 double
-PacerStrategy::estDuty(const NameState& state) const
+PrefaceStrategy::estDuty(const NameState& state) const
 {
   if (!m_estimated) {
     return state.info->dutyCycle;
@@ -306,7 +306,7 @@ PacerStrategy::estDuty(const NameState& state) const
 }
 
 double
-PacerStrategy::estRho(const NameState& state) const
+PrefaceStrategy::estRho(const NameState& state) const
 {
   if (!m_estimated) {
     return state.info->rho;
@@ -320,7 +320,7 @@ PacerStrategy::estRho(const NameState& state) const
 }
 
 void
-PacerStrategy::closePeriod(NameState& state)
+PrefaceStrategy::closePeriod(NameState& state)
 {
   if (state.probesThisPeriod == 0) {
     return;                          // a period with no probe carries no information about d
@@ -335,7 +335,7 @@ PacerStrategy::closePeriod(NameState& state)
 }
 
 void
-PacerStrategy::updatePrice(size_t probesThisSlot)
+PrefaceStrategy::updatePrice(size_t probesThisSlot)
 {
   if (m_dualStep <= 0.0) {
     return;                          // fixed-price mode: every oracle sweep runs here
@@ -347,7 +347,7 @@ PacerStrategy::updatePrice(size_t probesThisSlot)
 }
 
 void
-PacerStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoint& ingress,
+PrefaceStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoint& ingress,
                                       const shared_ptr<pit::Entry>& pitEntry)
 {
   auto now = nowNs();
@@ -389,7 +389,7 @@ PacerStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoint
 }
 
 void
-PacerStrategy::beforeSatisfyInterest(const Data& data, const FaceEndpoint& ingress,
+PrefaceStrategy::beforeSatisfyInterest(const Data& data, const FaceEndpoint& ingress,
                                        const shared_ptr<pit::Entry>& pitEntry)
 {
   auto it = m_state.find(pitEntry->getName());
@@ -419,7 +419,7 @@ PacerStrategy::beforeSatisfyInterest(const Data& data, const FaceEndpoint& ingre
 }
 
 void
-PacerStrategy::endEpisode(const Name& name, NameState& state, EpisodeEnd why,
+PrefaceStrategy::endEpisode(const Name& name, NameState& state, EpisodeEnd why,
                             time::nanoseconds now)
 {
   if (!state.episodeActive) {
@@ -444,7 +444,7 @@ PacerStrategy::endEpisode(const Name& name, NameState& state, EpisodeEnd why,
 }
 
 bool
-PacerStrategy::sendProbe(const Name& name, NameState& state)
+PrefaceStrategy::sendProbe(const Name& name, NameState& state)
 {
   auto pe = state.pitEntry.lock();
   if (pe == nullptr) {
@@ -481,7 +481,7 @@ PacerStrategy::sendProbe(const Name& name, NameState& state)
 static constexpr int LA_MAX_ATTEMPTS = 1;
 
 void
-PacerStrategy::runSlotLa(time::nanoseconds now)
+PrefaceStrategy::runSlotLa(time::nanoseconds now)
 {
   // LA as published (unbudgeted). No marginal-gain
   // threshold, no demand weighting, no belief, and no energy budget: every pending episode
@@ -539,7 +539,7 @@ PacerStrategy::runSlotLa(time::nanoseconds now)
 }
 
 void
-PacerStrategy::runSlot()
+PrefaceStrategy::runSlot()
 {
   m_slotEvent = getScheduler().schedule(m_slotInterval, [this] { runSlot(); });
 

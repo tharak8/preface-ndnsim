@@ -1,4 +1,4 @@
-"""PACER simulator: energy-constrained cross-layer retrieval, with oracle and
+"""PreFACE simulator: energy-constrained cross-layer retrieval, with oracle and
 online-learned parameter estimation.
 
 This package is a faithful, testable port of the algorithms in

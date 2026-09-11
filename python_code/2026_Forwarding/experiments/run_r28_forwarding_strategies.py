@@ -1,4 +1,4 @@
-"""R28 -- PACER against the NDN forwarding strategies actually deployed.
+"""R28 -- PreFACE against the NDN forwarding strategies actually deployed.
 
 Assumption 2 gives one next hop per name, so what distinguishes NFD's strategies
 here is not interface ranking -- degenerate with a single face -- but how each
@@ -19,7 +19,7 @@ one retransmits an unsatisfied Interest:
 
 None of them prices energy, so each lands wherever its retransmission policy
 puts it. Comparing at those natural points would compare policies at different
-budgets, so every comparison below is repeated with PACER and FRESH bisected to
+budgets, so every comparison below is repeated with PreFACE and FRESH bisected to
 the baseline's own realised energy. A strategy that wins by spending more is
 not winning.
 """
@@ -27,9 +27,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, NFD, ORACLE, run_simulation
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, NFD, ORACLE, run_simulation
+from preface.world import make_world
 
 from .common import write_csv
 from .common_rev import agg, run_many
@@ -70,15 +70,15 @@ def main():
         r = res[name]
         print(f"{name:<26}{r['mean_energy'][0]:>8.3f}{r['SAT'][0]:>9.4f}"
               f"{r['HR'][0]:>9.4f}{r['J_norm'][0]:>8.2f}", flush=True)
-    pacer_nom = series(cfg0.with_(LAM=1.5930), world, ORACLE)
-    print(f"{'PACER (nominal)':<26}{pacer_nom['mean_energy'][0]:>8.3f}"
-          f"{pacer_nom['SAT'][0]:>9.4f}{pacer_nom['HR'][0]:>9.4f}"
-          f"{pacer_nom['J_norm'][0]:>8.2f}", flush=True)
+    preface_nom = series(cfg0.with_(LAM=1.5930), world, ORACLE)
+    print(f"{'PreFACE (nominal)':<26}{preface_nom['mean_energy'][0]:>8.3f}"
+          f"{preface_nom['SAT'][0]:>9.4f}{preface_nom['HR'][0]:>9.4f}"
+          f"{preface_nom['J_norm'][0]:>8.2f}", flush=True)
 
-    print("\n=== PACER and FRESH bisected to each baseline's realised energy ===",
+    print("\n=== PreFACE and FRESH bisected to each baseline's realised energy ===",
           flush=True)
     headers = ["X_baseline", "Y_energy"]
-    for who in ("base", "pacer", "fresh"):
+    for who in ("base", "preface", "fresh"):
         for m in ("SAT", "HR", "J_norm"):
             headers += [f"Y_{who}_{m}", f"Y_{who}_{m}_error"]
     rows = []
@@ -95,13 +95,13 @@ def main():
         rows.append(row)
         print(f"\n  at {target:.3f} probes/slot (set by {name})", flush=True)
         print(f"    {'':<10}{'SAT':>9}{'HR':>9}{'J':>8}", flush=True)
-        for lbl, st in ((name[:10], res[name]), ("PACER", pa), ("FRESH", fr)):
+        for lbl, st in ((name[:10], res[name]), ("PreFACE", pa), ("FRESH", fr)):
             print(f"    {lbl:<10}{st['SAT'][0]:>9.4f}{st['HR'][0]:>9.4f}"
                   f"{st['J_norm'][0]:>8.2f}", flush=True)
         for m, lab in (("SAT", "SAT"), ("HR", "HR"), ("J_norm", "J")):
             d = pa[m][0] - res[name][m][0]
             s = float(np.hypot(pa[m][1], res[name][m][1])) or 1e-12
-            print(f"    PACER-{lab:<4} {d:+.4f} ({d/s:+.1f} sigma, "
+            print(f"    PreFACE-{lab:<4} {d:+.4f} ({d/s:+.1f} sigma, "
                   f"{100*(pa[m][0]/res[name][m][0]-1):+.1f}%)", flush=True)
     write_csv("forwarding/2026_1forwarding_strategies.csv", headers, rows)
 

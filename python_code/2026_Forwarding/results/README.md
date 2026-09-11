@@ -11,7 +11,7 @@ the generator and rerun it.
 
 ## Why this directory exists in this form
 
-A stale copy of `pacer-learned.tex` reached two review rounds. A **missing**
+A stale copy of `preface-learned.tex` reached two review rounds. A **missing**
 `\input` file stops the build loudly; a **stale** one does not fail at all — the
 macros it should define are simply undefined, and pdflatex prints them as
 nothing. Both rounds were reported as "unfilled placeholders" in the abstract
@@ -20,11 +20,11 @@ and in the §X-G table, in a manuscript whose numbers were correct in git.
 Two guards now exist:
 
 1. `PreFACE.tex` asserts one late-added macro per generated file
-   (`\pacerAssertFresh`). A stale `results/` now **stops the build** and names
+   (`\prefaceAssertFresh`). A stale `results/` now **stops the build** and names
    the generator to rerun. There is no supplement: every generated number is
    typeset in `PreFACE.tex` itself, so one guard list covers all of them. Each
    sentinel must name a macro the
-   generator added *recently*: the list once asserted `pacerNbrSATd`, which
+   generator added *recently*: the list once asserted `prefaceNbrSATd`, which
    predated the J macros by three commits, so a `results/` stale at that
    generation passed the guard while every J macro in the abstract rendered
    blank. That is the third round this guard failed to catch.
@@ -35,15 +35,15 @@ Two guards now exist:
 
 | File | Written by | From |
 |---|---|---|
-| `pacer-numbers.tex` | `make_numbers.py` | `runs.csv`, `curves_runs.csv`, `caching_runs.csv`, `lambda.json`, `nominal_satd.csv` |
-| `pacer-learned.tex` | `make_learned_numbers.py` | `learned/learned_runs.csv` |
-| `pacer-nfd.tex` | `make_nfd_table.py` | `curves_runs.csv` |
-| `pacer-wake.tex` | `make_wake_numbers.py` | `wake/wake_runs.csv` |
-| `pacer-burst.tex` | `make_burst_numbers.py` | `burst/burst_runs.csv` |
-| `pacer-worlds.tex` | `make_worlds_table.py` | `worlds_runs.csv` |
-| `pacer-referee.tex` | `make_referee_numbers.py` | `contention/contention_runs.csv`, `delay_percentiles/curves_runs.csv` |
-| `pacer-energy.tex` | `make_energy_numbers.py` | published per-state currents + `harness.BASE`; **no campaign input** |
-| `pacer-data.tex` | `tools/inline_data.py` | `../data/*.csv` (the plotted tables, inlined) |
+| `preface-numbers.tex` | `make_numbers.py` | `runs.csv`, `curves_runs.csv`, `caching_runs.csv`, `lambda.json`, `nominal_satd.csv` |
+| `preface-learned.tex` | `make_learned_numbers.py` | `learned/learned_runs.csv` |
+| `preface-nfd.tex` | `make_nfd_table.py` | `curves_runs.csv` |
+| `preface-wake.tex` | `make_wake_numbers.py` | `wake/wake_runs.csv` |
+| `preface-burst.tex` | `make_burst_numbers.py` | `burst/burst_runs.csv` |
+| `preface-worlds.tex` | `make_worlds_table.py` | `worlds_runs.csv` |
+| `preface-referee.tex` | `make_referee_numbers.py` | `contention/contention_runs.csv`, `delay_percentiles/curves_runs.csv` |
+| `preface-energy.tex` | `make_energy_numbers.py` | published per-state currents + `harness.BASE`; **no campaign input** |
+| `preface-data.tex` | `tools/inline_data.py` | `../data/*.csv` (the plotted tables, inlined) |
 
 `../data/*.csv` is itself produced by `make_paper_csvs.py` and
 `make_curves_caching.py` from `runs.csv` and the two mcrank CSVs below.
@@ -52,7 +52,7 @@ Two guards now exist:
 
 ```
 results/
-├── pacer-*.tex              what PreFACE.tex \inputs  (9 files)
+├── preface-*.tex              what PreFACE.tex \inputs  (9 files)
 ├── README.md                this file
 ├── MANIFEST.sha256          checksums of everything below
 └── provenance/
@@ -84,9 +84,9 @@ python3 provenance/generators/unpack_mcrank.py --check   # verify, write nothing
 
 ## Tracing a number
 
-Take `\pacerNlearnFloorHRSigma`, the +4.3σ hit-rate margin in the abstract:
+Take `\prefaceNlearnFloorHRSigma`, the +4.3σ hit-rate margin in the abstract:
 
-1. `pacer-learned.tex` — `\newcommand{\pacerNlearnFloorHRSigma}{+4.3}`
+1. `preface-learned.tex` — `\newcommand{\prefaceNlearnFloorHRSigma}{+4.3}`
 2. `provenance/generators/make_learned_numbers.py` computes it
 3. `provenance/campaign/learned/learned_runs.csv` holds the runs
 4. `provenance/generators/run_learned.py` (config `estimated_floor`) produced them
@@ -94,7 +94,7 @@ Take `\pacerNlearnFloorHRSigma`, the +4.3σ hit-rate margin in the abstract:
 The arithmetic, over 5 traffic seeds on one producer population:
 
 ```
-PACER HR = 0.3510 (sem 0.0047)   FRESH HR = 0.3122 (sem 0.0078)
+PreFACE HR = 0.3510 (sem 0.0047)   FRESH HR = 0.3122 (sem 0.0078)
 sigma = (0.3510-0.3122)/sqrt(0.0047^2+0.0078^2) = +4.3
 rel   = 100*(0.3510/0.3122 - 1)                 = +12.4
 ```
@@ -119,13 +119,13 @@ Stated here because the manuscript advertises per-figure provenance, and these
 are the exceptions:
 
 - **§X-A, the shared-price comparison** — "at λ=1.59 FRESH spends 4.55 probes
-  per slot against PACER's 1.98 … 0.598 against 0.499 … 2.3× the energy". No
+  per slot against PreFACE's 1.98 … 0.598 against 0.499 … 2.3× the energy". No
   FRESH run at λ ≈ 1.59 exists in any CSV here; the calibrated FRESH price is
-  12.21 and every FRESH row was run at it. PACER's 1.98 also does not match the
+  12.21 and every FRESH row was run at it. PreFACE's 1.98 also does not match the
   nominal 2.16. These were removed from the abstract for that reason.
 - **§XI, the fairness pair** — head satisfaction 0.577 against 0.297 at the
   tail, in three places. No head/tail satisfaction data is held here. (`0.297`
-  does appear as `\pacerNnomHRFresh`, but that is a *hit rate* that coincidentally
+  does appear as `\prefaceNnomHRFresh`, but that is a *hit rate* that coincidentally
   shares the value — do not wire it up.)
 
 Either run the missing configurations or reword the claims before submission.

@@ -1,7 +1,7 @@
 # Revision pass against the 23-item review list
 
 Data for the paper now comes from **`results_v3/forwarding/`** (`\fwd` in
-`pacer.tex` points there). It is `results_learning_v2/` copied verbatim, with
+`PreFACE_long.tex` points there). It is `results_learning_v2/` copied verbatim, with
 the analytical columns recomputed and eight new files added. Nothing in
 `results_learning_v2/` or `results/` was modified.
 
@@ -18,8 +18,8 @@ the analytical columns recomputed and eight new files added. Nothing in
 | `run_r7_cache_ordering.py` | (own finding) | `2026_1forwarding_cache_ordering.csv` |
 | `run_r8_dispersion.py` | 7 | `2026_1forwarding_retention_dispersion.csv` |
 
-Reproduce with `PACER_OUTPUT_ROOT=results_v3 python3.11 -m experiments.run_rN_*`.
-`PACER_WORKERS` sets the process-pool size (default 6).
+Reproduce with `PREFACE_OUTPUT_ROOT=results_v3 python3.11 -m experiments.run_rN_*`.
+`PREFACE_WORKERS` sets the process-pool size (default 6).
 
 ## Engine changes
 
@@ -40,7 +40,7 @@ All 24 tests still pass.
 ## What the re-runs changed in the paper
 
 1. **Error bars over producer populations** (item 6). Between-world SEM on
-   levels is ~7x the between-seed SEM; the *paired* PACER−FRESH difference is
+   levels is ~7x the between-seed SEM; the *paired* PreFACE−FRESH difference is
    14.9 sigma at the nominal point, not 60.8. The headline advantage drops from
    22.5% to **15.8%** on SAT and 32.9% to **23.4%** on HR. Two crossings lose
    resolution over populations (HR vs gamma; SAT at N=80) and the fixed-ratio
@@ -55,7 +55,7 @@ All 24 tests still pass.
    a calibration artefact: the cache sweep holds lambda at the K=10
    calibration, so at K=1 both policies spend >4 probes/slot at unequal levels,
    and HR is non-monotone in energy there. At matched energy per capacity
-   PACER leads at every K under both retention rules. The abstract,
+   PreFACE leads at every K under both retention rules. The abstract,
    contribution 1, the limits section, the crossover table and the conclusion
    were corrected. The coupling claim survives in the form "the advantage is
    9.7% at K=1 and 35.6% at K=10 under the paper's own retention rule".
@@ -83,7 +83,7 @@ All 24 tests still pass.
 ## Not done
 
 * **Item 3** (verify the delta list against MSWiM'23): the conference paper is
-  not in this tree. Marked `AUTHOR ACTION` in `pacer.tex`.
+  not in this tree. Marked `AUTHOR ACTION` in `PreFACE_long.tex`.
 * **Item 4** (page limit): implemented as a `\ifsupp` toggle and measured —
   25 pages with the learning section, 23 without, ~21 without the proofs too,
   against a 14-page allowance. Moving Section IX-M is not close to sufficient;

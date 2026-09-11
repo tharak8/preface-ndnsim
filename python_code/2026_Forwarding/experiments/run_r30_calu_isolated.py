@@ -26,10 +26,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import caching_suite
-from pacer.engine import ORACLE, SimState, expire_cache, route_arrivals, run_simulation
-from pacer.engine import forward_step_core
-from pacer.world import make_world
+from preface.config import caching_suite
+from preface.engine import ORACLE, SimState, expire_cache, route_arrivals, run_simulation
+from preface.engine import forward_step_core
+from preface.world import make_world
 
 from .common import write_csv
 from .common_rev import agg, run_many

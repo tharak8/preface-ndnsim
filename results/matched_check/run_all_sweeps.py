@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drives ns3.35-ndn-pacer-simulation-debug across the 4 sweeps matched to
+"""Drives ns3.35-ndn-preface-simulation-debug across the 4 sweeps matched to
 PreFACE.tex's fig:cache, fig:energy, fig:producers, fig:mcrank (oracle "proposed"
 vs "fresh" only -- LA/learned/LFU/CFPC aren't ported to C++, see README).
 
@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-BIN = Path("/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-debug")
+BIN = Path("/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-debug")
 OUT = Path("/Users/tharak/ndnSIM/results/matched_check")
 RAW = OUT / "raw2"
 RAW.mkdir(parents=True, exist_ok=True)

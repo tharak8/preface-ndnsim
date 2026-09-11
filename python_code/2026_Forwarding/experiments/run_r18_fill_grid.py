@@ -23,11 +23,11 @@ from pathlib import Path
 
 import numpy as np
 
-from pacer.analytical import analytical_prediction_corrected, analytical_prediction_period
-from pacer.config import forwarding_suite
-from pacer.engine import (FRESH, LA, LEARNED, ORACLE, SimState, expire_cache,
+from preface.analytical import analytical_prediction_corrected, analytical_prediction_period
+from preface.config import forwarding_suite
+from preface.engine import (FRESH, LA, LEARNED, ORACLE, SimState, expire_cache,
                           forward_step_core, route_arrivals, run_simulation)
-from pacer.world import make_world
+from preface.world import make_world
 
 from .common import N_SEEDS_DEFAULT, series_dual, sliced_world
 from .common_rev import agg, calibrate_parallel, run_many

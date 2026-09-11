@@ -1,6 +1,6 @@
-"""R27 -- PACER against NFD BestRoute as frontiers, not as points.
+"""R27 -- PreFACE against NFD BestRoute as frontiers, not as points.
 
-Both schemes have one knob that trades energy for service: PACER's shadow price
+Both schemes have one knob that trades energy for service: PreFACE's shadow price
 lambda, BestRoute's retransmission suppression interval. Comparing them at a
 single setting each lets the choice of setting decide the answer, so this
 sweeps both and reports, for a sequence of energy budgets, the best each can do
@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, NFD, ORACLE
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import FRESH, NFD, ORACLE
+from preface.world import make_world
 
 from .common import write_csv
 from .common_rev import agg, run_many
@@ -34,9 +34,9 @@ def main():
     cfg0 = forwarding_suite()
     world = make_world(cfg0, np.random.default_rng(0))
 
-    pacer = [pt(cfg0.with_(LAM=l), ORACLE, world) for l in LAMBDAS]
-    print("PACER frontier (lambda)", flush=True)
-    for l, d in zip(LAMBDAS, pacer):
+    preface = [pt(cfg0.with_(LAM=l), ORACLE, world) for l in LAMBDAS]
+    print("PreFACE frontier (lambda)", flush=True)
+    for l, d in zip(LAMBDAS, preface):
         print(f"  lam={l:<5} energy={d['mean_energy'][0]:.3f} SAT={d['SAT'][0]:.4f} "
               f"HR={d['HR'][0]:.4f} J={d['J_norm'][0]:.2f}", flush=True)
 
@@ -54,7 +54,7 @@ def main():
         row = [B]
         out = []
         for key in ("SAT", "HR", "J_norm"):
-            for pool in (pacer, nfd):
+            for pool in (preface, nfd):
                 v = [d[key][0] for d in pool if d["mean_energy"][0] <= B]
                 best = max(v) if v else float("nan")
                 out.append(best); row.append(f"{best:.17g}")
@@ -62,8 +62,8 @@ def main():
         print(f"{B:>7.1f} | {out[0]:>8.4f}{out[1]:>9.4f} | {out[2]:>8.4f}{out[3]:>8.4f} | "
               f"{out[4]:>7.2f}{out[5]:>7.2f}", flush=True)
     write_csv("forwarding/2026_1forwarding_frontier_envelope.csv",
-              ["X_budget", "Y_pacer_SAT", "Y_nfd_SAT", "Y_pacer_HR", "Y_nfd_HR",
-               "Y_pacer_J", "Y_nfd_J"], rows)
+              ["X_budget", "Y_preface_SAT", "Y_nfd_SAT", "Y_preface_HR", "Y_nfd_HR",
+               "Y_preface_J", "Y_nfd_J"], rows)
 
 
 if __name__ == "__main__":

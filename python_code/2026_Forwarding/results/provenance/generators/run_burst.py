@@ -6,7 +6,7 @@ sleep and nothing else. Real low-power links fade. Under bursty loss a failure r
 entirely link-driven, so the belief charges it to the duty cycle and abandons a producer that
 is awake. This sweep evaluates that violation rather than only declaring it.
 
-GilbertErrorModel (examples/ndn-pacer-simulation.cpp) holds long-run delivery fixed at n_i and
+GilbertErrorModel (examples/ndn-preface-simulation.cpp) holds long-run delivery fixed at n_i and
 changes only its clustering, so the arms remain comparable and the only thing that moves is
 whether a failure run carries the evidence (2) assumes it does. zeta is the lag-1
 autocorrelation of the success indicator; mean bad run is 1/((1-zeta) n_i) probes.
