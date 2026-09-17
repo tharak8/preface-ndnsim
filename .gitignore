@@ -23,6 +23,7 @@ __pycache__/
 *.fls
 *.blg
 *.bbl
+*.out
 *.dpth
 *.md5
 *.log

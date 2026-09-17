@@ -1,0 +1,121 @@
+% Cover letter for the IEEE TGCN submission of PreFACE.tex.
+% Build: pdflatex CoverLetter  (numbers come from the same generated macros
+% as the paper, so the letter and the manuscript cannot disagree).
+\documentclass[11pt,a4paper]{letter}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\input{results/preface-numbers}
+
+\signature{Tharakeswararaju Buchipalli\\
+(on behalf of all authors)\\
+Department of Computer Science and Engineering\\
+Indian Institute of Technology Tirupati, India\\
+\href{mailto:cs19d503@iittp.ac.in}{cs19d503@iittp.ac.in}}
+
+\address{Department of Computer Science and Engineering\\
+Indian Institute of Technology Tirupati\\
+Tirupati, Andhra Pradesh, India}
+
+\date{\today}
+
+\begin{document}
+\begin{letter}{The Editor-in-Chief\\
+IEEE Transactions on Green Communications and Networking}
+
+\opening{Dear Editor-in-Chief,}
+
+We are pleased to submit our manuscript entitled \textbf{``PreFACE:
+Price-Driven Forwarding and Caching with Energy-Constrained Wireless Edge
+NDN Router with Duty-Cycling Producers''} by Tharakeswararaju Buchipalli,
+V.~Mahendran and Venkataramana Badarla, for consideration as a regular paper
+in the IEEE Transactions on Green Communications and Networking.
+
+In Named Data Networks for the Internet of Things (NDNoT), a
+battery-operated wireless edge router retrieves time-sensitive sensor
+readings from producers that sleep to save energy and are reached over lossy
+links. Every probe the router sends costs energy, a probe may go unanswered,
+and a reading loses its value as it ages. Existing forwarding strategies
+decide how long to keep probing a producer, but not which items deserve that
+energy, and existing cache replacement policies do not account for the
+energy needed to re-fetch what they evict. In this manuscript, a novel utility-driven and
+energy-efficient forwarding and caching framework, namely PreFACE, is
+proposed to address this problem.
+
+The major contributions of the manuscript are summarized as follows.
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=2pt]
+\item The retrieval problem is modelled as the maximization of delivered
+freshness under an average energy constraint, which is relaxed with a single
+Lagrange multiplier that prices energy for forwarding.
+\item The structural result of this formulation is investigated. Since the
+router knows from its FIB which producer holds each item, the probing
+decision follows a closed-form, popularity-weighted threshold rule that is
+evaluated in $O(1)$ time.
+\item A novel utility-based cache replacement policy is proposed that ranks
+cached copies by their popularity and residual freshness and, in its
+link-aware variant, by the energy needed to re-fetch an evicted item.
+\item Closed-form expressions for the service and cache hit probabilities
+are derived, and online estimators for link quality, producer availability
+and content popularity are designed.
+\item PreFACE is implemented in ndnSIM on the NDN Forwarding Daemon and
+validated against state-of-the-art forwarding strategies and cache
+replacement policies. Over \prefaceNnWorlds{} producer populations at equal
+energy, PreFACE achieves \prefaceNpopNomLuSATRel\% higher satisfaction,
+\prefaceNpopNomLuHRRel\% higher cache hit rate and
+\prefaceNpopNomLuJRel\% more delivered freshness than a freshness-only
+forwarding strategy, and its link-aware cache replacement policy achieves up
+to 8.5\% higher satisfaction than CFPC.
+\end{enumerate}
+
+\textbf{Relevance to the journal.} The manuscript treats energy as the
+resource that forwarding at a battery-operated edge router must be priced
+against, and to which its caching layer is coupled. It shows how much more fresh data such a
+router can deliver for the same energy. We therefore believe it fits the
+scope of the Transactions on energy-efficient networking and green
+Internet of Things.
+
+\textbf{Relation to our prior conference paper.} A preliminary version of
+the forwarding component appeared in our ACM MSWiM 2023 paper, ``How Fresh
+is the Data? An Optimal Learning-Based End-to-End Pull-Based Forwarding
+Framework for NDNoTs'' (pp.~285--289), which is cited as~[6] in the
+manuscript. The present manuscript differs from it in substance:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item The conference paper assumed content-agnostic forwarding, so its
+threshold carried a content-matching factor and no demand term. Here, the
+router's FIB knowledge removes that factor, retrieval becomes a
+single-armed optimal-stopping problem, and the threshold is re-derived under
+Bernoulli--Zipf demand with PIT aggregation and weighted by content
+popularity. The earlier rule is recovered exactly as the special case of
+equally popular content (Remark~4 of the manuscript).
+\item In-network caching, absent from the conference paper, is added and
+coupled to forwarding through the same energy budget.
+\item The analytical characterization, the online estimators, the
+packet-level ndnSIM evaluation and the deployment guidance are new.
+\end{itemize}
+% AUTHOR ACTION: check this list line by line against the MSWiM'23 paper,
+% and "Remark 4" (\label{rem:reductions}) and the citation number [6]
+% against the compiled manuscript. If the
+% "two-thirds of the body" figure is confirmed, add it here.
+
+\textbf{Reproducibility.} All simulators, scripts and recorded data used to
+produce the results in the manuscript are available in our repository:
+\begin{center}\url{https://github.com/tharak8/preface-ndnsim}\end{center}
+% AUTHOR ACTION: this repository is currently private. Make it public, or
+% share it with the reviewers, before submission.
+
+We confirm that this manuscript is original, has not been published
+elsewhere apart from the preliminary conference version described above,
+and is not under consideration by any other journal. All authors have
+approved the manuscript and agree with its submission. The authors declare
+no conflict of interest.
+
+Thank you for considering our manuscript. We look forward to hearing from
+you.
+
+\closing{Sincerely,}
+
+\end{letter}
+\end{document}

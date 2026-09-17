@@ -31,21 +31,7 @@
 \hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
 \usepackage{tikz,pgfplots,pgfplotstable}
 \usetikzlibrary{arrows.meta,automata,positioning,matrix,fit,calc,external}
-% Externalisation caches each tikzpicture as its own PDF in figures/. That is a
-% large win locally, but it is a liability on Overleaf, for two reasons:
-%   1. Overleaf names every job "output", so the committed caches (named for
-%      this file) never match and EVERY compile rebuilds all six figures --
-%      each rebuild being a full compile of this document. That is what runs
-%      into the compile timeout.
-%   2. Each sub-compile runs with -halt-on-error, which promotes a pgfkeys
-%      "I do not know the key ... I am going to ignore it" from a warning the
-%      main compile shrugs off into a fatal error, reported only as the opaque
-%      "did NOT result in a usable output file".
-% Default is OFF: the pictures typeset inline, no sub-compile happens, and the
-% document builds anywhere WITHOUT -shell-escape. A full build costs ~10s a
-% pass that way, so the cache is not worth its failure modes. Flip this to
-% \externalisetrue only for a local run where you are rebuilding repeatedly and
-% the figures are not changing; figures/ still holds the cached PDFs.
+
 \newif\ifexternalise
 \externalisefalse
 \ifexternalise
@@ -53,8 +39,6 @@
 \fi
 \pgfplotsset{compat=1.17}
 \usepgfplotslibrary{groupplots}
-% svg package dropped: Fig.~2 is now native TikZ, so the source needs
-% neither inkscape nor -shell-escape at build time.
 \usepackage{xcolor}
 % microtype: trims the stretched lines IEEEtran's narrow columns produce.
 \usepackage{microtype}
@@ -197,13 +181,13 @@
 with Energy-Constrained Wireless Edge NDN Router\\
 with Duty-Cycling Producers}
 
-\author{Tharakeswararaju Buchipalli, V. Mahendran, Venkataramana Badarla%
+\author{Tharakeswararaju Buchipalli, V. Mahendran, and Venkataramana Badarla%
 \thanks{The authors are with the Department of Computer Science and
 Engineering, Indian Institute of Technology Tirupati, India. E-mail:
 \{cs19d503, mahendran, ramana\}@iittp.ac.in}}
 
 \markboth{IEEE TRANSACTIONS ON GREEN COMMUNICATIONS AND NETWORKING,~VOL.~XX, NO.~Y, MONTH~2026}%
-{BUCHIPALLI \MakeLowercase{\textit{et al.}}: PRICING FORWARDING AND CACHING AGAINST ONE ENERGY BUDGET}
+{BUCHIPALLI \MakeLowercase{\textit{et al.}}: PRICE-DRIVEN FORWARDING AND CACHING WITH ENERGY-CONSTRAINED WIRELESS EDGE NDN ROUTER}
 
 % IEEEtran's default pull-up is 1.3 baselines, which is not enough for a
 % pubid box this tall: the banner ran into the last line of column two.
@@ -219,24 +203,15 @@ republication/redistribution requires IEEE permission.
 \maketitle
 
 \begin{abstract}
-An energy-constrained edge router retrieves transient sensor readings
-from duty-cycled producers over a lossy last-mile link, where probing and
-caching spend one radio budget. We price both against a single Lagrange
-multiplier on energy, which yields a closed-form probe-admission
-threshold and makes their interaction measurable. The main result is
-structural: forwarding under a budget abandons the poorest links first,
-removing the dispersion in re-acquisition cost that a link-aware
-retention rule exists to price, so that rule is inert wherever the budget
-binds. Across \prefaceNpopNomLuJAhead{} producer populations at equalized
-realized energy, a packet-level ndnSIM campaign on NFD gives
+\textcolor{blue}{
+In this article, we model and analyze the delivery performance of an energy-constrained wireless edge router in Named Data Networks (NDNs) that serves consumer requests by retrieving time-sensitive sensor readings from duty-cycled producers over lossy links. To this end, a novel utility-driven and energy-efficient forwarding and caching framework, namely PreFACE, is proposed. The proposed framework maximizes the freshness of delivered data under an average energy constraint using a Lagrangian relaxation method that prices the energy of each probe. We show that the resulting probing decision follows a simple closed-form threshold rule. Furthermore, a novel utility-based cache replacement policy is proposed that ranks cached content by its popularity and residual freshness and, in its link-aware variant, by the energy needed to re-fetch an evicted item over a lossy link.}
+\par \textcolor{blue}{PreFACE is
+implemented in ndnSIM and validated against both state-of-the-art NDN forwarding strategies and cache replacement policies using extensive packet-level
+simulations. When content popularity is known, PreFACE delivers
 \prefaceNpopNomLuSATRel\% more satisfied requests and
-\prefaceNpopNomLuJRel\% more delivered freshness per request --- the
-objective --- than a freshness-only rule, and leads in every population.
-That advantage is established where content popularity is supplied to the
-router. Estimated online instead it does not survive: a priced coverage
-floor holds satisfaction at parity but gives up
-\prefaceNlearnFloorJMag\% of the objective, which
-Section~\ref{sec:res-learning} measures.
+\prefaceNpopNomLuJRel\% more delivered freshness than a freshness-only
+forwarding strategy at equal energy, and its cache replacement policy
+achieves up to 8.5\% higher satisfaction than CFPC.}
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -248,165 +223,114 @@ scheduling, duty cycling, transient data, wireless edge networks.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Introduction}\label{sec:intro}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\IEEEPARstart{T}{he} content-centric design of Named Data Networking
-(NDN) for the Internet of Things, dubbed NDNoT, addresses several
-communication needs of constrained deployments at once: scalability,
-security, and in-network caching~\cite{ndnotintro,sdndnot}. In
-data-sensitive sensing applications the value of a delivered item decays
-with its age, so networks that preserve freshness are more useful than
-networks optimized for throughput alone~\cite{AoI2018}, and freshness has
-become a first-class concern in NDN storage and
-retrieval~\cite{NDN_DTN_2021}.
+\IEEEPARstart{T}{he} content-centric design of Named Data Networking (NDN) for the Internet of Things, dubbed NDNoT, addresses several communication needs of constrained deployments at once: scalability, security, and in-network caching~\cite{ndnotintro,sdndnot}. In data-sensitive sensing applications the value of a delivered item decays with its age, so networks that preserve freshness are more useful than networks optimized only for throughput ~\cite{AoI2018}, and freshness has become a first-class concern in NDN storage and retrieval~\cite{NDN_DTN_2021}.
 
-\par \IEEEpubidadjcol
-This paper concerns the last-mile case shown in
-Fig.~\ref{fig:system_model}, in which a single battery-operated wireless
-edge router retrieves transient items from duty-cycled producers over a
-shared wireless medium on behalf of many consumers. The difficulty comes
-from two sources. The producers sleep, so a probe may go unanswered, and the
-link is lossy, so an answer may fail to arrive even from a waking
-producer. The router must therefore decide how long to persist before
-abandoning a retrieval, and it must do so under a hard energy budget.
+\par \IEEEpubidadjcol This paper concerns the last-mile part of NDN shown in Fig.~\ref{fig:system_model}, in which a  battery-operated wireless edge router retrieves transient items from duty-cycled producers over lossy point-to-point wireless links on behalf of many consumers. The difficulty comes from two sources. The producers sleep, so a probe may go unanswered, and the link is lossy, so an answer may fail to arrive even from a waking producer. The router must therefore decide how long to persist before abandoning a retrieval, and it must do so under a hard energy budget.
 
-\par \textbf{Prior formulations and our starting observation.} Prior
-time-sensitive NDN forwarding attacks precisely this
-question~\cite{detndnot,fresh}. Our own earlier work~\cite{fresh}
-abandons a producer once the product of availability belief and residual
-lifetime no longer repays another probe, while learning-based forwarding
-adapts an interface ranking to observed
-conditions~\cite{INDN_2024,LAFS,TS2022}. These schemes decide how long to
-persist, but they do not decide what is worth persisting for. The reason
-is an assumption rather than an oversight. If the router does not know
-which producer holds which item, a probe is a search, and the router
-cannot know whose demand it serves. Our prior model made that assumption
-and every decision was diluted by the chance that a probe returns some
-item other than the one wanted. Standard NDN routing, however, already
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth,keepaspectratio]{images/System model.pdf}
+\caption{Edge NDNoT architecture. A battery-operated edge
+router retrieves transient items from duty-cycled producers on behalf of
+consumers reached over the NDN cloud.}
+\label{fig:system_model}
+\end{figure}
+
+\par Prior works on time-sensitive NDN forwarding include D-NDNoT~\cite{detndnot} and FRESH~\cite{fresh}\footnote{A
+preliminary version of the forwarding component of this article appeared
+in our prior work~\cite{fresh}.}. D-NDNoT schedules Interests by their deadlines so that time-sensitive IoT traffic is delivered within bounded delay, but it does not account for the energy each transmission costs. FRESH builds a belief on producer availability and stops probing a producer once the product of that belief and the item's residual lifetime no longer repays the energy of another probe. Learning-based strategies instead adapt forwarding to observed conditions: learning-automata forwarding~\cite{INDN_2024} learns when to forward requests for transient IoT content, while LAFS~\cite{LAFS} and Thompson-sampling forwarding~\cite{TS2022} learn a ranking of interfaces from observed delivery performance. These schemes decide how many times to re-send an Interest to a sleeping or lossy producer before giving up, but not which items deserve that energy, that is, how many consumers are waiting for each item. The reason is an assumption rather than an oversight. If the router does not know which producer holds which item, a probe is a search, and the router cannot know whose demand it serves. Our prior model made that assumption, so the expected gain of every probe was scaled down by the probability that it returns the item actually requested, a probability that shrinks as the catalogue grows. Standard NDN routing, however, already
 populates the FIB with name-prefix-to-next-hop reachability advertised by
 the producers~\cite{nfd2021,BasicNDN2013}, so the router does know which
 producer answers a given Interest. The uncertainty lies in delivery, not
 in identity.
 
-\par Granting this changes the structure of the problem. Once content
+\par Knowing which producer holds each item changes the structure of the problem. Once content
 mismatch is removed, retrieval is no longer a multi-armed search but a
 single-armed optimal-stopping problem per item, and content popularity
-enters the decision rule undiluted. Some weighting remains possible
+enters the decision rule directly, as the weight of the item being
+fetched. Some weighting remains possible
 without FIB knowledge, since the PIT names the pending content in any
 case, and a content-agnostic router can weight by the demand of its
-pending Interests. Remark~\ref{rem:myopic} does exactly that. What such a
+pending Interests. Remark~\ref{rem:myopic} in
+Section~\ref{sec:forwarding} tests such a pending-count weight and finds
+that it lowers satisfaction. What such a
 router cannot do is attribute a probe's return to a particular item. Its
 expected gain is averaged over every candidate the probe might resolve,
-which dilutes the weight by a factor growing with the catalogue. Items
+which scales down the weight by a factor growing with the catalogue. Items
 that are distinguishable are also cacheable by identity, and NDN provides
 the Content Store for the purpose. A cached copy supplies reuse without
 energy, but it also supplies staler data than a fresh fetch would, so
 forwarding and caching compete for the same budget and trade against the
-same quantity. We price both against a single shadow price on energy.
+same quantity. We price probe energy with a single shadow price, and the
+cache enters through the same budget: forwarding decides what can be
+cached, and every cache hit saves probes.
 
 \par \textbf{What is new, stated plainly.} The threshold this paper
 prices is the one we published in~\cite{fresh}, multiplied by a demand
-weight $\rho_c$, together with a Content Store priced against the same
-multiplier; at zero skew and zero capacity the formulation reduces to
+weight $\rho_c$, together with a Content Store coupled to forwarding
+through the same energy budget; at zero skew and zero capacity the
+formulation reduces to
 that earlier rule exactly (Remark~\ref{rem:reductions}). The
-contribution is therefore not the demand weight itself, but what pricing
-two layers against one multiplier allows us to prove and to measure about
+contribution is therefore not the demand weight itself, but what running
+two layers off one energy budget allows us to prove and to measure about
 the way they interact.
 
-\par \textbf{Contributions.} One scope condition governs all five, and
-we state it here rather than in a limitations section because it bounds
-what the rest of the paper claims. The demand weight $\rho_c$ is supplied
-to the router in every result below unless the text says otherwise;
-Section~\ref{sec:res-learning} runs the same policy on its own online
-estimate of $\rho_c$ instead and measures what that costs, which is a
-loss on the objective and not a gain. The advantage is therefore
-established under supplied popularity, and bounded where it must be
-learned. (i)~We prove that an energy-constrained
-forwarding layer removes the very dispersion a link-aware retention rule
-exists to price. Forwarding abandons the poor links first, so the spread
-in re-acquisition cost never reaches the cache, and the exponent that
-prices it is inert wherever the budget binds
-(Proposition~\ref{prop:truncation}); we locate the narrow regime where it
-is not, a servable horizon several times the duty-cycle period, and
-default it off elsewhere. This is a statement about layer interaction
-rather than a benchmark number, and it does not depend on the demand
-weight being a large effect. (ii)~We show empirically that the same
-coupling runs the other way on capacity. At equal realized energy the
-forwarding rule is worth \prefaceNcacheAdvOneLu\% on hit rate over a
-single-slot demand-aware store and \prefaceNcacheAdvTenLu\% once capacity
-reaches the popular set; over a recency-based store those points run
-\prefaceNcacheAdvOneLru\% and \prefaceNcacheAdvTenLru\%, in the opposite
-order. The curves cross: a demand-aware cache substitutes for
-demand-aware forwarding where capacity is scarce and complements it where
-capacity is ample (Section~\ref{sec:res-sweeps}). Both figures are at
-known parameters, and at the nominal point, with both policies
-self-configuring and both explored, the advantage the weight buys is
-\emph{not} resolved against between-population error
-(Section~\ref{sec:res-learning}). The coupling between the two layers,
-not the size of the weight, is what this paper establishes. (ii)~We reformulate
-last-mile retrieval as constrained single-armed optimal stopping under
-known FIB reachability, with Bernoulli--Zipf demand and PIT aggregation,
-and we derive the probe-admission threshold that the relaxation induces
-(Proposition~\ref{prop:threshold}). We claim for it exactly what it is:
-the optimal stopping rule for a stated one-step surrogate, evaluated in
-$O(1)$, together with a measurement of the gap between the price it
-recovers and the true marginal value of energy
-(Remark~\ref{rem:myopic}). We do not claim a constrained-optimal policy
-for~\eqref{eq:num}, and indexability is checked numerically rather than
-proved. At zero skew it reduces exactly to
-the freshness-only rule of~\cite{fresh}
-(Remark~\ref{rem:reductions}), which makes the mechanism falsifiable.
-(iii)~We give closed forms for the realized fetch statistics
-(Lemma~\ref{lem:realized}) and the per-item hit rate
-(Proposition~\ref{prop:hitrate}), taking the duty-cycle period and not
-the fetch episode as the renewal cycle. We claim these as a structural
-account of which quantity drives which outcome, and not as a provisioning
-tool: they are accurate to 16.4\% on $\SAT$ and $J$ where $R_D=T_D$, and
-they are not accurate enough on hit rate, nor at $\cH\le2$, to size a
-deployment.
-(iv)~We show that all three model parameters are estimable from traffic
-the router already handles, with no control messages and no held-awake
-phase, and we prove that the plug-in policy eventually coincides with the
-oracle one (Section~\ref{sec:learning}). The same argument identifies a
-measurement trap and shows that identifiability of $(d_i,n_i)$ is a
-property of the router's own probing. (v)~We characterize the operating
-region as deployment guidance rather than as another sweep. We give the
-load, catalogue and capacity ranges in which the mechanism should be
-enabled, and a demand floor $f$ that trades aggregate service for
-per-item evenness along a Pareto front at fixed energy. We also compare
-against NFD's BestRoute as a frontier rather than at one chosen setting,
-so an operator can read off what a persistence-only strategy costs and
-buys (Sections~\ref{sec:res-nfd},
-\ref{sec:operating}).
+\par \textbf{Contributions.} The major contributions of this paper are
+summarized as follows.
+\begin{enumerate}
+\renewcommand{\labelenumi}{(\roman{enumi})}
+\item We model the retrieval of time-sensitive sensor data by an
+energy-constrained wireless edge NDN router from duty-cycled producers
+over lossy links, and formulate it as the maximization of delivered
+freshness under an average energy constraint. The constraint is relaxed
+with a single Lagrange multiplier that prices the energy of each probe,
+and the cache is coupled to forwarding through the same budget, which
+yields the PreFACE framework
+(Section~\ref{sec:problem}).
+\item We show that, since the router knows from its FIB which producer
+holds each item, retrieval becomes a single-armed optimal-stopping
+problem, and the probing decision follows a closed-form,
+popularity-weighted threshold rule that is evaluated in $O(1)$ time
+(Proposition~\ref{prop:threshold}). The rule reduces to our earlier
+freshness-only rule~\cite{fresh} when all items are equally popular
+(Remark~\ref{rem:reductions}).
+\item We propose a utility-based cache replacement policy that ranks
+cached copies by their popularity and residual freshness, optionally
+weighted by the cost of re-acquiring them over a lossy link, and is
+coupled to forwarding through the same energy budget
+(Section~\ref{sec:caching}). We show that a popularity-aware cache and
+popularity-weighted forwarding substitute for each other when the cache
+is small and complement each other when it is large, and that an
+energy-constrained forwarding layer abandons the poorest links first, so
+weighting replacement by link quality pays only when a cached copy stays
+servable for several duty-cycle periods
+(Proposition~\ref{prop:truncation}).
+\item We derive closed-form expressions for the per-item service and
+cache hit probabilities (Lemma~\ref{lem:realized},
+Proposition~\ref{prop:hitrate}), and design online estimators for link
+quality, producer availability and content popularity that use only the
+traffic the router already handles. We show that the policy driven by
+these estimates eventually coincides with the one driven by the true
+values (Section~\ref{sec:learning}, Proposition~\ref{prop:certeq}).
+\item We implement PreFACE in ndnSIM on the NDN Forwarding Daemon (NFD)
+and compare it against state-of-the-art forwarding strategies, namely
+FRESH~\cite{fresh}, learning-automata forwarding (LA)~\cite{INDN_2024}
+and NFD's BestRoute, and against the least recently used (LRU), least
+frequently used (LFU) and CFPC~\cite{amadeo_cfpc} cache replacement
+policies. Over \prefaceNpopNomLuJAhead{} producer populations at equal
+realized energy, PreFACE achieves \prefaceNpopNomLuSATRel\% higher
+satisfaction, \prefaceNpopNomLuHRRel\% higher hit rate and
+\prefaceNpopNomLuJRel\% more delivered freshness than FRESH, and its
+link-aware cache replacement policy achieves up to 8.5\% higher
+satisfaction than CFPC (Section~\ref{sec:eval}). From these results we
+derive the operating region in which PreFACE should be deployed
+(Section~\ref{sec:operating}).
+\end{enumerate}
+\par These gains hold when content popularity is known to the router;
+Section~\ref{sec:res-learning} quantifies the cost of estimating it
+online.
 
-\par \textbf{Relation to our prior conference paper.} A preliminary
-version of the forwarding component appeared in~\cite{fresh}, which
-assumed content-agnostic forwarding and whose threshold therefore carried
-a content-matching factor and no demand term. The present work differs in
-substance. Assumption~\ref{as:reach} removes that factor and recasts
-retrieval as single-armed stopping, so the demand weight acts on the item
-it is computed for. The threshold is re-derived under Bernoulli--Zipf
-demand with PIT aggregation and weighted by $\rho_c$. In-network caching,
-absent from~\cite{fresh}, is added and priced against the same
-multiplier. The analysis and the evaluation are new throughout. Counted
-by section, the caching layer, the online estimators, the analytical
-characterization, the evaluation and the deployment guidance have no
-counterpart in~\cite{fresh}, which is close to two-thirds of the body.
 
-\begin{trimmable}
-\par We state the reduction ourselves rather than leave it to be found.
-Remark~\ref{rem:reductions} shows that~\eqref{eq:index} collapses exactly
-onto the earlier rule when $\rho_c$ is constant, and that is the point of
-it: a mechanism whose special case is a published rule is one whose
-contribution can be located precisely instead of asserted. The demand
-weight is the object under test, the reduction says what the paper is
-worth if the weight is worthless, and
-Section~\ref{sec:res-nfd} measures the difference against the same
-strategy with the weight removed. What that measurement shows is not
-uniformly favourable, and Sections~\ref{sec:res-learning}
-and~\ref{sec:limits} report where it is not.
-% AUTHOR ACTION: the delta list and the two-thirds figure were derived
-% from the present manuscript alone (section line counts); the MSWiM'23
-% paper is not in this tree. Check both line by line before submission
-% and mirror the confirmed figure in the cover letter.
 
 \par The remainder is organized as follows.
 Section~\ref{sec:related} gives background and positions the work.
@@ -418,17 +342,9 @@ Section~\ref{sec:analysis} the analytical characterization, and
 Section~\ref{sec:algorithms} the algorithms.
 Section~\ref{sec:eval} evaluates, Section~\ref{sec:operating} maps the
 operating region, and Section~\ref{sec:conclude} concludes.
-\end{trimmable}
 
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth,keepaspectratio]{images/System model.pdf}
-\caption{Edge NDNoT architecture. A battery-operated edge
-router retrieves transient items from duty-cycled producers on behalf of
-consumers reached over the NDN cloud.}
-\label{fig:system_model}
-\end{figure}
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Background and Related Work}\label{sec:related}
@@ -440,23 +356,25 @@ Interest is resolved against the Content Store, the Pending Interest Table,
 then the FIB. \textbf{(b)} Returning Data satisfies the PIT entry and passes
 the Content Store, which decides whether to keep it. In each half the stacked
 boxes are the substitution this paper makes: the upper is the conventional
-rule, the lower prices the same decision. The marks read two ways, as the
+rule, the lower is the rule this paper puts in its place. The marks read two ways, as the
 legend states: on the lookup path
 \textcolor{green!55!black}{$\checkmark$} and
 \textcolor{red!72!black}{$\times$} are a hit and a miss, while beneath each
-rule box they mark the quantities that rule consults. One multiplier
-$\lambda$ prices both boxes.}
+rule box they mark the quantities that rule consults. The multiplier
+$\lambda$ prices the probe; the Content Store is coupled to it through the
+same energy budget.}
 \label{fig:ndn_compare}
 \end{figure*}
 
 
 \textbf{Where this work sits.} Of the work surveyed below, only~\cite{fresh}
 treats transient content, an energy budget and duty-cycle uncertainty
-together, and none of it admits demand at the forwarding decision.
-Table~\ref{tab:related} sorts the closest schemes on those four axes.
+together, none of it admits demand at the forwarding decision, and none
+of it ranks cached copies by the energy needed to re-fetch them.
+Table~\ref{tab:related} sorts the closest schemes on those five axes.
 Admitting content identity at the forwarding decision is what makes
 demand weighting definable, caching by identity possible, and both of
-them priceable against one multiplier. The cost is per-item
+them answerable to one energy budget. The cost is per-item
 even-handedness, where this work is worse than the alternatives: any rule
 that weights by demand serves the tail less at the same energy.
 Head-of-catalogue satisfaction is 0.577 against
@@ -466,31 +384,38 @@ apply that floor or look elsewhere. The rest of this section supports the
 claim scheme by scheme.
 
 \begin{table}[t]
-\caption{The closest work on the four axes this paper joins. ``Demand at
+\caption{The closest work on the five axes this paper joins. ``Demand at
 forwarding'' asks whether the decision to keep probing is weighted by how
 many consumers are waiting; only a router that can resolve a name to its
-producer can ask that question.}
+producer can ask that question. ``Cache replacement'' names what decides
+which cached copy is evicted (``admission'': the scheme decides only what
+to cache; ``placement'': only where; --: no cache policy); PreFACE evicts
+by residual utility, optionally weighted by the energy needed to re-fetch
+the copy.}
 \label{tab:related}
 \centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcccc@{}}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
 \hline
- & transient & energy & duty-cycle & demand at \\
-Scheme & content & budget & uncertainty & forwarding \\
+ & transient & energy & duty-cycle & demand at & cache \\
+Scheme & content & budget & uncertainty & forwarding & replacement \\
 \hline
-Vural~\cite{vural2017}, Meddeb~\cite{meddeb2018} & yes & no & no & no \\
-CFPC~\cite{amadeo_cfpc}, CAL~\cite{hazrati_cal2025} & yes & no & no & no \\
-IoTCache~\cite{chen_iotcache}, PFC~\cite{kumar_pfc2025} & yes & no & no & no \\
-pCASTING~\cite{hail_pcasting} & yes & battery & no & no \\
-Lei~\cite{lei_popcost} & no & cost & no & no \\
-LA~\cite{abdi_lamdpf,INDN_2024} & no & no & observed & no \\
-Deep caching~\cite{wu_masac,zhang_meac,sheng_drl} & yes & no & no & no \\
-AoI scheduling~\cite{AoI2018,wu_ehaoi} & age & yes & no & no \\
-NFD strategies~\cite{nfd2021} & no & no & no & no \\
-FRESH~\cite{fresh} & yes & yes & yes & no \\
-\textbf{PreFACE (this work)} & yes & yes & yes & yes \\
+Vural~\cite{vural2017}, Meddeb~\cite{meddeb2018} & yes & no & no & no & freshness \\
+CFPC~\cite{amadeo_cfpc} & yes & no & no & no & recency \\
+CAL~\cite{hazrati_cal2025} & yes & no & no & no & freshness \\
+IoTCache~\cite{chen_iotcache} & yes & no & no & no & popularity \\
+PFC~\cite{kumar_pfc2025} & yes & no & no & no & pop.+fresh. \\
+pCASTING~\cite{hail_pcasting} & yes & battery & no & no & admission \\
+Lei~\cite{lei_popcost} & no & cost & no & no & placement \\
+LA~\cite{abdi_lamdpf,INDN_2024} & no & no & observed & no & -- \\
+Deep caching~\cite{wu_masac,zhang_meac,sheng_drl} & yes & no & no & no & learned \\
+AoI scheduling~\cite{AoI2018,wu_ehaoi} & age & yes & no & no & -- \\
+NFD strategies~\cite{nfd2021} & no & no & no & no & recency \\
+FRESH~\cite{fresh} & yes & yes & yes & no & -- \\
+\textbf{PreFACE (this work)} & yes & yes & yes & yes & utility \\
 \hline
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \par \textbf{Transient content in NDN.} Sensor readings lose utility as
@@ -571,7 +496,8 @@ conditions~\cite{abdi_lamdpf,INDN_2024}. These methods estimate a policy
 online and carry the attendant exploration cost, whereas
 Assumption~\ref{as:reach} admits a closed-form threshold evaluated in
 $O(1)$ per slot. They also optimize caching while treating retrieval as
-an exogenous cost, whereas we price both against one multiplier.
+an exogenous cost, whereas we price retrieval and couple the cache to it
+through one budget.
 
 \par We compare against LA~\cite{abdi_lamdpf} as the representative of
 this class rather than against a separately trained deep policy, and
@@ -653,8 +579,8 @@ $f$ & demand floor, weighting item $c$ by $\max(\rho_c,f\bar\rho)$ \\
 
 \subsection{Entities, Timing, and Freshness}
 A single battery-operated wireless edge NDNoT router serves a set
-$\Prod=\{1,\dots,N\}$ of duty-cycling IoT producers over a shared
-last-mile wireless medium, on behalf of $C$ consumers. Each producer
+$\Prod=\{1,\dots,N\}$ of duty-cycling IoT producers over lossy
+point-to-point last-mile wireless links, on behalf of $C$ consumers. Each producer
 $i\in\Prod$ sources exactly one transient content item; the catalogue and
 the producer set are in one-to-one correspondence, and we write $i(c)$
 for the producer holding content $c$. Time is slotted, each slot being
@@ -880,8 +806,7 @@ We report results against the premium $e^{\mathrm N}/e^{\mathrm R}$ as a
 swept axis rather than fixing it, since it is set by the timeout the MAC
 imposes and not by the policy. The outcome-independent special case
 $e^{\mathrm N}=e^{\mathrm R}$ recovers the transmit-only model
-$\ep\approx P_T\tau_{\mathrm{tx}}$ used in the conference
-version~\cite{fresh}. That case is the parity column, it is what the
+$\ep\approx P_T\tau_{\mathrm{tx}}$ used in~\cite{fresh}. That case is the parity column, it is what the
 packet-level implementation runs, and every result not explicitly quoted
 at a premium is read against it.
 
@@ -1042,10 +967,13 @@ Associating a multiplier $\lambda\ge0$ with~\eqref{eq:budget},
 \mathcal{L}(\pi,\lambda)=J(\pi)-\lambda\big(\mathcal{E}(\pi)-B\big),
 \end{equation}
 where $\lambda$ is a price on energy in units of freshness per unit of
-probe energy. Forwarding and retention are priced against this same
-multiplier, and that is what couples them. A probe admitted is a probe
-not available elsewhere, and a slot retained is a re-acquisition not paid
-for.
+probe energy. The multiplier prices probing alone: holding a copy costs no
+energy in~\eqref{eq:budget}, so retention is not priced by $\lambda$. The
+two layers are coupled through the budget instead. Forwarding decides
+which items are fetched and therefore which can be cached
+(Proposition~\ref{prop:truncation}), while a slot retained is a
+re-acquisition not paid for, which lowers the energy
+$\lambda$ is set to clear.
 
 \par \textbf{What we claim from it, stated at the outset.} The
 relaxation~\eqref{eq:lagrangian} is exact, and
@@ -1859,7 +1787,7 @@ Store evicts the least recently used item rather than
 applying~\eqref{eq:lu}, so those sweeps compare forwarding rules over a
 common conventional cache, and Section~\ref{sec:res-retention} reports
 what the substitution costs. Those sweeps therefore evaluate forwarding
-with the two layers disconnected, so contribution~(ii), that one price
+with the two layers disconnected, so contribution~(iii), that one budget
 couples them, rests specifically on the LU curves of
 Section~\ref{sec:res-sweeps}, the one place where both layers run together
 under~\eqref{eq:lu}. Sample sizes differ by purpose, and
@@ -3637,7 +3565,8 @@ knowledge of which producer holds which item, changes the structure of
 last-mile retrieval. Retrieval becomes single-armed optimal stopping,
 content popularity becomes admissible in the forwarding decision, and
 caching by identity becomes possible. PreFACE exploits all three, pricing
-probe admission and cache retention against one shadow price on energy.
+probe admission against one shadow price on energy and coupling cache
+retention to it through the same budget.
 
 \par The mechanism is a reallocation and not an expansion. At equal
 realized energy and a tight budget it admits \prefaceNmcHeadRatioTight$\times$
