@@ -10,7 +10,7 @@ s=0 is not merely "fair" the way it is elsewhere in this codebase -- it
 should make the two policies' decisions coincide exactly (up to sampling
 noise and tie-breaking on equal gains), and SAT/HR should tie.
 
-The existing skew sweep (MACLaRN_forwarding.ipynb cell 60) calibrates LAM
+The existing skew sweep (PreFACE_forwarding.ipynb cell 60) calibrates LAM
 *once*, at the S_BASE=0.8 baseline, and holds it fixed across the whole skew
 sweep including s=0 -- so at s=0 specifically, lambda_p/RHO_const generally
 does NOT equal lambda_f (both were tuned for the s=0.8 popularity shape),
@@ -22,9 +22,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, ORACLE, calibrate_lambda, run_simulation
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import FRESH, ORACLE, calibrate_lambda, run_simulation
+from preface.world import make_world
 
 from .common import N_SEEDS_DEFAULT, series_dual, write_csv
 

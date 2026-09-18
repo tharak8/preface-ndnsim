@@ -42,7 +42,7 @@
 \node[tbl] (pit2) at (6.05,0) {PIT};
 \coordinate (br2) at (5.05,0);
 \node[conv]   (cs2) at (2.55, 1.25) {conventional CS\\[-2pt]\scriptsize admit always;\\[-3pt]\scriptsize evict the least recently used};
-\node[priced] (pcs) at (2.55,-1.25) {priced CS~\eqref{eq:lu}\\[-2pt]\scriptsize admit iff $U_c=\rho_cR_c/n_i^{\alpha}$ beats\\[-3pt]\scriptsize the weakest resident, which it evicts};
+\node[priced] (pcs) at (2.55,-1.25) {utility CS~\eqref{eq:lu}\\[-2pt]\scriptsize admit iff $U_c=\rho_cR_c/n_i^{\alpha}$ beats\\[-3pt]\scriptsize the weakest resident, which it evicts};
 
 \draw[<-] (pit2) -- (bin);
 \draw[->] (pit2) -- node[sm,above=-1pt]{\ok} (br2);
@@ -55,10 +55,12 @@
 \node[sm,anchor=north] at ($(pcs.south)+(0,-0.10)$) {\ok\,$\rho_c$\quad\ok\,$R_c$\quad\ok\,$n_i$};
 \end{scope}
 
-%% ---------------- the single price that couples the two ----------------
+%% ------- the price on probing, and the budget that couples the two -------
 \node[lam] (lam) at (8.55,-2.85) {one price $\lambda$~\eqref{eq:dual}\\[-2pt]\scriptsize set by the energy budget $B$};
 \draw[->,orange!75!black,very thick] ($(lam.north west)+(0.2,0)$) -- ($(pfib.south east)+(-0.35,0)$);
-\draw[->,orange!75!black,very thick] ($(lam.north east)+(-0.2,0)$) -- ($(pcs.south west)+(0.35,0)$);
+% The CS rule is not priced by lambda; it feeds back through the budget,
+% because every hit is a probe not issued.
+\draw[<-,dashed,orange!75!black,very thick] ($(lam.north east)+(-0.2,0)$) -- node[sm,anchor=north west,pos=0.3,yshift=-3pt]{hits save probes} ($(pcs.south west)+(0.35,0)$);
 % The two glyphs carry two readings in this figure, so both are stated.
 % On the pipeline arrows they are the lookup outcome; beneath each rule box
 % they mark which quantities that rule consults.

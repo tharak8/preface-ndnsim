@@ -10,7 +10,7 @@
  *    across arms (Verification step 5).
  *  - GetAnsweredEnergyJ()/GetUnansweredEnergyJ() -- energy attributed to answered vs.
  *    unanswered probes, i.e. a *measured* e^N/e^R (Verification step 4), when connected to a
- *    PacerStrategy via ConnectStrategy(). Attribution approximation: while >1 probe is
+ *    PrefaceStrategy via ConnectStrategy(). Attribution approximation: while >1 probe is
  *    outstanding on this radio at once, each PHY-active time segment is split evenly across
  *    the currently-open probes -- a real single radio can't be doing two things at once, but
  *    which *content* it's momentarily serving isn't separable from the state trace alone. This
@@ -35,7 +35,7 @@
 
 namespace nfd {
 namespace fw {
-class PacerStrategy;
+class PrefaceStrategy;
 } // namespace fw
 } // namespace nfd
 
@@ -59,11 +59,11 @@ public:
                         double voltage = 3.0);
 
   /**
-   * @brief Wire this tracer's probe-outcome attribution to a live PacerStrategy instance.
-   *        Only meaningful for the router's tracer -- producers don't run PacerStrategy.
+   * @brief Wire this tracer's probe-outcome attribution to a live PrefaceStrategy instance.
+   *        Only meaningful for the router's tracer -- producers don't run PrefaceStrategy.
    */
   void
-  ConnectStrategy(nfd::fw::PacerStrategy& strategy);
+  ConnectStrategy(nfd::fw::PrefaceStrategy& strategy);
 
   double
   GetTotalEnergyJ() const

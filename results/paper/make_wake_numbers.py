@@ -1,4 +1,4 @@
-"""Generate results/pacer-wake.tex: the wake-schedule robustness numbers (Section III-B's
+"""Generate results/preface-wake.tex: the wake-schedule robustness numbers (Section III-B's
 scope condition, evaluated).
 
 Reads wake/wake_runs.csv, written by run_wake.py. Do not hand-edit the output: rerun this.
@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SRC = HERE / "wake" / "wake_runs.csv"
-OUT = REPO / "python_code" / "2026_Forwarding" / "results" / "pacer-wake.tex"
+OUT = REPO / "python_code" / "2026_Forwarding" / "results" / "preface-wake.tex"
 
 NAME = {"bernoulli": "Bern", "deterministic": "Det", "jittered": "Jit"}
 
@@ -37,17 +37,17 @@ def main():
             p, pe = mean_sem([float(r[key]) for r in arms["proposed"]])
             f, fe = mean_sem([float(r[key]) for r in arms["fresh"]])
             comb = math.hypot(pe, fe)
-            macros[f"pacerNwake{tag}{metric}Rel"] = f"{100 * (p - f) / f:.1f}"
-            macros[f"pacerNwake{tag}{metric}Sigma"] = f"{(p - f) / comb:.1f}" if comb else "inf"
+            macros[f"prefaceNwake{tag}{metric}Rel"] = f"{100 * (p - f) / f:.1f}"
+            macros[f"prefaceNwake{tag}{metric}Sigma"] = f"{(p - f) / comb:.1f}" if comb else "inf"
         p, _ = mean_sem([float(r["SAT"]) for r in arms["proposed"]])
         f, _ = mean_sem([float(r["SAT"]) for r in arms["fresh"]])
-        macros[f"pacerNwake{tag}SATPacer"] = f"{p:.3f}"
-        macros[f"pacerNwake{tag}SATFresh"] = f"{f:.3f}"
+        macros[f"prefaceNwake{tag}SATPreface"] = f"{p:.3f}"
+        macros[f"prefaceNwake{tag}SATFresh"] = f"{f:.3f}"
         e, _ = mean_sem([float(r["mean_energy_per_slot"]) for r in arms["proposed"]
                          + arms["fresh"]])
-        macros[f"pacerNwake{tag}Energy"] = f"{e:.2f}"
-    macros["pacerNwakeSeeds"] = str(len(d["bernoulli"]["proposed"]))
-    macros["pacerNwakeSlots"] = "5000"
+        macros[f"prefaceNwake{tag}Energy"] = f"{e:.2f}"
+    macros["prefaceNwakeSeeds"] = str(len(d["bernoulli"]["proposed"]))
+    macros["prefaceNwakeSlots"] = "5000"
 
     for k in sorted(macros):
         out.append(f"\\newcommand{{\\{k}}}{{{macros[k]}}}")

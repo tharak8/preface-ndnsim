@@ -4,9 +4,9 @@ validation tests added for the physics-fix audit (Change 1)."""
 import numpy as np
 import pytest
 
-from pacer.config import forwarding_suite
-from pacer.engine import LEARNED, ORACLE, period_index, run_simulation
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import LEARNED, ORACLE, period_index, run_simulation
+from preface.world import make_world
 
 
 def _small_cfg(**kw):
@@ -69,7 +69,7 @@ def test_learned_with_injected_oracle_values_reproduces_oracle_exactly(n_d_estim
 
     oracle_result = run_simulation(cfg, world, ORACLE, seed=seed)
 
-    from pacer import engine as engine_mod
+    from preface import engine as engine_mod
 
     originals = {
         "estimate_n_hat": engine_mod.estimate_n_hat,
@@ -146,7 +146,7 @@ def test_belief_monotone_nonincreasing_along_failure_run_in_engine():
     # otherwise a random OFFSET can push a producer into a new period mid-test, legitimately
     # resetting its belief to the prior, which looks like (but isn't) a monotonicity violation.
 
-    from pacer.engine import SimState, forward_step_core
+    from preface.engine import SimState, forward_step_core
 
     state = SimState.new(cfg.N)
     for c in range(cfg.N):
@@ -190,7 +190,7 @@ def test_period_held_state_same_across_two_episodes_in_one_period():
     """Validation 1: two episodes for the same producer inside one T_D window
     must observe the same hidden_on -- the duty-cycle state is drawn once per
     *period* and held, not redrawn per episode (Assumption 2)."""
-    from pacer.engine import SimState, _ensure_period_state, forward_step_core
+    from preface.engine import SimState, _ensure_period_state, forward_step_core
 
     cfg = _small_cfg(N=1, T_D=40, T_SLOTS=1)
     world = make_world(cfg, np.random.default_rng(0))
@@ -207,7 +207,7 @@ def test_period_held_state_same_across_two_episodes_in_one_period():
 
     # and the physical hidden state read directly from the world is identical
     # at both slots, by construction (it's a pure lookup, not a per-call draw)
-    from pacer.engine import period_index
+    from preface.engine import period_index
     assert world.PERIOD_ON[0, period_index(world, 0, 5, cfg.T_D)] == world.PERIOD_ON[0, period_index(world, 0, 25, cfg.T_D)]
 
     # a touch at t=45 (period 1) must see a DIFFERENT period index
@@ -220,7 +220,7 @@ def test_belief_persists_across_episode_boundary_within_one_period():
     """A failure run that continues into a second episode within the same
     period must not have its belief reset to the prior -- only a period
     transition resets belief, not an episode boundary."""
-    from pacer.engine import SimState, _ensure_period_state
+    from preface.engine import SimState, _ensure_period_state
 
     cfg = _small_cfg(N=1, T_D=200, T_SLOTS=1)
     world = make_world(cfg, np.random.default_rng(0))
@@ -263,7 +263,7 @@ def test_assumption_3_reacquisition_after_success_is_pure_channel_loss():
     )
     world = make_world(cfg, np.random.default_rng(0))
 
-    from pacer.engine import calibrate_lambda
+    from preface.engine import calibrate_lambda
     lam = calibrate_lambda(cfg, world, LEARNED, target_energy=2.0, seed=0)
     result = run_simulation(cfg.with_(LAM=lam), world, LEARNED, seed=0)
 
@@ -273,7 +273,7 @@ def test_assumption_3_reacquisition_after_success_is_pure_channel_loss():
     # only trust producers with enough post-success samples for a tight SE;
     # low-popularity producers may simply never reach re-acquisition within
     # this horizon, which is fine -- the test only needs *some* to converge
-    from pacer.engine import _summarize  # noqa: F401  (sanity import, unused directly)
+    from preface.engine import _summarize  # noqa: F401  (sanity import, unused directly)
     well_sampled = n_hat != 0.5  # 0.5 is the untouched prior -- exclude producers with zero samples
     assert well_sampled.sum() >= 5, "too few producers reached re-acquisition to test Assumption 3 meaningfully"
 

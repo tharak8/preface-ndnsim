@@ -8,7 +8,7 @@ Silently zeroing them would blank curves in the manuscript; mixing them with ndn
 without saying so would misreport provenance. data/PROVENANCE.json records, per file, which
 columns came from which simulator.
 
-Error convention follows pacer/metrics.py: Y_*_error is the standard error of the mean (what
+Error convention follows preface/metrics.py: Y_*_error is the standard error of the mean (what
 Section IX-B says it is), Y_*_ci95 the Student-t 95% half-width.
 
     python3 make_paper_csvs.py            # every figure present in runs.csv
@@ -57,7 +57,7 @@ _T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8
 
 
 def agg(vals):
-    """(mean, SEM, t-based 95% CI half-width) -- pacer/metrics.py::error_pair's convention."""
+    """(mean, SEM, t-based 95% CI half-width) -- preface/metrics.py::error_pair's convention."""
     n = len(vals)
     if n == 1:
         return vals[0], 0.0, 0.0
@@ -163,7 +163,7 @@ def update_mcrank(dry):
     # worlds. Dropping them from only the affected curve would move that curve relative to the
     # others for a reason that has nothing to do with the policy. Intersecting first means the
     # remaining bias (the panel is slightly harder than the full draw) applies to every curve
-    # equally, leaving the PACER-vs-FRESH comparison the figure actually makes untouched.
+    # equally, leaving the PreFACE-vs-FRESH comparison the figure actually makes untouched.
     have = None
     for level in BUDGET_LEVELS:
         for arm in ("proposed", "fresh"):

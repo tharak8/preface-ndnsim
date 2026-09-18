@@ -1,6 +1,6 @@
 """Renders the 4 ndnSIM-vs-Python comparison figures from all_sweeps.csv +
 python_side_full.json (+ per-producer probe-count dumps for mcrank). Reduced-scale
-validation plots, not a reproduction of pacer_short.tex's own figures at paper scale --
+validation plots, not a reproduction of PreFACE.tex's own figures at paper scale --
 see docs/CORRECTNESS.md."""
 import csv
 import json
@@ -18,7 +18,7 @@ ndnsim_rows = list(csv.DictReader(open(OUT / "all_sweeps.csv")))
 python_rows = json.load(open(OUT / "python_side_full.json"))
 
 ARM_COLOR = {"proposed": "tab:blue", "fresh": "tab:orange"}
-ARM_LABEL = {"proposed": "oracle-PACER", "fresh": "FRESH"}
+ARM_LABEL = {"proposed": "oracle-PreFACE", "fresh": "FRESH"}
 
 
 def ndnsim_agg(figure, metric):

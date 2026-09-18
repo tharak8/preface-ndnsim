@@ -1,9 +1,9 @@
-# RESULTS: Online parameter learning for PACER
+# RESULTS: Online parameter learning for PreFACE
 
 This document summarizes what was found for each experiment. Full numbers are in
 `results_learning/`; methodology and design decisions are documented as comments in
-`pacer/` and `experiments/`. Code is a from-scratch port of `MACLaRN_forwarding.ipynb`
-into a testable package (`pacer/`), not a notebook edit — the original notebooks are
+`preface/` and `experiments/`. Code is a from-scratch port of `PreFACE_forwarding.ipynb`
+into a testable package (`preface/`), not a notebook edit — the original notebooks are
 untouched and `results/` was never written to.
 
 ## Headline answer
@@ -68,7 +68,7 @@ systematically smaller during cold start, so the same threshold rejects almost e
 regardless of exploration setting. This looked like a learning failure but was a threshold
 miscalibration — exactly the kind of thing that would have shipped a wrong result if not
 checked against ground truth. Fixed by calibrating LAM separately per policy to a common
-target energy (`pacer.engine.calibrate_lambda`, a direct port of the notebook's own
+target energy (`preface.engine.calibrate_lambda`, a direct port of the notebook's own
 `calibrate_lambda`), the same "matched energy" principle the notebook already uses for
 proposed-vs-FRESH comparisons, just not yet applied to the learned policy.
 
@@ -136,13 +136,13 @@ actually hold at this energy scale with the spec's default.
 21% relative to `none`, at a modest, explicitly-measured energy cost (0.0062 of a
 2.0/slot budget — 0.3%). `EPS_A`/`EPS_B` are not spec-mandated (unlike `D_MIN`) and were
 tuned so the expected number of exploration events over the horizon is a multiple of `N`
-— documented in `pacer/config.py`.
+— documented in `preface/config.py`.
 
-## E5 — Full comparison + diff report: **oracle-PACER reproduces within ~1-2%, one flagged outlier**
+## E5 — Full comparison + diff report: **oracle-PreFACE reproduces within ~1-2%, one flagged outlier**
 
 All five sweeps (`energy`, `gamma`, `producers`, `skew`, `cache`) regenerated with a
 fourth `Y_learned` series, written to `results_learning/forwarding/` (existing `results/`
-untouched). Diff report (`e5_diff_report.txt`) compares this run's oracle-PACER SAT
+untouched). Diff report (`e5_diff_report.txt`) compares this run's oracle-PreFACE SAT
 against the previously-released numbers at all 40 shared points.
 
 **39 of 40 points differ by −0.4% to +1.9% absolute** (typically ≈−1%), all flagged
@@ -302,7 +302,7 @@ worse.
 
 ## What was NOT done (scope notes, not oversights)
 
-- **Caching suite**: `pacer/config.py::caching_suite()` exists and is documented in
+- **Caching suite**: `preface/config.py::caching_suite()` exists and is documented in
   `sim_config.json` per the Part 2 spec, but no learned-caching experiment was run — no
   CSV in the E1–E5/P1–P4 list references it; every deliverable file is a forwarding-suite
   artifact. The estimators and engine are suite-agnostic and would apply unchanged if a

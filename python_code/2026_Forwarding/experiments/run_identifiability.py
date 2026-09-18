@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.analytical import compute_M
-from pacer.config import forwarding_suite
-from pacer.engine import ORACLE, calibrate_lambda
-from pacer.world import make_world
+from preface.analytical import compute_M
+from preface.config import forwarding_suite
+from preface.engine import ORACLE, calibrate_lambda
+from preface.world import make_world
 
 from .common import write_csv
 

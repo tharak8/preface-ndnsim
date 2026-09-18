@@ -2,7 +2,7 @@
 
 Section III-E currently converts to joules from a *published* characterisation (Daneels et al.),
 and says so: no hardware anchors it. This script closes that gap. Point it at a current trace
-of a real probe exchange and it writes results/pacer-energy.tex with the same macro names
+of a real probe exchange and it writes results/preface-energy.tex with the same macro names
 make_energy_numbers.py emits, so every energy figure in the paper becomes measured and the
 sentence "no hardware anchors it" can be deleted rather than reworded.
 
@@ -146,22 +146,22 @@ def main():
     budget = float(BASE["probeBudget"])
     nominal = 2.16
     m = {
-        "pacerNengProbe": f"{mR:.0f}", "pacerNengProbeMilli": f"{mR / 1000.0:.2f}",
-        "pacerNengProbeSem": f"{sR:.0f}", "pacerNengProbeN": str(len(eR)),
-        "pacerNengUnansMilli": f"{mN / 1000.0:.2f}", "pacerNengUnansSem": f"{sN:.0f}",
-        "pacerNengPremium": f"{mN / mR:.2f}",
-        "pacerNengBudgetSlot": f"{budget * mR / 1000.0:.2f}",
-        "pacerNengNomSlot": f"{nominal * mR / 1000.0:.2f}",
-        "pacerNengBudgetPower": f"{budget * mR / slot_ms:.0f}",
-        "pacerNengNomPower": f"{nominal * mR / slot_ms:.0f}",
-        "pacerNengVolts": f"{a.volts:.1f}",
-        "pacerNengSlotMs": f"{slot_ms:.0f}",
-        "pacerNengMeasured": "1",     # \ifnum test in III-E: measured, not converted
+        "prefaceNengProbe": f"{mR:.0f}", "prefaceNengProbeMilli": f"{mR / 1000.0:.2f}",
+        "prefaceNengProbeSem": f"{sR:.0f}", "prefaceNengProbeN": str(len(eR)),
+        "prefaceNengUnansMilli": f"{mN / 1000.0:.2f}", "prefaceNengUnansSem": f"{sN:.0f}",
+        "prefaceNengPremium": f"{mN / mR:.2f}",
+        "prefaceNengBudgetSlot": f"{budget * mR / 1000.0:.2f}",
+        "prefaceNengNomSlot": f"{nominal * mR / 1000.0:.2f}",
+        "prefaceNengBudgetPower": f"{budget * mR / slot_ms:.0f}",
+        "prefaceNengNomPower": f"{nominal * mR / slot_ms:.0f}",
+        "prefaceNengVolts": f"{a.volts:.1f}",
+        "prefaceNengSlotMs": f"{slot_ms:.0f}",
+        "prefaceNengMeasured": "1",     # \ifnum test in III-E: measured, not converted
     }
     if a.dry_run:
         print("\n--dry-run: nothing written")
         return
-    dst = OUT.parent.parent / "python_code" / "2026_Forwarding" / "results" / "pacer-energy.tex"
+    dst = OUT.parent.parent / "python_code" / "2026_Forwarding" / "results" / "preface-energy.tex"
     dst.write_text("\n".join(
         ["% Probe energy MEASURED on hardware by results/paper/measure_energy.py.",
          f"% Source trace: {a.trace}. Do not hand-edit: rerun the script.", ""] +

@@ -15,6 +15,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
+from harness import LEGACY_ARM
+
 def load(p):
     p = HERE / p
     if not p.exists():
@@ -59,7 +61,7 @@ def frontier(rows, arm_key, energy_key):
     """(energy, SAT, HR, J) per knob setting, averaged over seeds."""
     d = defaultdict(list)
     for r in rows:
-        d[(r[arm_key], r.get("lam", r.get("X")))].append(r)
+        d[(LEGACY_ARM.get(r[arm_key], r[arm_key]), r.get("lam", r.get("X")))].append(r)
     out = defaultdict(list)
     for (arm, knob), v in d.items():
         out[arm].append((mean_sem([f(r, energy_key) for r in v])[0],
@@ -82,17 +84,17 @@ def b3():
         print(f"    {'E(Interests)':>13} {'SAT':>7} {'HR':>7} {'RToF':>8} {'lambda':>8} {'n':>3}")
         for e, sat, hr, rtof, knob, n in fr[arm]:
             print(f"    {e:13.0f} {sat:7.4f} {hr:7.4f} {rtof:8.3f} {str(knob):>8} {n:>3}")
-    # ordering check: at every PACER energy, is there a FRESH point at <= that energy doing better?
-    if "pacer" in fr and "fresh" in fr:
+    # ordering check: at every PreFACE energy, is there a FRESH point at <= that energy doing better?
+    if "preface" in fr and "fresh" in fr:
         wins = losses = 0
-        for e, sat, hr, rtof, knob, n in fr["pacer"]:
+        for e, sat, hr, rtof, knob, n in fr["preface"]:
             cand = [x for x in fr["fresh"] if x[0] <= e * 1.05]
             if not cand:
                 continue
             best = max(c[1] for c in cand)
             wins += sat > best
             losses += sat <= best
-        print(f"  PACER ahead of the best FRESH point at or below its own energy: "
+        print(f"  PreFACE ahead of the best FRESH point at or below its own energy: "
               f"{wins} of {wins + losses} settings")
     print()
 

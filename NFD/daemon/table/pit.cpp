@@ -109,7 +109,7 @@ Pit::erase(Entry* entry, bool canDeleteNte)
     // The entry has already been detached from the NameTree, i.e. this is a second erase of
     // the same PIT entry. Upstream asserts here; in this ndnSIM release the situation is
     // reachable with entirely stock components -- best-route or ASF plus a non-empty Content
-    // Store, under the duty-cycled workload in examples/ndn-pacer-simulation.cpp, aborts
+    // Store, under the duty-cycled workload in examples/ndn-preface-simulation.cpp, aborts
     // within seconds, while the same run with cacheSize=0 does not. The double erase appears
     // to be a finalize event that ran after being cancelled (Forwarder::setExpiryTimer cancels
     // before rescheduling), which points at the ndn-cxx scheduler shim rather than at the PIT.

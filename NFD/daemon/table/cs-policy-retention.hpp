@@ -2,7 +2,7 @@
 /*
  * The two conventional retention rules the caching evaluation compares Eq. 11 against:
  * LfuPolicy (frequency) and CfpcPolicy (Amadeo et al.'s "Caching Fresh and Popular Contents").
- * Structure follows cs-policy-pacer.hpp / cs-policy-lru.hpp.
+ * Structure follows cs-policy-preface.hpp / cs-policy-lru.hpp.
  */
 
 #ifndef NFD_DAEMON_TABLE_CS_POLICY_RETENTION_HPP
@@ -15,7 +15,7 @@
 
 namespace nfd {
 namespace cs {
-namespace pacer {
+namespace preface {
 
 /** \brief least-frequently-used retention
  *
@@ -69,7 +69,7 @@ private:
  *  Request counts have to be fed in from outside: a retention policy sees Content Store events
  *  only, and CFPC's popularity is over *all* requests, including the misses that never reach
  *  the store. The scenario calls NoteRequest() from the forwarder's CS hit/miss signals and
- *  Tick() on the interval boundary, mirroring how PacerLuPolicy is handed oracle rho.
+ *  Tick() on the interval boundary, mirroring how PrefaceLuPolicy is handed oracle rho.
  */
 class CfpcPolicy final : public Policy
 {
@@ -111,10 +111,10 @@ private:
   std::map<EntryRef, time::steady_clock::TimePoint> m_lastUsed;
 };
 
-} // namespace pacer
+} // namespace preface
 
-using pacer::CfpcPolicy;
-using pacer::LfuPolicy;
+using preface::CfpcPolicy;
+using preface::LfuPolicy;
 
 } // namespace cs
 } // namespace nfd

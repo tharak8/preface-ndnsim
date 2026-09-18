@@ -2,7 +2,7 @@
 under the corrected simulator, at the forwarding suite's parameters.
 
 Finding first, because it changes how Section IX-I must be read: the forwarding
-simulator does not implement Eq. 11 at all. MACLaRN_forwarding.ipynb cell 10 is
+simulator does not implement Eq. 11 at all. PreFACE_forwarding.ipynb cell 10 is
 explicit -- "popularity-freshness retention / Eq. 11; swapped for a plain
 recency-based baseline" -- and the port inherited it, so every forwarding-suite
 number was produced with LRU retention and unconditional admission while
@@ -28,9 +28,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import ORACLE, run_simulation
-from pacer.world import World, make_world
+from preface.config import forwarding_suite
+from preface.engine import ORACLE, run_simulation
+from preface.world import World, make_world
 
 from .common import write_csv
 from .common_rev import agg, calibrate_parallel, run_many

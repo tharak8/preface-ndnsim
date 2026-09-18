@@ -1,5 +1,5 @@
 """P1 -- Dual update convergence. LAM is a fixed constant everywhere in both
-notebooks (MACLaRN_forwarding.ipynb cell 2: "LAM = 2.0 # Lagrange shadow
+notebooks (PreFACE_forwarding.ipynb cell 2: "LAM = 2.0 # Lagrange shadow
 price (fixed here; no dual update)" -- the comment is the TODO this
 experiment closes). Exercises the projected dual ascent Algorithm 2 specifies
 instead of the bisection search (`calibrate_lambda`) used for calibration
@@ -17,9 +17,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import ORACLE, calibrate_lambda, run_simulation
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import ORACLE, calibrate_lambda, run_simulation
+from preface.world import make_world
 
 from .common import write_csv
 

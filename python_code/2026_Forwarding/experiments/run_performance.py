@@ -10,9 +10,9 @@ import json
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import LEARNED, ORACLE, run_simulation
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import LEARNED, ORACLE, run_simulation
+from preface.world import make_world
 
 from .common import OUTPUT_ROOT, Timer
 

@@ -1,6 +1,6 @@
 """R29 -- operating curves for the forwarding comparison, emitted for plotting.
 
-Both PACER and BestRoute trade energy for service through one knob, so the
+Both PreFACE and BestRoute trade energy for service through one knob, so the
 honest picture is not two points but two curves in the (realised energy,
 service) plane. This emits them, plus the deployed strategies as isolated
 points to be marked on the same axes.
@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import LA, NFD, ORACLE
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import LA, NFD, ORACLE
+from preface.world import make_world
 
 from .common import write_csv
 from .common_rev import agg, run_many
@@ -38,7 +38,7 @@ def main():
     world = make_world(cfg0, np.random.default_rng(0))
 
     pa = [series(cfg0.with_(LAM=l), world, ORACLE) for l in LAMBDAS]
-    write_csv("forwarding/2026_1forwarding_curve_pacer.csv", HDR,
+    write_csv("forwarding/2026_1forwarding_curve_preface.csv", HDR,
               sorted([row(s) for s in pa], key=lambda r: float(r[0])))
 
     br = [series(cfg0.with_(RETX_INTERVAL=r), world, NFD) for r in INTERVALS]

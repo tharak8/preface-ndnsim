@@ -1,19 +1,19 @@
 """E5 -- Full comparison against state of the art: regenerate every existing
 forwarding sweep (energy, gamma, producers, skew, cache) with the learning
-policy added as a fourth series, keeping oracle-PACER ("proposed") for
+policy added as a fourth series, keeping oracle-PreFACE ("proposed") for
 reference. Written to results_learning_v2/ (a new directory -- neither the
 original results/ tree nor the pre-audit results_learning/ tree is touched).
 The comprehensive before/after diff across ALL policy columns (not just
 Y_proposed) is built separately by build_diff_report.py once every experiment
 has been regenerated.
 
-Sweep protocol matches MACLaRN_forwarding.ipynb cells 44-58 exactly:
+Sweep protocol matches PreFACE_forwarding.ipynb cells 44-58 exactly:
   - LAM for proposed/FRESH/learned is calibrated *once*, at the baseline
     scenario, then held fixed across every sweep point.
   - Producers are sliced from a shared master pool (experiments.common.
     sliced_world) so growing N only adds producers rather than resampling
     everyone.
-  - The analytical overlay (Prop. 2, "Pass 3", pacer.analytical) is ported
+  - The analytical overlay (Prop. 2, "Pass 3", preface.analytical) is ported
     verbatim from the notebook; the learned series has no analytical
     counterpart and is reported empirically only. compute_M is a pure
     function of the belief-recursion threshold rule and is NOT affected by
@@ -30,9 +30,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.analytical import analytical_prediction_corrected
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, LEARNED, ORACLE, calibrate_lambda, run_simulation
+from preface.analytical import analytical_prediction_corrected
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, LEARNED, ORACLE, calibrate_lambda, run_simulation
 
 from .common import N_SEEDS_DEFAULT, series_dual, sliced_world, write_csv
 

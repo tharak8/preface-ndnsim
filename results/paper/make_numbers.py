@@ -1,15 +1,15 @@
-"""Generate pacer-numbers.tex: every prose number the ndnSIM results determine.
+"""Generate preface-numbers.tex: every prose number the ndnSIM results determine.
 
 Section VII quotes roughly a hundred numbers as literal text. They are not in the figure data
 path, so regenerating a figure leaves the sentence beside it stating the old simulator's value
 -- the single most likely way for this substitution to end up self-contradictory. Every such
 number is emitted here as a macro instead, so text and figures move together.
 
-Macros are named \pacerN<Thing>. A number the ndnSIM campaign does not determine (the learning
+Macros are named \prefaceN<Thing>. A number the ndnSIM campaign does not determine (the learning
 subsection, the analytical predictions) is deliberately absent: those stay literal in the
 manuscript and are labelled there as reference-model output.
 
-    python3 make_numbers.py     # -> python_code/2026_Forwarding/results/pacer-numbers.tex
+    python3 make_numbers.py     # -> python_code/2026_Forwarding/results/preface-numbers.tex
 """
 from __future__ import annotations
 
@@ -17,11 +17,11 @@ import csv
 import statistics as st
 from collections import defaultdict
 
-from harness import OUT, REPO, SEEDS, WORLD_SEEDS
+from harness import OUT, REPO, SEEDS, WORLD_SEEDS, arm_label
 from spec import BUDGET_LEVELS
 
 DATA = REPO / "python_code" / "2026_Forwarding" / "data"
-OUTTEX = REPO / "python_code" / "2026_Forwarding" / "results" / "pacer-numbers.tex"
+OUTTEX = REPO / "python_code" / "2026_Forwarding" / "results" / "preface-numbers.tex"
 
 macros: dict[str, str] = {}
 
@@ -49,14 +49,29 @@ def main():
     runs = load(OUT / "runs.csv", lambda r: (r["figure"], r["X"], r["arm"]))
 
     # --- the nominal operating point: the energy sweep at B=5, which is the suite default ---
-    for arm, tag in (("proposed", "Pacer"), ("fresh", "Fresh"), ("la", "La")):
+    for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
         rows = runs.get(("energy", "5", arm), [])
         if not rows:
             continue
         put(f"nomSAT{tag}", mean(rows, "SAT"))
         put(f"nomHR{tag}", mean(rows, "HR"))
         put(f"nomRToF{tag}", mean(rows, "RToF"), "{:.1f}")
+        # Two delays, over two populations of deliveries, and the paper reports both.
+        #
+        # mean_delay_slots is a fetch-only accumulator divided by `served`, which counts cache
+        # hits (ndn-preface-simulation.cpp: only EpisodeEnd::FETCHED touches it), so it is delay
+        # per SERVED REQUEST with a hit entering as an exact zero. The p50/p95/p99 fields
+        # beside it come from delaySamples, populated in that same branch, so they are per
+        # FETCH. Quoting the two together as one distribution is what made the reported mean
+        # (0.46) fall below the reported median (0.69), which no nonnegative right-skewed
+        # distribution can do. Dividing back by the served-hit fraction recovers the fetch
+        # mean, exactly rather than approximately, and puts it on the percentiles' population.
         put(f"nomDelay{tag}", mean(rows, "mean_delay_slots"))
+        hit_frac = [float(r["hits"]) / float(r["served"]) for r in rows if float(r["served"])]
+        if hit_frac and max(hit_frac) < 1.0:
+            fetch = [float(r["mean_delay_slots"]) / (1.0 - float(r["hits"]) / float(r["served"]))
+                     for r in rows if float(r["served"])]
+            put(f"nomFetchDelay{tag}", sum(fetch) / len(fetch))
         put(f"nomEnergy{tag}", mean(rows, "mean_energy_per_slot"), "{:.2f}")
     if ("energy", "5", "proposed") in runs and ("energy", "5", "fresh") in runs:
         gap = mean(runs[("energy", "5", "proposed")], "SAT") - mean(runs[("energy", "5", "fresh")], "SAT")
@@ -71,7 +86,7 @@ def main():
             if b:
                 put(f"oneWorld{metric}Rel", 100.0 * (a - b) / b, "{:.1f}")
 
-    # --- the energy axis: PACER's advantage over FRESH, relative, at each end ---
+    # --- the energy axis: PreFACE's advantage over FRESH, relative, at each end ---
     def adv(fig, x, metric):
         pa, fr = runs.get((fig, str(x), "proposed")), runs.get((fig, str(x), "fresh"))
         if not pa or not fr:
@@ -105,14 +120,14 @@ def main():
         put("skewAdvArgHi", max(_sk, key=lambda t: t[1])[0], "{:g}")
 
     # --- delivered freshness per *served* request, the alternative normalization X-A points at ---
-    for arm, tag in (("proposed", "Pacer"), ("fresh", "Fresh"), ("la", "La")):
+    for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
         rows = runs.get(("energy", "5", arm))
         if rows:
             vals = [float(r["J"]) / float(r["served"]) for r in rows if float(r["served"])]
             if vals:
                 put(f"nomServed{tag}", st.mean(vals), "{:.1f}")
 
-    # --- where PACER stops leading as the catalogue grows (the paper's operating boundary) ---
+    # --- where PreFACE stops leading as the catalogue grows (the paper's operating boundary) ---
     for metric, tag in (("SAT", "SAT"), ("RToF", "RToF")):
         cross = None
         for x in [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]:
@@ -135,10 +150,10 @@ def main():
             continue
         put(f"cacheAdvOne{tag}", 100.0 * (lo - flo) / flo, "{:.1f}")
         put(f"cacheAdvTen{tag}", 100.0 * (hi - fhi) / fhi, "{:.1f}")
-        put(f"cacheHROne{tag}Pacer", lo, "{:.4f}")
+        put(f"cacheHROne{tag}Preface", lo, "{:.4f}")
         put(f"cacheHROne{tag}Fresh", flo, "{:.4f}")
     # what changing the retention rule alone does to each arm at one cache slot
-    for arm, tag in (("proposed", "Pacer"), ("fresh", "Fresh")):
+    for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh")):
         a, b = hr_at("cache_lru", 1, arm), hr_at("cache", 1, arm)
         if a and b:
             put(f"cacheRuleMult{tag}", b / a, "{:.2f}")
@@ -212,7 +227,7 @@ def main():
         # at s=0 the demand weight is a constant and folds into lambda, so the two rules should
         # coincide -- the hit rates are the direct check on that reduction
         pa, fr = runs.get(("skew", "0.0", "proposed")), runs.get(("skew", "0.0", "fresh"))
-        put("skewZeroHRPacer", mean(pa, "HR"), "{:.4f}")
+        put("skewZeroHRPreface", mean(pa, "HR"), "{:.4f}")
         put("skewZeroHRFresh", mean(fr, "HR"), "{:.4f}")
         put("skewZeroHRGap", abs(mean(pa, "HR") - mean(fr, "HR")), "{:.4f}")
 
@@ -252,8 +267,8 @@ def main():
             put("mcWorlds", len(WORLD_SEEDS) - len(dropped))
             put("mcWorldsDropped", len(dropped))
 
-    # --- fig:curves: PACER's frontier against the stock strategies ---
-    curves = load(OUT / "curves_runs.csv", lambda r: (r["arm"], r["X"]))
+    # --- fig:curves: PreFACE's frontier against the stock strategies ---
+    curves = load(OUT / "curves_runs.csv", lambda r: (arm_label(r), r["X"]))
     if curves:
         def point(k):
             v = curves[k]
@@ -262,11 +277,11 @@ def main():
                         SATd=mean(v, "SATd"),
                         HR=mean(v, "HR"), J=jn, delay=mean(v, "mean_delay_slots"))
 
-        pac = sorted((point(k) for k in curves if k[0] == "pacer"), key=lambda d: d["E"])
+        pac = sorted((point(k) for k in curves if k[0] == "preface"), key=lambda d: d["E"])
         br = sorted((point(k) for k in curves if k[0] == "best-route"), key=lambda d: d["E"])
 
         def interp(pts, e, field):
-            """PACER's frontier read at BestRoute's energy, so the two are compared at equal
+            """PreFACE's frontier read at BestRoute's energy, so the two are compared at equal
             cost rather than at whatever operating point each happens to sit on."""
             if not pts or e < pts[0]["E"] or e > pts[-1]["E"]:
                 return None
@@ -297,7 +312,7 @@ def main():
             put("brSATdShare", 100.0 * (1.0 - d0["SATd"] / d0["SAT"]), "{:.0f}")
             put("brSATd", d0["SATd"], "{:.3f}")
             put("paEqESATd", interp(pac, d0["E"], "SATd") or float("nan"), "{:.3f}")
-        # PACER's own deliveries all beat the deadline, so its two satisfactions coincide.
+        # PreFACE's own deliveries all beat the deadline, so its two satisfactions coincide.
         if pac:
             put("paSATdGapMax", max(abs(d["SAT"] - d["SATd"]) for d in pac), "{:.4f}")
 
@@ -308,7 +323,7 @@ def main():
             put("brSAT", d["SAT"])
             put("brDelay", d["delay"], "{:.1f}")
             put("brJ", d["J"], "{:.1f}")
-            # PACER's frontier read at BestRoute's own operating energy
+            # PreFACE's frontier read at BestRoute's own operating energy
             for f in ("SAT", "HR", "J"):
                 v = interp(pac, d["E"], f)
                 if v is not None:
@@ -329,7 +344,7 @@ def main():
                     put(f"curveBr{tag}Hi", max(bvals), fmt)
                     put(f"curvePa{tag}Lo", min(pvals), fmt)
                     put(f"curvePa{tag}Hi", max(pvals), fmt)
-            # does PACER lead on SAT anywhere in the band?
+            # does PreFACE lead on SAT anywhere in the band?
             wins = sum(1 for p in br
                        if (interp(pac, p["E"], "SAT") or 0) > p["SAT"])
             put("curveSATWins", wins)
@@ -379,7 +394,7 @@ def main():
         for r in csv.DictReader(open(satd)):
             if r["rc"] == "0":
                 rows[r["arm"]].append(r)
-        for arm, tag in (("proposed", "Pacer"), ("fresh", "Fresh"), ("la", "La")):
+        for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
             if rows[arm]:
                 put(f"nomSATd{tag}", mean(rows[arm], "SATd"))
 
@@ -428,11 +443,18 @@ def main():
         wlds = sorted({k[1] for k in wby})
 
         def paired(cfg, metric):
-            """PACER - FRESH per population, each arm first averaged over its seeds."""
+            """PreFACE - FRESH per population, each arm first averaged over its seeds.
+
+            `metric` is a run-field name, or a callable over the run row for a quantity
+            that is not stored directly (J per joule, say). Taking a callable keeps
+            derived metrics on the same pairing and the same between-population
+            denominator as the stored ones, rather than growing a second code path.
+            """
+            fn = metric if callable(metric) else (lambda x: float(x[metric]))
             out = []
             for w in wlds:
-                pa = [float(x[metric]) for x in wby.get((cfg, w, "proposed"), [])]
-                fr = [float(x[metric]) for x in wby.get((cfg, w, "fresh"), [])]
+                pa = [fn(x) for x in wby.get((cfg, w, "proposed"), [])]
+                fr = [fn(x) for x in wby.get((cfg, w, "fresh"), [])]
                 if pa and fr:
                     out.append((st.mean(pa), st.mean(fr)))
             return out
@@ -475,6 +497,54 @@ def main():
                     put(f"pop{tag}{metric}Rel", v["rel"], "{:.1f}")
                     put(f"pop{tag}{metric}Sigma", v["sigma"], "{:.1f}")
                     put(f"pop{tag}{metric}Ahead", int(round(v["ahead"] / 100 * v["n"])))
+                    # The RToF run field is J per issued request -- the objective (8a)
+                    # maximizes -- as the comment on the adv* block above says. Emit it
+                    # under that name too. The paper reports the objective by name; a
+                    # macro called RToF for the quantity the paper calls J went unused
+                    # for four drafts while a referee read the manuscript as silent on
+                    # its own objective. Both names carry the identical value.
+                    if metric == "RToF":
+                        put(f"pop{tag}JRel", v["rel"], "{:.1f}")
+                        put(f"pop{tag}JSigma", v["sigma"], "{:.1f}")
+                        put(f"pop{tag}JAhead", int(round(v["ahead"] / 100 * v["n"])))
+            # Delivered freshness per joule, over the same populations and pairing. This
+            # corroborates the objective at a green-communications venue; it is not the
+            # objective, which stays J -- energy is already matched by construction, so
+            # this differs from J only by the residual energy mismatch.
+            vj = stats(cfg, lambda x: float(x["RToF"]) / float(x["energy_spent"]))
+            if vj:
+                put(f"pop{tag}JPerJouleRel", vj["rel"], "{:.1f}")
+                put(f"pop{tag}JPerJouleSigma", vj["sigma"], "{:.1f}")
+                put(f"pop{tag}JPerJouleAhead", int(round(vj["ahead"] / 100 * vj["n"])))
+
+            # Time to service, over the same populations and pairing. Two quantities, and
+            # they run in opposite directions, so both are emitted and the paper reports
+            # the decomposition rather than whichever is favourable.
+            #
+            # The scenario divides a fetch-only delay accumulator by `served`, which counts
+            # cache hits, so mean_delay_slots is delay per SERVED REQUEST with a hit
+            # entering as an exact zero. Dividing it back by the served-hit fraction
+            # recovers delay per FETCH. The inversion is exact, not an approximation: a hit
+            # never touches the accumulator (ndn-preface-simulation.cpp, EpisodeEnd::FETCHED).
+            #
+            # `ahead` counts populations where the difference is POSITIVE, which for a
+            # latency is the wrong direction, so it is inverted here rather than left for
+            # the prose to reinterpret.
+            def per_fetch(x):
+                srv, hits = float(x["served"]), float(x["hits"])
+                h = hits / srv if srv else 0.0
+                return float(x["mean_delay_slots"]) / (1.0 - h) if h < 1.0 else float("nan")
+
+            for key, lbl in ((lambda x: float(x["mean_delay_slots"]), "Delay"),
+                             (per_fetch, "FetchDelay")):
+                vd = stats(cfg, key)
+                if vd and vd["rel"] == vd["rel"]:
+                    put(f"pop{tag}{lbl}Rel", vd["rel"], "{:.1f}")
+                    put(f"pop{tag}{lbl}Mag", abs(vd["rel"]), "{:.1f}")
+                    put(f"pop{tag}{lbl}Sigma", vd["sigma"], "{:.1f}")
+                    # lower is better: report populations where PreFACE is FASTER
+                    put(f"pop{tag}{lbl}Ahead",
+                        vd["n"] - int(round(vd["ahead"] / 100 * vd["n"])))
         # the catalogue size at which the paired SAT difference crosses zero over populations
         pts = []
         for cfg, n in (("nominal", 50), ("N80", 80), ("N90", 90), ("N100", 100)):
@@ -489,12 +559,12 @@ def main():
     lines = ["% Prose numbers, generated by results/paper/make_numbers.py from the ndnSIM runs.",
              "% Do not hand-edit: rerun the generator. See docs/PAPER_RESULTS.md.", ""]
     for k in sorted(macros):
-        lines.append(f"\\newcommand{{\\pacerN{k}}}{{{macros[k]}}}")
+        lines.append(f"\\newcommand{{\\prefaceN{k}}}{{{macros[k]}}}")
     OUTTEX.parent.mkdir(parents=True, exist_ok=True)
     OUTTEX.write_text("\n".join(lines) + "\n")
     print(f"wrote {OUTTEX} ({len(macros)} macros)")
     for k in sorted(macros):
-        print(f"  \\pacerN{k} = {macros[k]}")
+        print(f"  \\prefaceN{k} = {macros[k]}")
 
 
 if __name__ == "__main__":

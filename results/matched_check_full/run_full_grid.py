@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Full paper-scale ndnSIM sweep: T_SLOTS=20000, 10 seeds, the exact grids
-pacer_short.tex's fig:cache/energy/producers/mcrank use. ~520 base runs, parallelized
+PreFACE.tex's fig:cache/energy/producers/mcrank use. ~520 base runs, parallelized
 across worker processes. Resumable: re-running this script skips any (figure,X,arm,seed)
 that already has a successful row in full_sweeps.csv.
 
-Metrics come from the scenario's own SUMMARY line, which uses pacer/engine.py's
+Metrics come from the scenario's own SUMMARY line, which uses preface/engine.py's
 _summarize() definitions (issued = CS hits + misses at the router; served = hits + every
 request aggregated behind a fetched episode). The ndnSIM tracers are NOT used and are not
 even written: NFD's CsTracer is a stub in this release and AppDelayTracer undercounts
@@ -27,7 +27,7 @@ from collections import defaultdict
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
-BIN = Path("/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-debug")
+BIN = Path("/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-debug")
 OUT = Path("/Users/tharak/ndnSIM/results/matched_check_full")
 RAW = OUT / "raw"
 MCRANK_DIR = OUT / "mcrank_probe_counts"

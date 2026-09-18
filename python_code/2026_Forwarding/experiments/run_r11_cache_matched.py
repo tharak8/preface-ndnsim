@@ -4,16 +4,16 @@ body of the paper rather than being an appended correction to it.
 
 R7 established that the K=1 hit-rate reversal is an artefact of holding lambda
 at its K=10 calibration. This runs the whole axis properly: lambda recalibrated
-per (policy, retention rule, capacity) to a common realised energy, PACER
+per (policy, retention rule, capacity) to a common realised energy, PreFACE
 against FRESH and LA, all three metrics.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, ORACLE
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, ORACLE
+from preface.world import make_world
 
 from .common import write_csv
 from .common_rev import agg, calibrate_parallel, run_many

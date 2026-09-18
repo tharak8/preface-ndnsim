@@ -1,4 +1,4 @@
-"""Resumable ndnSIM sweep for pacer_short.tex's figures -> results/paper/runs.csv.
+"""Resumable ndnSIM sweep for PreFACE.tex's figures -> results/paper/runs.csv.
 
 One row per run, long format; make_paper_csvs.py pivots it into the paper's data/*.csv.
 Re-running skips any (figure, X, arm, seed) that already has a successful row, so an

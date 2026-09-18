@@ -5,7 +5,7 @@ plausible-looking but wrong output, and these tests are what catch them.
 import numpy as np
 import pytest
 
-from pacer.estimators import (
+from preface.estimators import (
     DHatEstimator,
     RhoHatEstimator,
     belief_update,

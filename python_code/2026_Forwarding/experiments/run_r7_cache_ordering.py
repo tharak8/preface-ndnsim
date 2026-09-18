@@ -1,6 +1,6 @@
 """R7 -- does the single-slot hit-rate reversal survive the retention rule?
 
-Section IX-G reports PACER behind FRESH on HR at K=1, and the paper now leads
+Section IX-G reports PreFACE behind FRESH on HR at K=1, and the paper now leads
 on that finding. Every forwarding sweep runs LRU retention (see
 run_r5_retention.py), and R5 shows LRU is much the worst rule at K=1, so the
 reversal has to be re-tested under Eq. 11 before it can be claimed as a
@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, ORACLE
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import FRESH, ORACLE
+from preface.world import make_world
 
 from .common import write_csv
 from .common_rev import agg, calibrate_parallel, run_many

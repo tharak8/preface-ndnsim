@@ -7,7 +7,7 @@ docs/doxygen.warnings.log
 docs/introspected-doxygen.hpp
 docs/ndnSIM.tag
 
-# --- PACER additions (see docs/PACER.md) ---
+# --- PreFACE additions (see docs/PreFACE.md) ---
 # ns-3 and pybindgen are separate build-tool checkouts this tree compiles against, not part of
 # it (see ndnsim/PATCHES.md); ns-3/ alone is multiple GB with build artifacts.
 /ns-3/
@@ -23,6 +23,7 @@ __pycache__/
 *.fls
 *.blg
 *.bbl
+*.out
 *.dpth
 *.md5
 *.log
@@ -51,3 +52,7 @@ __pycache__/
 /cs-trace.txt
 /rate-trace.txt
 /energy-trace.txt
+
+# LaTeX byproducts of PreFACE.tex: the comment package cut file and the trimmed preview build
+python_code/2026_Forwarding/comment.cut
+python_code/2026_Forwarding/PreFACE-trimmed.pdf

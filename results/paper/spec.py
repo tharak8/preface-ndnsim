@@ -1,4 +1,4 @@
-"""The sweep grids, arms and lambda protocol behind each pacer_short.tex figure.
+"""The sweep grids, arms and lambda protocol behind each PreFACE.tex figure.
 
 X grids are taken from the released data/*.csv so the regenerated figures plot at exactly
 the same abscissae; the lambda protocol is taken from the experiment that produced each file

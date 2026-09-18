@@ -6,7 +6,7 @@ import csv, re, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-BIN = "/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-pacer-simulation-debug"
+BIN = "/Users/tharak/ndnSIM/ns-3/build/src/ndnSIM/examples/ns3.35-ndn-preface-simulation-debug"
 OUT = Path(__file__).parent
 SEEDS = list(range(1, 11))
 LAM = {"proposed": 1.5930, "fresh": 12.2131}

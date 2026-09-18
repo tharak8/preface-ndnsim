@@ -1,4 +1,4 @@
-"""Regenerate results/pacer-data.tex from data/*.csv.
+"""Regenerate results/preface-data.tex from data/*.csv.
 
 The manuscript inlines every plotted series as a pgfplotstable so that no
 external results directory can silently blank a figure (pgfplots renders an
@@ -12,22 +12,22 @@ import csv, os, re
 # both manuscripts: a table plotted only by the short version must still be
 # inlined, or its figure comes out blank -- the exact defect this file exists
 # to prevent.
-TEX = ["pacer.tex", "pacer_short.tex"]
+TEX = ["PreFACE_long.tex", "PreFACE.tex"]
 DATA = "data"
 # the generated \input files live beside the manuscript in results/
 OUTDIR = "results"
-OUTTEX = os.path.join(OUTDIR, "pacer-data.tex")
+OUTTEX = os.path.join(OUTDIR, "preface-data.tex")
 
 
 def macro(f):
-    return "\\pacerT" + re.sub(r"[^A-Za-z]", "", f.replace(".csv", ""))
+    return "\\prefaceT" + re.sub(r"[^A-Za-z]", "", f.replace(".csv", ""))
 
 
 def main():
     s = "".join(open(t).read() for t in TEX if os.path.exists(t))
     # columns are discovered from the macro-name references already in the .tex
     used = {}
-    for m in re.finditer(r"table\[([^\]]*)\]\s*\{(\\pacerT[A-Za-z]+)\}", s, re.S):
+    for m in re.finditer(r"table\[([^\]]*)\]\s*\{(\\prefaceT[A-Za-z]+)\}", s, re.S):
         opts, mac = m.group(1), m.group(2)
         cols = set(re.findall(r"(?:^|,)\s*(?:x|y|y error|meta)\s*=\s*([A-Za-z0-9]+)", opts))
         cols |= set(re.findall(r"thisrow\{([^}]+)\}", opts))
@@ -45,7 +45,7 @@ def main():
         out.append("\\pgfplotstableread[col sep=comma]{%")
         # column names are written without underscores: this file is read with
         # normal LaTeX catcodes, where "_" is a subscript and would mangle the
-        # name. pacer.tex's table options use the same stripped names.
+        # name. PreFACE_long.tex's table options use the same stripped names.
         out.append(",".join(c.replace("_", "") for c in want))
         for r in rows[1:]:
             vals = []
@@ -74,7 +74,7 @@ def main():
             out.append("\\pgfplotstableread[col sep=comma]{%")
             out.append("Xiteration,Yenergy,Ylambda")
             out.extend(body)
-            out.append("}\\pacerTdual" + tag)
+            out.append("}\\prefaceTdual" + tag)
             out.append("")
 
     os.makedirs(OUTDIR, exist_ok=True)

@@ -1,4 +1,4 @@
-"""Generate results/pacer-energy.tex: the probe cost in real energy units.
+"""Generate results/preface-energy.tex: the probe cost in real energy units.
 
 The paper's threshold is dimensionless -- it prices a probe at e_p and reports realised
 energy in probes per slot. That is the right internal scale, but it leaves the joule
@@ -52,7 +52,7 @@ TAU_WINDOW_FOUR = (3.0 * E_ANSWERED + P_RX * TAU_RX) / P_IDLE   # window giving 
 
 SLOT_MS = float(BASE["slotMs"])
 BUDGET_PROBES = float(BASE["probeBudget"])
-NOMINAL_PROBES = 2.16                    # \pacerNnomEnergyPacer, the realised nominal point
+NOMINAL_PROBES = 2.16                    # \prefaceNnomEnergyPreface, the realised nominal point
 
 # ---- the cell the lifetime is quoted against ----------------------------------------------
 CELL_MAH = 2000.0        # 2x AA alkaline in series: 2000 mAh at 3.0 V
@@ -66,29 +66,29 @@ TD_SLOTS = 40
 def main():
     airtime = TAU_TX + TAU_RX            # radio-active time per answered probe, ms
     m = {
-        "pacerNengVolts": f"{V_SUPPLY:.1f}",
-        "pacerNengPtx": f"{P_TX:.0f}",
-        "pacerNengPrx": f"{P_RX:.0f}",
-        "pacerNengPidle": f"{P_IDLE:.0f}",
-        "pacerNengTauTx": f"{TAU_TX:.1f}",
-        "pacerNengTauRx": f"{TAU_RX:.1f}",
-        "pacerNengProbe": f"{E_ANSWERED:.0f}",                 # microjoules per answered probe
-        "pacerNengProbeMilli": f"{E_ANSWERED / 1000.0:.2f}",   # millijoules
-        "pacerNengWindowParity": f"{TAU_WINDOW_PARITY:.1f}",
-        "pacerNengWindowFour": f"{TAU_WINDOW_FOUR:.0f}",
+        "prefaceNengVolts": f"{V_SUPPLY:.1f}",
+        "prefaceNengPtx": f"{P_TX:.0f}",
+        "prefaceNengPrx": f"{P_RX:.0f}",
+        "prefaceNengPidle": f"{P_IDLE:.0f}",
+        "prefaceNengTauTx": f"{TAU_TX:.1f}",
+        "prefaceNengTauRx": f"{TAU_RX:.1f}",
+        "prefaceNengProbe": f"{E_ANSWERED:.0f}",                 # microjoules per answered probe
+        "prefaceNengProbeMilli": f"{E_ANSWERED / 1000.0:.2f}",   # millijoules
+        "prefaceNengWindowParity": f"{TAU_WINDOW_PARITY:.1f}",
+        "prefaceNengWindowFour": f"{TAU_WINDOW_FOUR:.0f}",
         # the budget and the nominal point, in energy rather than in probe counts
-        "pacerNengBudgetSlot": f"{BUDGET_PROBES * E_ANSWERED / 1000.0:.2f}",   # mJ per slot
-        "pacerNengNomSlot": f"{NOMINAL_PROBES * E_ANSWERED / 1000.0:.2f}",     # mJ per slot
-        "pacerNengBudgetPower": f"{BUDGET_PROBES * E_ANSWERED / SLOT_MS:.0f}", # mW at this slot
-        "pacerNengNomPower": f"{NOMINAL_PROBES * E_ANSWERED / SLOT_MS:.0f}",   # mW
+        "prefaceNengBudgetSlot": f"{BUDGET_PROBES * E_ANSWERED / 1000.0:.2f}",   # mJ per slot
+        "prefaceNengNomSlot": f"{NOMINAL_PROBES * E_ANSWERED / 1000.0:.2f}",     # mJ per slot
+        "prefaceNengBudgetPower": f"{BUDGET_PROBES * E_ANSWERED / SLOT_MS:.0f}", # mW at this slot
+        "prefaceNengNomPower": f"{NOMINAL_PROBES * E_ANSWERED / SLOT_MS:.0f}",   # mW
         # the airtime a probe occupies, which bounds how many fit in a slot
-        "pacerNengAirtime": f"{airtime:.1f}",
-        "pacerNengSlotMin": f"{NOMINAL_PROBES * airtime:.0f}",   # ms a slot must span
-        "pacerNengSlotMs": f"{SLOT_MS:.0f}",
-        "pacerNengItx": f"{I_TX_MA:.1f}",
-        "pacerNengIrx": f"{I_RX_MA:.1f}",
-        "pacerNengIlisten": f"{I_LISTEN_MA:.1f}",
-        "pacerNengTschSlot": f"{TSCH_SLOT_MS:.0f}",
+        "prefaceNengAirtime": f"{airtime:.1f}",
+        "prefaceNengSlotMin": f"{NOMINAL_PROBES * airtime:.0f}",   # ms a slot must span
+        "prefaceNengSlotMs": f"{SLOT_MS:.0f}",
+        "prefaceNengItx": f"{I_TX_MA:.1f}",
+        "prefaceNengIrx": f"{I_RX_MA:.1f}",
+        "prefaceNengIlisten": f"{I_LISTEN_MA:.1f}",
+        "prefaceNengTschSlot": f"{TSCH_SLOT_MS:.0f}",
     }
     # ---- battery life at the nominal operating point --------------------------------------
     # Radio energy the policy spends on probing, only: sleep, sensing and everything the
@@ -107,9 +107,15 @@ def main():
     # Each row ends in a comment char to swallow the newline -- except the last, whose comment
     # would otherwise swallow the closing brace of the \newcommand itself.
     rows[-1] = rows[-1].rstrip("%")
-    m["pacerNengBatteryRows"] = "\n".join(rows)
-    m["pacerNengCellMah"] = f"{CELL_MAH:.0f}"
-    m["pacerNengTdSlots"] = str(TD_SLOTS)
+    m["prefaceNengBatteryRows"] = "\n".join(rows)
+    m["prefaceNengCellMah"] = f"{CELL_MAH:.0f}"
+    # Section III-E's prose quotes two of these rows by name. Emit them separately so the
+    # sentence cannot drift from the table when a constant above changes.
+    for slot_ms, tag in ((10.0, "TenMs"), (1000.0, "OneSec")):
+        d = CELL_MAH / ((NOMINAL_PROBES * E_ANSWERED / slot_ms) / V_SUPPLY) / 24.0
+        m[f"prefaceNengLife{tag}"] = f"{d:.1f}" if d < 10 else f"{d:.0f}"
+        m[f"prefaceNengLife{tag}Months"] = f"{d / 30.44:.0f}"
+    m["prefaceNengTdSlots"] = str(TD_SLOTS)
 
     lines = ["% Probe energy in real units, generated by results/paper/make_energy_numbers.py.",
              "% A conversion from published per-state currents, not a measurement.",
@@ -117,7 +123,7 @@ def main():
     for k in sorted(m):
         lines.append(f"\\newcommand{{\\{k}}}{{{m[k]}}}")
         print(f"  {k} = {m[k]}")
-    dst = OUT.parent.parent / "python_code" / "2026_Forwarding" / "results" / "pacer-energy.tex"
+    dst = OUT.parent.parent / "python_code" / "2026_Forwarding" / "results" / "preface-energy.tex"
     dst.write_text("\n".join(lines) + "\n")
     print(f"\nwrote {dst} ({len(m)} macros)")
 

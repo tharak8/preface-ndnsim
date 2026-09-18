@@ -1,5 +1,5 @@
-"""E2 -- Cost of learning (headline experiment): oracle-parameter PACER,
-learning PACER (cold start, uninformative priors: N_D_ESTIMATOR="postsuccess"
+"""E2 -- Cost of learning (headline experiment): oracle-parameter PreFACE,
+learning PreFACE (cold start, uninformative priors: N_D_ESTIMATOR="postsuccess"
 means d_hat AND n_hat both start at D_HAT_PRIOR=0.5 with no held-awake
 configuration phase at all -- Change 2 removed the config-phase subsidy;
 rho_hat starts at 0), FRESH, and LA, over the same T_SLOTS=20000 horizon.
@@ -24,9 +24,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.config import forwarding_suite
-from pacer.engine import FRESH, LA, LEARNED, ORACLE, calibrate_lambda, run_simulation
-from pacer.world import make_world
+from preface.config import forwarding_suite
+from preface.engine import FRESH, LA, LEARNED, ORACLE, calibrate_lambda, run_simulation
+from preface.world import make_world
 
 from .common import N_SEEDS_DEFAULT, series_dual, write_csv
 

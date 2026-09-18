@@ -1,7 +1,7 @@
-"""fig:curves -- service delivered at a given energy budget, PACER against stock NFD.
+"""fig:curves -- service delivered at a given energy budget, PreFACE against stock NFD.
 
 Each scheme trades energy for service through one knob, so comparing them at a single setting
-each would let that choice decide the answer. PACER's knob is the price lambda. BestRoute's is
+each would let that choice decide the answer. PreFACE's knob is the price lambda. BestRoute's is
 its retransmission-suppression interval: with requests for one content aggregating into a
 single PIT entry, that interval decides how often a still-unsatisfied entry is forwarded again,
 which is exactly its energy dial.
@@ -26,7 +26,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 from harness import BASE, LAM_FIXED, OUT, SEEDS, WORLD_SEED, flags_for, run_sim
 
-# PACER's frontier: lambda from "price nothing" to "price almost everything out"
+# PreFACE's frontier: lambda from "price nothing" to "price almost everything out"
 LAMBDAS = [0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.593, 2.0, 2.5, 3.0, 4.0]
 # BestRoute's frontier: the suppression interval, in ms
 RETX_MS = [10, 20, 40, 80, 160, 320, 640]
@@ -42,7 +42,7 @@ KEYS = ["arm", "X", "seed", "rc", "wall_s", "issued", "served", "hits", "SAT", "
 def jobs_all():
     out = []
     for lam in LAMBDAS:
-        out += [("pacer", lam, s) for s in SEEDS]
+        out += [("preface", lam, s) for s in SEEDS]
     for ms in RETX_MS:
         out += [("best-route", ms, s) for s in SEEDS]
     # the deployed operating points
@@ -54,7 +54,7 @@ def jobs_all():
 
 def run_one(job):
     arm, x, seed = job
-    if arm == "pacer":
+    if arm == "preface":
         f = flags_for("proposed", x, seed)
     elif arm == "la":
         f = flags_for("la", LAM_FIXED["la"], seed)

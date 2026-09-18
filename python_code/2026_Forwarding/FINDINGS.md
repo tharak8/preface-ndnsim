@@ -1,10 +1,10 @@
-# FINDINGS: Reconciling the PACER simulator with the paper's stated model
+# FINDINGS: Reconciling the PreFACE simulator with the paper's stated model
 
 This is the audit response for the four changes requested. Each claim in the task was
 checked against the actual source before anything was changed (details in-conversation);
 all checked out as described, with one scope caveat: the CALU-vs-LU comparison mentioned
-under Change 1 doesn't exist in this codebase (that's `MACLaRN_caching2.ipynb`'s own
-comparison, never ported here — `pacer/`'s learning components are suite-agnostic and
+under Change 1 doesn't exist in this codebase (that's `PreFACE_caching2.ipynb`'s own
+comparison, never ported here — `preface/`'s learning components are suite-agnostic and
 the physics fix applies to them too, but there is no caching-suite experiment to re-run).
 
 All post-fix numbers are in `results_learning_v2/` (new directory; neither
@@ -13,7 +13,7 @@ before/after diff, covering every policy column in every shared CSV (not just
 `Y_proposed`), is in `results_learning_v2/forwarding/full_diff_report.txt`.
 
 **Headline: this was not a cosmetic fix.** Fixing the duty-cycle physics changes which
-policy wins, not just by how much. Oracle-PACER's SAT advantage over FRESH — the paper's
+policy wins, not just by how much. Oracle-PreFACE's SAT advantage over FRESH — the paper's
 central comparison — **erodes and reverses at large catalogue size** once both policies
 face the same physically-correct duty-cycle process. This shows up independently in two
 different sweeps (E5's original producer sweep and P4's fixed-ratio version), so it is
@@ -27,7 +27,7 @@ task's own instruction.
 **Confirmed exactly as described.** `forward_step_core` drew `state.hidden_on[c]` fresh
 on first touch of each episode and `SimState._delete_episode` discarded it on close;
 `forward_step_la` already read `world.PERIOD_ON[c, period_index(...)]`, the real
-calendar. Fixed in `pacer/engine.py`:
+calendar. Fixed in `preface/engine.py`:
 
 - Hidden state is now a pure lookup (`world.PERIOD_ON[c, k]`), computed fresh at every
   probe from the current slot — nothing to cache, nothing to invalidate incorrectly.
@@ -66,7 +66,7 @@ it does:
 
 | metric (forwarding baseline, target energy 2.0) | pre-fix | post-fix |
 |---|---|---|
-| oracle-PACER final cumulative SAT (E2, t=20000) | 0.5596 | 0.4942 |
+| oracle-PreFACE final cumulative SAT (E2, t=20000) | 0.5596 | 0.4942 |
 | FRESH final cumulative SAT (E2, t=20000) | 0.4401 | 0.4081 |
 | LA final cumulative SAT (E2, t=20000) | 0.3996 | 0.3996 (unchanged — LA already read the real calendar) |
 | calibrated λ (oracle, target 2.0) | 2.5574 (notebook demo) / 2.3376 (E5) | 1.8494 |
@@ -75,7 +75,7 @@ it does:
 LA's numbers are **exactly unchanged** (0.39959585232359435 both times, bit-for-bit) —
 a strong internal-consistency check, since LA never had the bug in the first place.
 
-**The erosion-and-reversal finding.** Two independent sweeps show oracle-PACER's SAT
+**The erosion-and-reversal finding.** Two independent sweeps show oracle-PreFACE's SAT
 margin over FRESH shrinking with catalogue size and crossing over:
 
 *E5's original producer sweep (`C_H=10` fixed, N=10→100):*
@@ -100,24 +100,24 @@ margin over FRESH shrinking with catalogue size and crossing over:
 
 Both sweeps independently show the crossover around N=85–90, so it isn't an artifact of
 either sweep's own confound (E5's confounds C_H ratio with N; P4 controls for it and the
-crossover is still there — slightly earlier, in fact). **Mechanically**: oracle-PACER's
+crossover is still there — slightly earlier, in fact). **Mechanically**: oracle-PreFACE's
 demand-weighted threshold concentrates its now-correctly-scarcer probe budget on
 head-popularity content; FRESH and LA don't demand-weight at all, so as the catalogue
 grows and per-item demand thins out, the head-weighting strategy increasingly abandons
 more and more of the tail outright (`giveup`/never-probed), while FRESH/LA's
-demand-agnostic persistence keeps grinding on whatever they're given. Pre-fix, PACER's
+demand-agnostic persistence keeps grinding on whatever they're given. Pre-fix, PreFACE's
 extra "free" episode-restart chances masked this by inflating its success rate broadly;
-post-fix, that subsidy is gone and the tradeoff PACER makes (concentrate to win big on
+post-fix, that subsidy is gone and the tradeoff PreFACE makes (concentrate to win big on
 the head) shows its real cost on the tail once N is large enough that the tail dominates
 total demand. **This is a genuine, non-cosmetic change to the paper's central claim** —
-PACER is not universally better than FRESH; the advantage is real at the suite's
+PreFACE is not universally better than FRESH; the advantage is real at the suite's
 N=50 baseline and shrinks/reverses well before N=100.
 
 ---
 
 ## Change 2 — joint (d_i, n_i) estimation from run-time data
 
-Implemented in `pacer/estimators.py`: `JointMLEEstimator` (A), `JointMomentsEstimator`
+Implemented in `preface/estimators.py`: `JointMLEEstimator` (A), `JointMomentsEstimator`
 (B), `PostSuccessNHatEstimator` (C), plus the existing `DHatEstimator` kept as the fourth
 ("config_phase") comparison point. Selected via new `SimConfig.N_D_ESTIMATOR` field:
 `"config_phase" | "mle" | "moments" | "postsuccess"` (default: **postsuccess**, the
@@ -288,7 +288,7 @@ After the four changes above, a separate check surfaced that seven files cited d
 in the paper were missing from `results_learning_v2/forwarding/`: `SAT`/`RToF`
 `_targetE_sota`/`_targetE_anticorr` (SOTA and anti-correlation robustness), `diagnostics`
 (Table VI), `fairness` (Sec. IX-M, Jain index), `freshness_reuse` (Sec. IX-J), and
-`Mc_rank`/`waste_energy` (Fig. 5). These come from `MACLaRN_forwarding.ipynb`'s other
+`Mc_rank`/`waste_energy` (Fig. 5). These come from `PreFACE_forwarding.ipynb`'s other
 analyses (cells 29-69) — they were never part of the E1-E5/P1-P4 learning-evaluation
 deliverable list, so they were simply never in scope for the original four changes, but
 being paper-cited they need to exist under the same Change-1-fixed physics as everything
@@ -321,9 +321,9 @@ leak. The threshold was not loosened (that would be tuning until it agrees); the
 now a printed warning with the diagnostic evidence inline, not a hard assertion.
 
 Two pre-existing engine gaps were fixed as part of getting this addendum to run cleanly,
-both applicable beyond this addendum: `_summarize()` in `pacer/engine.py` never populated
+both applicable beyond this addendum: `_summarize()` in `preface/engine.py` never populated
 `mean_probes_per_fetch` (present in the original notebook's diagnostics output but omitted
-during the initial port to `pacer/`) — added the field; the full 29-test suite was
+during the initial port to `preface/`) — added the field; the full 29-test suite was
 re-run afterward to confirm no regression before re-running any experiment.
 
 ## What was not done
@@ -333,7 +333,7 @@ re-run afterward to confirm no regression before re-running any experiment.
 - P1's degraded λ*=dJ*/dB match and P3's analytical-model gap are flagged as open
   questions, not resolved — re-deriving Prop. 2's closed form for period-held-state
   physics is a bigger undertaking than this pass's four requested changes.
-- Both notebooks (`MACLaRN_forwarding_learning.ipynb`,
-  `MACLaRN_forwarding_learning_experiments.ipynb`) are updated and re-executed to match
+- Both notebooks (`PreFACE_forwarding_learning.ipynb`,
+  `PreFACE_forwarding_learning_experiments.ipynb`) are updated and re-executed to match
   every change above — see the notebooks themselves for the same numbers shown inline
   with real output, and `results_learning_v2/` for the full CSV set.

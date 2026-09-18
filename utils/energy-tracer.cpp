@@ -5,7 +5,7 @@
 
 #include "energy-tracer.hpp"
 
-#include "ns3/ndnSIM/NFD/daemon/fw/pacer-strategy.hpp"
+#include "ns3/ndnSIM/NFD/daemon/fw/preface-strategy.hpp"
 
 #include "ns3/log.h"
 #include "ns3/simulator.h"
@@ -44,7 +44,7 @@ EnergyTracer::EnergyTracer(Ptr<Node> node, double currentSleepA, double currentI
 }
 
 void
-EnergyTracer::ConnectStrategy(nfd::fw::PacerStrategy& strategy)
+EnergyTracer::ConnectStrategy(nfd::fw::PrefaceStrategy& strategy)
 {
   strategy.afterProbeSent.connect([this](const ::ndn::Name& name) { OnProbeSent(name); });
   strategy.afterProbeOutcome.connect(

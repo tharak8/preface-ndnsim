@@ -12,7 +12,7 @@ index dd0506097..d67e513d2 100644
 -  // For further study:  how to support these methods somehow, such as
 -  // inventing a fake ethertype and packet tag for McpsDataRequest
 -  NS_LOG_WARN ("Unsupported; use LrWpan MAC APIs instead");
-+  // [ndnSIM MACLaRN patch, see PATCHES.md] This used to be an unconditional NS_LOG_WARN
++  // [ndnSIM PreFACE patch, see PATCHES.md] This used to be an unconditional NS_LOG_WARN
 +  // no-op ("Unsupported; use LrWpan MAC APIs instead"), which silently discarded every
 +  // promiscuous-mode registration -- including ndnSIM's NetDeviceTransport, which registers
 +  // this way on every device type it's given, lr-wpan included. Actually store it, as
@@ -31,7 +31,7 @@ index dd0506097..d67e513d2 100644
 +                   ? BuildPseudoMacAddress (params.m_srcPanId, params.m_srcAddr)
 +                   : Address (params.m_srcExtAddr);
 +
-+  // [ndnSIM MACLaRN patch, see PATCHES.md] Prefer the promiscuous callback when one is
++  // [ndnSIM PreFACE patch, see PATCHES.md] Prefer the promiscuous callback when one is
 +  // registered (previously never possible -- see SetPromiscReceiveCallback() above). A raw
 +  // 802.15.4 frame carries no ethertype/protocol field the way Ethernet/PPP framing does, so
 +  // there is no real protocol number to report; 0x7777 is ns3::ndn::L3Protocol::
@@ -60,7 +60,7 @@ index 437165e1d..100a76a4f 100644
    ReceiveCallback m_receiveCallback;
  
 +  /**
-+   * [ndnSIM MACLaRN patch] Upper layer promiscuous-mode receive callback. Stock lr-wpan left
++   * [ndnSIM PreFACE patch] Upper layer promiscuous-mode receive callback. Stock lr-wpan left
 +   * SetPromiscReceiveCallback() as an unimplemented stub, so nothing using ns-3's generic
 +   * promiscuous NetDevice API (e.g. ndnSIM's NetDeviceTransport, which registers this way on
 +   * every device type) ever received anything over lr-wpan. See PATCHES.md.

@@ -1,13 +1,13 @@
 ndnSIM
 ======
 
-> **This tree adds PACER** — an energy-budgeted, demand-weighted
+> **This tree adds PreFACE** — an energy-budgeted, demand-weighted
 > threshold-probing forwarding strategy for retrieving transient sensor data from
 > duty-cycled, lossy producers, together with a matching popularity x residual-freshness
 > Content Store policy. **Start at [`TUTORIAL.md`](TUTORIAL.md)** — one guide covering the
 > model, the build, running a first simulation, reading its output, what every source file
 > does, and how the experiment campaign produces the published figures. Then:
-> [`docs/PACER.md`](docs/PACER.md) for a condensed reference;
+> [`docs/PreFACE.md`](docs/PreFACE.md) for a condensed reference;
 > [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md) for the semantics that are easy to get wrong
 > and how each mechanism was checked; and
 > [`docs/PAPER_RESULTS.md`](docs/PAPER_RESULTS.md) for the experiment campaign. Everything

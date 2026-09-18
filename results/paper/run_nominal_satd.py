@@ -1,11 +1,11 @@
 """Deadline-conditioned satisfaction at the nominal point, for tab:headline.
 
-The headline table puts PACER's SAT against BestRoute's on the first results line a reader
+The headline table puts PreFACE's SAT against BestRoute's on the first results line a reader
 sees, and the referee's §3.4 objection is that 0.517 against 0.972 anchors before the reader
 reaches the reversal in §X-E. The fix is to carry SAT_D as a column, which needs the metric for
 all four policies at the nominal point.
 
-curves_runs.csv already has it for PACER, LA and BestRoute -- they are arms of the frontier
+curves_runs.csv already has it for PreFACE, LA and BestRoute -- they are arms of the frontier
 sweep. FRESH is not, so this runs the nominal configuration for the three strategy arms with
 the current binary, which reports SATd. Fifteen runs.
 

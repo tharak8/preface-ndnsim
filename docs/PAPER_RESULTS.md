@@ -7,13 +7,13 @@ published, and what the campaign found.
 ## How a number reaches a figure
 
 ```
-scenario SUMMARY line  ->  results/paper/*.csv  ->  data/*.csv  ->  results/pacer-data.tex  ->  figure
+scenario SUMMARY line  ->  results/paper/*.csv  ->  data/*.csv  ->  results/preface-data.tex  ->  figure
                              run_grid.py           make_paper_csvs.py   tools/inline_data.py
 ```
 
-Every plotted series is inlined into `results/pacer-data.tex`; nothing reads an external results
+Every plotted series is inlined into `results/preface-data.tex`; nothing reads an external results
 directory at build time. Prose numbers travel a parallel path: `make_numbers.py` and its siblings
-emit LaTeX macros into `results/pacer-*.tex`, and the manuscript cites the macro rather than a
+emit LaTeX macros into `results/preface-*.tex`, and the manuscript cites the macro rather than a
 literal. **A number that is not behind a macro will not update when the data does** — that is the
 failure mode this pipeline exists to prevent.
 
@@ -46,7 +46,7 @@ python3 calibrate.py cache mcrank                                 # -> lambda.js
 python3 run_grid.py energy producers cache mcrank --workers 28    # -> runs.csv (resumable)
 python3 verify.py                                                 # protocol checks
 python3 make_paper_csvs.py --dry-run                              # then without --dry-run
-cd ../../python_code/2026_Forwarding && python3 tools/inline_data.py && latexmk -pdf pacer_short
+cd ../../python_code/2026_Forwarding && python3 tools/inline_data.py && latexmk -pdf PreFACE
 ```
 
 Each `*_runs.csv` is one row per run, long format, and is the resume state: re-running a runner
@@ -54,10 +54,10 @@ skips any `(figure, X, arm, seed)` that already succeeded.
 
 **The two-checkout gotcha applies to every rebuild.** `ns-3/src/ndnSIM/` is a separate checkout;
 `./waf` compiles that copy, not the top-level sources. Copy edited files across before building
-(see [`docs/PACER.md`](PACER.md)).
+(see [`docs/PreFACE.md`](PreFACE.md)).
 
 Reproducing from scratch: `test_runners.py`, then `run_all.sh`, then the generators below, then
-`tools/inline_data.py` and `latexmk -pdf pacer_short`.
+`tools/inline_data.py` and `latexmk -pdf PreFACE`.
 
 ## Campaign totals
 
@@ -80,11 +80,11 @@ Generated artefacts, all rebuilt by rerunning their generator:
 | File | Generator | Contents |
 |---|---|---|
 | `data/*.csv` | `make_paper_csvs.py`, `make_curves_caching.py` | the plotted series |
-| `results/pacer-numbers.tex` | `make_numbers.py` | prose macros |
-| `results/pacer-worlds.tex` | `make_worlds_table.py` | the population table |
-| `results/pacer-nfd.tex` | `make_nfd_table.py` | the NFD comparison table |
-| `results/pacer-wake.tex` | `make_wake_numbers.py` | wake-schedule robustness |
-| `results/pacer-referee.tex` | `make_referee_numbers.py` | contention and delay-tail figures |
+| `results/preface-numbers.tex` | `make_numbers.py` | prose macros |
+| `results/preface-worlds.tex` | `make_worlds_table.py` | the population table |
+| `results/preface-nfd.tex` | `make_nfd_table.py` | the NFD comparison table |
+| `results/preface-wake.tex` | `make_wake_numbers.py` | wake-schedule robustness |
+| `results/preface-referee.tex` | `make_referee_numbers.py` | contention and delay-tail figures |
 | `data/PROVENANCE.json` | `make_paper_csvs.py` | per-file column provenance |
 
 `data/PROVENANCE.json` records, per file, which columns are simulator output. The analytical
@@ -98,10 +98,10 @@ are not produced by this simulator either, and the manuscript labels them.
 At matched realised energy (~3.21 probes/slot: this strategy at `lambda=1.0`, BestRoute at its
 shipped 10 ms suppression interval):
 
-| at E = 3.21 probes/slot | PACER | BestRoute | |
+| at E = 3.21 probes/slot | PreFACE | BestRoute | |
 |---|---|---|---|
-| `J` per issued request | 18.80 | 15.85 | PACER +18.6% |
-| `HR` | 0.354 | 0.333 | PACER +6.6% |
+| `J` per issued request | 18.80 | 15.85 | PreFACE +18.6% |
+| `HR` | 0.354 | 0.333 | PreFACE +6.6% |
 | `SAT` | 0.568 | **0.972** | BestRoute far ahead |
 | mean delay (slots) | 0.46 | **83.1** | BestRoute two orders higher |
 | p99 delay (slots) | 5.59 | **669** | 120x |
@@ -147,7 +147,7 @@ promote an item until it has already been served from cache, so a freshly fetche
 popular item enters at the bottom of the ranking.
 
 **A known deviation, with its signature measured.** The Content Store has no active expiry (see
-[`docs/PACER.md`](PACER.md)), so a stale copy occupies a slot it would not occupy in the
+[`docs/PreFACE.md`](PreFACE.md)), so a stale copy occupies a slot it would not occupy in the
 model. That is not uniform across rules:
 
 | hit rate | LRU | LFU | CFPC | LU | CALU |
@@ -207,7 +207,7 @@ such an episode must be deleted immediately.
 
 Two campaigns test assumptions the point-to-point scenario makes.
 
-**A shared medium.** `examples/ndn-pacer-contention.cpp` puts the router and producers on one
+**A shared medium.** `examples/ndn-preface-contention.cpp` puts the router and producers on one
 IEEE 802.15.4 channel with real CSMA-CA. Demand weighting survives — the demand-weighted arm
 beats the best freshness-only configuration at or below its own energy in 7 comparisons of 7 —
 but the per-slot probe lifetime the formulation assumes does not: the contended round-trip time

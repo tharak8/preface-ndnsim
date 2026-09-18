@@ -6,7 +6,7 @@ minimum cache (with PIT-aggregation transients) rather than asserting the
 attribution.
 
 Instrumentation is done via a standalone slot loop (not a change to
-pacer/engine.py) that calls the same route_arrivals/forward_step_core/
+preface/engine.py) that calls the same route_arrivals/forward_step_core/
 expire_cache primitives the shared engine uses, diffing cache_born's key set
 before/after each phase to detect admissions, LRU evictions, and freshness
 expiries without touching the engine's own bookkeeping.
@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from pacer.analytical import analytical_prediction_corrected
-from pacer.config import forwarding_suite
-from pacer.engine import SimState, expire_cache, forward_step_core, route_arrivals
-from pacer.world import make_world
+from preface.analytical import analytical_prediction_corrected
+from preface.config import forwarding_suite
+from preface.engine import SimState, expire_cache, forward_step_core, route_arrivals
+from preface.world import make_world
 
 from .common import N_SEEDS_DEFAULT, write_csv
 
@@ -67,7 +67,7 @@ def instrumented_run(cfg, world, seed):
 def main():
     cfg = forwarding_suite()
     world = make_world(cfg, np.random.default_rng(0))
-    from pacer.engine import ORACLE, calibrate_lambda
+    from preface.engine import ORACLE, calibrate_lambda
     lam = calibrate_lambda(cfg, world, ORACLE, 2.0, seed=0)
     cfg = cfg.with_(LAM=lam)
 
