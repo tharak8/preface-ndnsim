@@ -1,5 +1,5 @@
-"""Producer/demand world generation -- ports cells 3-4 of MACLaRN_forwarding.ipynb
-(D_TRUE/N_LINK draws) and cell 2 of MACLaRN_caching2.ipynb (bimodal N_LINK ramp),
+"""Producer/demand world generation -- ports cells 3-4 of PreFACE_forwarding.ipynb
+(D_TRUE/N_LINK draws) and cell 2 of PreFACE_caching2.ipynb (bimodal N_LINK ramp),
 plus the real T_D-aligned duty-cycle background process used by the LA baseline."""
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ class World:
 
 
 def _bimodal_n_link(low: float, high: float, n: int) -> np.ndarray:
-    """Two ramps meeting at the midpoint -- matches MACLaRN_caching2.ipynb's build_n_link."""
+    """Two ramps meeting at the midpoint -- matches PreFACE_caching2.ipynb's build_n_link."""
     mid = 0.5 * (low + high)
     n_hi = n // 2
     first = np.linspace(high, mid, n_hi)

@@ -25,7 +25,7 @@ Reproduce with `PREFACE_OUTPUT_ROOT=results_v3 python3.11 -m experiments.run_rN_
 
 * `SimConfig.RETENTION` — `"lru"` (default, unchanged behaviour, bit-for-bit)
   or `"lu"` / `"calu"` / `"lfu"`. Needed because **the forwarding simulator
-  never implemented Eq. 11**: `MACLaRN_forwarding.ipynb` cell 10 says so in a
+  never implemented Eq. 11**: `PreFACE_forwarding.ipynb` cell 10 says so in a
   comment ("swapped for a plain recency-based baseline") and the port inherited
   it. Every number in `results/` and `results_learning_v2/` was produced under
   LRU while Algorithm 1 prints the utility rule.

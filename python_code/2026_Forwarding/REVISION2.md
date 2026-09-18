@@ -397,7 +397,7 @@ first evicted. `rho_c R_c` has the item's value available at admission.
 
 ---
 
-# Eighth pass — cross-validation against MACLaRN_caching2.ipynb
+# Eighth pass — cross-validation against PreFACE_caching2.ipynb
 
 The notebook's J panel shows CALU ahead of LU; our engine shows the reverse.
 Cause located in notebook cell 7, `_admit_by_utility`:
@@ -1197,7 +1197,7 @@ test") is withdrawn -- it does now.
 
 # Twentieth pass — cosmetic pass against the compiled PDF
 
-Reviewed the author's build (TGCN_25_MACLaRN.pdf, 18 pp). Four rendering
+Reviewed the author's build (TGCN_25_PreFACE.pdf, 18 pp). Four rendering
 defects, three of them text collisions that would have reached a reviewer.
 
 1. **R_D/T_D table overflowed its column and printed on top of the facing

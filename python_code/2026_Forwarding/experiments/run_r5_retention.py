@@ -2,7 +2,7 @@
 under the corrected simulator, at the forwarding suite's parameters.
 
 Finding first, because it changes how Section IX-I must be read: the forwarding
-simulator does not implement Eq. 11 at all. MACLaRN_forwarding.ipynb cell 10 is
+simulator does not implement Eq. 11 at all. PreFACE_forwarding.ipynb cell 10 is
 explicit -- "popularity-freshness retention / Eq. 11; swapped for a plain
 recency-based baseline" -- and the port inherited it, so every forwarding-suite
 number was produced with LRU retention and unconditional admission while

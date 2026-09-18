@@ -1,5 +1,5 @@
 """P4 -- Producer sweep at fixed cache ratio. The existing producer sweep
-(MACLaRN_forwarding.ipynb cell 53) holds C_H=10 fixed while N goes 10->100,
+(PreFACE_forwarding.ipynb cell 53) holds C_H=10 fixed while N goes 10->100,
 so the cache/catalogue ratio falls from 1.0 to 0.1 and N vs. that ratio are
 confounded -- any trend could be "more producers" or "relatively less cache".
 Re-run with C_H = 0.2*N (constant ratio, matching the baseline's own

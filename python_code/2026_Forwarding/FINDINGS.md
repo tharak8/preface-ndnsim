@@ -3,7 +3,7 @@
 This is the audit response for the four changes requested. Each claim in the task was
 checked against the actual source before anything was changed (details in-conversation);
 all checked out as described, with one scope caveat: the CALU-vs-LU comparison mentioned
-under Change 1 doesn't exist in this codebase (that's `MACLaRN_caching2.ipynb`'s own
+under Change 1 doesn't exist in this codebase (that's `PreFACE_caching2.ipynb`'s own
 comparison, never ported here — `preface/`'s learning components are suite-agnostic and
 the physics fix applies to them too, but there is no caching-suite experiment to re-run).
 
@@ -288,7 +288,7 @@ After the four changes above, a separate check surfaced that seven files cited d
 in the paper were missing from `results_learning_v2/forwarding/`: `SAT`/`RToF`
 `_targetE_sota`/`_targetE_anticorr` (SOTA and anti-correlation robustness), `diagnostics`
 (Table VI), `fairness` (Sec. IX-M, Jain index), `freshness_reuse` (Sec. IX-J), and
-`Mc_rank`/`waste_energy` (Fig. 5). These come from `MACLaRN_forwarding.ipynb`'s other
+`Mc_rank`/`waste_energy` (Fig. 5). These come from `PreFACE_forwarding.ipynb`'s other
 analyses (cells 29-69) — they were never part of the E1-E5/P1-P4 learning-evaluation
 deliverable list, so they were simply never in scope for the original four changes, but
 being paper-cited they need to exist under the same Change-1-fixed physics as everything
@@ -333,7 +333,7 @@ re-run afterward to confirm no regression before re-running any experiment.
 - P1's degraded λ*=dJ*/dB match and P3's analytical-model gap are flagged as open
   questions, not resolved — re-deriving Prop. 2's closed form for period-held-state
   physics is a bigger undertaking than this pass's four requested changes.
-- Both notebooks (`MACLaRN_forwarding_learning.ipynb`,
-  `MACLaRN_forwarding_learning_experiments.ipynb`) are updated and re-executed to match
+- Both notebooks (`PreFACE_forwarding_learning.ipynb`,
+  `PreFACE_forwarding_learning_experiments.ipynb`) are updated and re-executed to match
   every change above — see the notebooks themselves for the same numbers shown inline
   with real output, and `results_learning_v2/` for the full CSV set.

@@ -7,7 +7,7 @@ The comprehensive before/after diff across ALL policy columns (not just
 Y_proposed) is built separately by build_diff_report.py once every experiment
 has been regenerated.
 
-Sweep protocol matches MACLaRN_forwarding.ipynb cells 44-58 exactly:
+Sweep protocol matches PreFACE_forwarding.ipynb cells 44-58 exactly:
   - LAM for proposed/FRESH/learned is calibrated *once*, at the baseline
     scenario, then held fixed across every sweep point.
   - Producers are sliced from a shared master pool (experiments.common.

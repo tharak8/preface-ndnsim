@@ -10,7 +10,7 @@ s=0 is not merely "fair" the way it is elsewhere in this codebase -- it
 should make the two policies' decisions coincide exactly (up to sampling
 noise and tie-breaking on equal gains), and SAT/HR should tie.
 
-The existing skew sweep (MACLaRN_forwarding.ipynb cell 60) calibrates LAM
+The existing skew sweep (PreFACE_forwarding.ipynb cell 60) calibrates LAM
 *once*, at the S_BASE=0.8 baseline, and holds it fixed across the whole skew
 sweep including s=0 -- so at s=0 specifically, lambda_p/RHO_const generally
 does NOT equal lambda_f (both were tuned for the s=0.8 popularity shape),

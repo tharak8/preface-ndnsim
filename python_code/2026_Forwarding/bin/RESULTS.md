@@ -2,7 +2,7 @@
 
 This document summarizes what was found for each experiment. Full numbers are in
 `results_learning/`; methodology and design decisions are documented as comments in
-`preface/` and `experiments/`. Code is a from-scratch port of `MACLaRN_forwarding.ipynb`
+`preface/` and `experiments/`. Code is a from-scratch port of `PreFACE_forwarding.ipynb`
 into a testable package (`preface/`), not a notebook edit — the original notebooks are
 untouched and `results/` was never written to.
 

@@ -2,7 +2,7 @@
 compute_M implied by the threshold's stopping rule, and the "Pass 3"
 contention-corrected SAT/HR/J_norm prediction (priority-rationed for
 proposed, uniform-rationed for FRESH). Verbatim port of
-MACLaRN_forwarding.ipynb cell 49, promoted to a shared module (previously
+PreFACE_forwarding.ipynb cell 49, promoted to a shared module (previously
 duplicated across the E5/P3/P4 experiment scripts).
 
 compute_M is a pure function of the belief-update recursion (Eqs. 9-11) and

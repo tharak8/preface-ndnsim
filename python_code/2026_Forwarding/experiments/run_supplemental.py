@@ -1,4 +1,4 @@
-"""Supplemental forwarding-suite files from MACLaRN_forwarding.ipynb's other
+"""Supplemental forwarding-suite files from PreFACE_forwarding.ipynb's other
 analyses (cells 29-69) -- never part of the E1-E5/P1-P4 learning-evaluation
 deliverable list, but cited in the paper (targetE_sota/anticorr, diagnostics
 = Table VI, fairness = Sec. IX-M Jain index, freshness_reuse = Sec. IX-J,

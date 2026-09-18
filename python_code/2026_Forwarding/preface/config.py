@@ -28,7 +28,7 @@ class SimConfig:
     D_HIGH: float = 0.9
     N_LINK_LOW: float = 0.5
     N_LINK_HIGH: float = 0.95
-    N_LINK_BIMODAL: bool = False   # caching suite: two ramps meeting at the midpoint (matches MACLaRN_caching2)
+    N_LINK_BIMODAL: bool = False   # caching suite: two ramps meeting at the midpoint (matches PreFACE_caching2)
     R_D: int | None = None         # caching suite's residual-freshness cap for *cached* copies; None -> use T_D
 
     # --- estimation (Part 1) ---
@@ -58,7 +58,7 @@ class SimConfig:
                                     # request count, a freshness gate against
                                     # an EWMA of the mean FreshnessPeriod, and
                                     # LRU replacement.
-                                    # DEFAULT IS "lru" ON PURPOSE: both MACLaRN_forwarding.ipynb (cell 10,
+                                    # DEFAULT IS "lru" ON PURPOSE: both PreFACE_forwarding.ipynb (cell 10,
                                     # "popularity-freshness retention / Eq. 11; swapped for a plain
                                     # recency-based baseline") and this port's original _admit_to_cache
                                     # evict by recency with unconditional admission, so every number in

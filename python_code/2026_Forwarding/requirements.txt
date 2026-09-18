@@ -2,7 +2,7 @@
 #
 # This is everything preface/, experiments/, tests/ and tools/ actually import.
 # The checked-in .venv additionally carries a full JupyterLab stack (~330 MB)
-# that only the MACLaRN_*.ipynb notebooks need; see requirements-notebooks.txt.
+# that only the PreFACE_*.ipynb notebooks need; see requirements-notebooks.txt.
 #
 #   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 #

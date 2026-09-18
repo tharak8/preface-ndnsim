@@ -58,8 +58,8 @@
       0.5,
       0.95
     ],
-    "d_i_n_i_distribution": "i.i.d. Uniform on the given range per producer (MACLaRN_forwarding.ipynb cell 3)",
-    "source": "MACLaRN_forwarding.ipynb cells 2-3 (N, C, GAMMA, S, T_D, C_ENERGY, B, C_H, T_SLOTS, D_TRUE, N_LINK)"
+    "d_i_n_i_distribution": "i.i.d. Uniform on the given range per producer (PreFACE_forwarding.ipynb cell 3)",
+    "source": "PreFACE_forwarding.ipynb cells 2-3 (N, C, GAMMA, S, T_D, C_ENERGY, B, C_H, T_SLOTS, D_TRUE, N_LINK)"
   },
   "caching_suite": {
     "N": 100,
@@ -97,8 +97,8 @@
       0.01,
       0.8
     ],
-    "d_i_n_i_distribution": "d_i fixed at 0.5 for every producer (D_LOW=D_HIGH); n_i is NOT i.i.d. -- two linspace ramps from N_LINK_HIGH down to the midpoint and from N_LINK_LOW up to the midpoint, concatenated (MACLaRN_caching2.ipynb cell 2's build_n_link), i.e. a bimodal, rank-correlated link-quality profile, not a random draw.",
-    "source": "MACLaRN_caching2.ipynb cells 1-2",
+    "d_i_n_i_distribution": "d_i fixed at 0.5 for every producer (D_LOW=D_HIGH); n_i is NOT i.i.d. -- two linspace ramps from N_LINK_HIGH down to the midpoint and from N_LINK_LOW up to the midpoint, concatenated (PreFACE_caching2.ipynb cell 2's build_n_link), i.e. a bimodal, rank-correlated link-quality profile, not a random draw.",
+    "source": "PreFACE_caching2.ipynb cells 1-2",
     "usage_note": "Listed here per the Part 2 spec ('Two configurations') but not exercised by any CSV in this deliverable: every E1-E5/P1-P4 output is a forwarding-suite artifact (file names and the task's own experiment list are forwarding-only); the learned estimators/engine are suite-agnostic and would apply unchanged if a caching-suite learning experiment were added later."
   },
   "learning_defaults": {
@@ -112,7 +112,7 @@
     "D_MIN_note": "spec-mandated default (0.05); NOT tuned even though it is empirically a weak remedy at this suite's energy scale -- see FINDINGS.md E4.",
     "EPS_A": 5.0,
     "EPS_B": 100.0,
-    "EPS_note": "not spec-mandated (unlike D_MIN); tuned so expected total exploration probes over a 20k-slot horizon is a multiple of N -- see pacer/config.py.",
+    "EPS_note": "not spec-mandated (unlike D_MIN); tuned so expected total exploration probes over a 20k-slot horizon is a multiple of N -- see preface/config.py.",
     "explore_default_for_E2_E3_E5_headline_series": "epsilon",
     "explore_identify_note": "Change 3 adds a fourth EXPLORE mode, 'identify': deterministically forces a second probe on any pending producer stuck at exactly one pre-confirmation probe this period with no success yet, until it reaches M>=2 at least once -- a targeted identifiability remedy, distinct from epsilon's random coverage. Compared against none/floor/epsilon in E4; not used as any other experiment's default."
   },

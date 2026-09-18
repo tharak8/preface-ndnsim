@@ -3,7 +3,7 @@
 decision parameters come from* rather than hardcoded globals -- this is what
 lets the oracle-equivalence unit test (tests/test_engine.py) hold exactly.
 
-Faithful port of MACLaRN_forwarding.ipynb's forward_step / forward_step_fresh /
+Faithful port of PreFACE_forwarding.ipynb's forward_step / forward_step_fresh /
 forward_step_vanilla / forward_step_la (cells 11, 17, 25, 36), restructured
 around explicit SimConfig/World/SimState instead of module globals.
 
@@ -861,7 +861,7 @@ def calibrate_lambda(
     iters: int = 12,
 ) -> float:
     """Bisection search for the LAM that drives `policy`'s mean energy/slot to
-    `target_energy` (port of MACLaRN_forwarding.ipynb's calibrate_lambda, cell 22).
+    `target_energy` (port of PreFACE_forwarding.ipynb's calibrate_lambda, cell 22).
 
     Needed because LAM=2.0 is only a *default*, calibrated in the original
     notebook for oracle information; reusing it unmodified for a policy whose

@@ -58,7 +58,7 @@ _D_TRUE_MASTER, _N_LINK_MASTER, _OFFSET_MASTER, _PERIOD_ON_MASTER = _build_maste
 
 def sliced_world(cfg) -> World:
     """Slice the first cfg.N producers from a shared master pool (mirrors
-    MACLaRN_forwarding.ipynb cell 44's set_scenario), so a producer-count
+    PreFACE_forwarding.ipynb cell 44's set_scenario), so a producer-count
     sweep only adds producers rather than resampling everyone. Used by any
     experiment that sweeps N (E5's producers axis, P4)."""
     D_TRUE = _D_TRUE_MASTER[: cfg.N]

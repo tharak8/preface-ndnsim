@@ -1,7 +1,7 @@
 """Emits sim_config.json: the forwarding/caching suite parameter blocks
 (including the d_i/n_i ranges, which the task flagged as not currently
-recorded anywhere in the notebooks -- confirmed against MACLaRN_forwarding.ipynb
-cell 3 and MACLaRN_caching2.ipynb cell 2), plus seed counts, horizon, warm-up
+recorded anywhere in the notebooks -- confirmed against PreFACE_forwarding.ipynb
+cell 3 and PreFACE_caching2.ipynb cell 2), plus seed counts, horizon, warm-up
 policy, and the error-bar convention, for every new experiment in this
 deliverable.
 """
@@ -86,8 +86,8 @@ def main():
             "PROBE_BUDGET": fwd.PROBE_BUDGET,
             "d_i_range": [fwd.D_LOW, fwd.D_HIGH],
             "n_i_range": [fwd.N_LINK_LOW, fwd.N_LINK_HIGH],
-            "d_i_n_i_distribution": "i.i.d. Uniform on the given range per producer (MACLaRN_forwarding.ipynb cell 3)",
-            "source": "MACLaRN_forwarding.ipynb cells 2-3 (N, C, GAMMA, S, T_D, C_ENERGY, B, C_H, T_SLOTS, D_TRUE, N_LINK)",
+            "d_i_n_i_distribution": "i.i.d. Uniform on the given range per producer (PreFACE_forwarding.ipynb cell 3)",
+            "source": "PreFACE_forwarding.ipynb cells 2-3 (N, C, GAMMA, S, T_D, C_ENERGY, B, C_H, T_SLOTS, D_TRUE, N_LINK)",
         },
         "caching_suite": {
             **{f.name: getattr(cache, f.name) for f in dataclasses.fields(cache)},
@@ -97,10 +97,10 @@ def main():
             "d_i_n_i_distribution": (
                 "d_i fixed at 0.5 for every producer (D_LOW=D_HIGH); n_i is NOT i.i.d. -- two "
                 "linspace ramps from N_LINK_HIGH down to the midpoint and from N_LINK_LOW up to "
-                "the midpoint, concatenated (MACLaRN_caching2.ipynb cell 2's build_n_link), "
+                "the midpoint, concatenated (PreFACE_caching2.ipynb cell 2's build_n_link), "
                 "i.e. a bimodal, rank-correlated link-quality profile, not a random draw."
             ),
-            "source": "MACLaRN_caching2.ipynb cells 1-2",
+            "source": "PreFACE_caching2.ipynb cells 1-2",
             "usage_note": (
                 "Listed here per the Part 2 spec ('Two configurations') but not exercised by any "
                 "CSV in this deliverable: every E1-E5/P1-P4 output is a forwarding-suite artifact "
