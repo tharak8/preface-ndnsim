@@ -47,13 +47,15 @@ def mean(rows, field):
 
 def main():
     runs = load(OUT / "runs.csv", lambda r: (r["figure"], r["X"], r["arm"]))
+    nom_sat_raw: dict[str, float] = {}
 
     # --- the nominal operating point: the energy sweep at B=5, which is the suite default ---
     for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
         rows = runs.get(("energy", "5", arm), [])
         if not rows:
             continue
-        put(f"nomSAT{tag}", mean(rows, "SAT"))
+        nom_sat_raw[tag] = mean(rows, "SAT")
+        put(f"nomSAT{tag}", nom_sat_raw[tag])
         put(f"nomHR{tag}", mean(rows, "HR"))
         put(f"nomRToF{tag}", mean(rows, "RToF"), "{:.1f}")
         # Two delays, over two populations of deliveries, and the paper reports both.
@@ -385,9 +387,16 @@ def main():
                 put(f"dep{tag}Energy", deployed[name]["E"], "{:.2f}")
                 put(f"dep{tag}SAT", deployed[name]["SAT"])
 
-    # --- tab:headline's SAT_D column, from the dedicated nominal runs ---------------------
+    # --- tab:headline's SAT_D column ------------------------------------------------------
     # A policy whose delay sits far inside the deadline loses nothing to it, so SAT_D and SAT
     # coincide; BestRoute's do not, and that contrast is the point of carrying the column.
+    #
+    # SAT_D is only measured in the dedicated nominal_satd runs (5 seeds), while the rest of
+    # the row comes from the energy sweep at B=5 (10 seeds). Publishing the two means straight
+    # put SAT_D 0.0006 ABOVE SAT for two arms, which the definition forbids: SAT_D counts a
+    # subset of what SAT counts. The seed sets, not the metrics, disagreed. So measure the
+    # DEADLINE GAP (SAT - SAT_D) on the runs that carry both, and apply it to the row's own
+    # SAT. The gap is the quantity the column exists to show, and the row stays on one run set.
     satd = OUT / "nominal_satd.csv"
     if satd.exists():
         rows = defaultdict(list)
@@ -395,8 +404,11 @@ def main():
             if r["rc"] == "0":
                 rows[r["arm"]].append(r)
         for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
-            if rows[arm]:
-                put(f"nomSATd{tag}", mean(rows[arm], "SATd"))
+            if rows[arm] and tag in nom_sat_raw:
+                gap = mean(rows[arm], "SAT") - mean(rows[arm], "SATd")
+                assert gap >= -1e-9, f"SAT_D exceeds SAT on {arm}: gap={gap}"
+                put(f"nomSATd{tag}", nom_sat_raw[tag] - gap)
+                put(f"nomSATdGap{tag}", gap, "{:.4f}")
 
     # --- run accounting, for the methods section ---
     put("nSeeds", len(SEEDS))
