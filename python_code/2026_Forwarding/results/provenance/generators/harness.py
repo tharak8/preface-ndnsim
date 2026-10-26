@@ -53,13 +53,17 @@ def binary() -> Path:
     raise SystemExit(f"no ndn-preface-simulation binary found; looked in {_BUILD}")
 
 
-# forwarding_suite(): N=50, C=200, GAMMA=0.05, S=0.8, T_D=40, B=5, C_H=10, T_SLOTS=20000.
+# forwarding_suite(): N=50, C=200, GAMMA=0.05, S=0.8, T_D=40, C_H=10, T_SLOTS=20000, and one
+# radio that makes one transmission per minislot (probeBudget = radioCap = 1). Campaigns
+# recorded before 2026-10-23 ran B=5 probes per slot; see docs/PAPER_RESULTS.md.
 BASE = dict(nProducers=50, nConsumers=200, gamma=0.05, zipfS=0.8, slotMs=10, tdSlots=40,
-            nSlots=20000, cacheSize=10, probeBudget=5, cachePolicy="lru")
+            nSlots=20000, cacheSize=10, probeBudget=1, radioCap=1, cachePolicy="lru")
 
-# run_r6_analytical.py's LAM_PROPOSED/LAM_FRESH: E5's baseline calibration, held fixed across
-# the fixed-lambda sweeps.
-LAM_FIXED = {"proposed": 1.5930, "fresh": 12.2131, "la": 2.0}
+# The baseline calibration held fixed across the fixed-lambda sweeps: each arm's lambda bisected
+# at the nominal point to the nominal energy target (spec.NOMINAL_ENERGY, 0.4 probes/minislot),
+# lambda.json["nominal:0.4:<arm>"], calibrate.py, 2026-10-23. (The B=5 campaign held E5's
+# 1.5930 / 12.2131.) LA has no price, so its entry is inert.
+LAM_FIXED = {"proposed": 3.3142, "fresh": 20.9045, "la": 2.0}
 
 WORLD_SEED = 1          # the single producer population every forwarding sweep runs on
 SEEDS = list(range(1, 11))   # traffic realisations (Python's seed=0..9)

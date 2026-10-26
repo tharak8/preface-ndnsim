@@ -36,6 +36,8 @@
 #include "table/cs.hpp"
 #include "table/measurements.hpp"
 #include "table/strategy-choice.hpp"
+
+#include <deque>
 #include "table/dead-nonce-list.hpp"
 #include "table/network-region-table.hpp"
 
@@ -63,6 +65,30 @@ public:
   getCounters() const
   {
     return m_counters;
+  }
+
+  /** \brief One radio, one transmission per minislot (the PreFACE system model).
+   *
+   *  At most \p cap Interests leave on non-local faces within each slot of length \p slot;
+   *  any further Interest waits, first in first out, for the next slot with room, as on a
+   *  single half-duplex radio. A queued Interest whose PIT entry has meanwhile been satisfied
+   *  or erased is discarded unsent. \p cap = 0 disables the gate, which is the default, so
+   *  every node other than the one the scenario configures is unaffected.
+   */
+  void
+  setUpstreamSlotCap(size_t cap, time::nanoseconds slot);
+
+  /// Interests the gate held back to a later slot, and Interests it discarded unsent.
+  uint64_t
+  getRadioDeferred() const
+  {
+    return m_radioDeferred;
+  }
+
+  uint64_t
+  getRadioDiscarded() const
+  {
+    return m_radioDiscarded;
   }
 
   fw::UnsolicitedDataPolicy&
@@ -255,6 +281,29 @@ NFD_PUBLIC_WITH_TESTS_ELSE_PRIVATE:
   Config m_config;
 
 private:
+  /** \brief send on \p egress now if this slot has room, else queue for a later slot */
+  void
+  radioSend(const Interest& interest, Face& egress, const shared_ptr<pit::Entry>& pitEntry);
+
+  void
+  radioDrain();
+
+  struct RadioItem
+  {
+    Interest interest;
+    Face* egress;
+    weak_ptr<pit::Entry> pitEntry;
+  };
+
+  size_t m_radioCap = 0;
+  time::nanoseconds m_radioSlot{0};
+  int64_t m_radioSlotIndex = -1;
+  size_t m_radioUsed = 0;
+  std::deque<RadioItem> m_radioQueue;
+  bool m_radioDrainPending = false;
+  uint64_t m_radioDeferred = 0;
+  uint64_t m_radioDiscarded = 0;
+
   ForwarderCounters m_counters;
 
   FaceTable& m_faceTable;

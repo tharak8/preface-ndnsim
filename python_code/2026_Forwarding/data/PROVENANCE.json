@@ -1,8 +1,8 @@
 {
   "2026_1forwarding_HR_cache_matched.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -30,9 +30,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_HR_cache_matched_lu.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -60,9 +60,39 @@
     "world_seed": 1
   },
   "2026_1forwarding_HR_producers.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
+    "ndnsim_columns": [
+      "Y_fresh",
+      "Y_fresh_ci95",
+      "Y_fresh_error",
+      "Y_la",
+      "Y_la_ci95",
+      "Y_la_error",
+      "Y_proposed",
+      "Y_proposed_ci95",
+      "Y_proposed_error"
+    ],
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "simulator": "ndnSIM (this repo)",
+    "world_seed": 1
+  },
+  "2026_1forwarding_HR_producers_fixedratio.csv": {
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -90,9 +120,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_HR_skew.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -120,17 +150,10 @@
     "world_seed": 1
   },
   "2026_1forwarding_Mc_rank.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
-    "excluded_populations": {
-      "dropped_populations": [
-        15,
-        16,
-        19,
-        24
-      ]
-    },
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
+    "excluded_populations": {},
     "ndnsim_columns": [
       "Y_proposed_tight",
       "Y_proposed_tight_err",
@@ -162,9 +185,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_RToF_cache_matched.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -192,9 +215,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_RToF_cache_matched_lu.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -222,9 +245,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_RToF_energy.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -252,9 +275,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_RToF_gamma.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -282,9 +305,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_RToF_producers.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -312,9 +335,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_SAT_cache_matched.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -342,9 +365,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_SAT_cache_matched_lu.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -372,9 +395,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_SAT_energy.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -402,9 +425,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_SAT_gamma.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -432,9 +455,39 @@
     "world_seed": 1
   },
   "2026_1forwarding_SAT_producers.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
+    "ndnsim_columns": [
+      "Y_fresh",
+      "Y_fresh_ci95",
+      "Y_fresh_error",
+      "Y_la",
+      "Y_la_ci95",
+      "Y_la_error",
+      "Y_proposed",
+      "Y_proposed_ci95",
+      "Y_proposed_error"
+    ],
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "simulator": "ndnSIM (this repo)",
+    "world_seed": 1
+  },
+  "2026_1forwarding_SAT_producers_fixedratio.csv": {
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -462,9 +515,9 @@
     "world_seed": 1
   },
   "2026_1forwarding_SAT_skew.csv": {
-    "binary": "ns3.35-ndn-maclarn-simulation-optimized",
-    "commit": "714cf97",
-    "date": "2026-08-31",
+    "binary": "ns3.35-ndn-preface-simulation-optimized",
+    "commit": "d0d1b56",
+    "date": "2026-10-27",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",

@@ -483,9 +483,12 @@ static constexpr int LA_MAX_ATTEMPTS = 1;
 void
 PrefaceStrategy::runSlotLa(time::nanoseconds now)
 {
-  // LA as published (unbudgeted). No marginal-gain
-  // threshold, no demand weighting, no belief, and no energy budget: every pending episode
-  // that has attempts left this period gets one probe. Expiry and the per-period strike
+  // LA as published, under the one radio every policy shares. No marginal-gain threshold,
+  // no demand weighting and no belief: every pending episode that has attempts left this
+  // period is eligible for one probe, and the slot's probe budget (one transmission per
+  // minislot in the system model) is spent on the oldest of them first, as
+  // engine.py::forward_step_la(budgeted=True) does. An eligible episode the budget does not
+  // reach stays pending without a strike. Expiry and the per-period strike
   // counter are the only things that end an episode other than a successful fetch.
   std::vector<const Name*> ending;    // expiry: the T_D window ran out
   std::vector<const Name*> exhausted; // gave up: no attempts left for this content this period
@@ -528,6 +531,12 @@ PrefaceStrategy::runSlotLa(time::nanoseconds now)
     endEpisode(*name, m_state[*name], EpisodeEnd::GAVE_UP, now);
   }
 
+  std::stable_sort(attempts.begin(), attempts.end(), [] (const auto& a, const auto& b) {
+    return a.second->episodeStart < b.second->episodeStart;
+  });
+  if (attempts.size() > m_probeBudget) {
+    attempts.resize(m_probeBudget);
+  }
   for (const auto& a : attempts) {
     if (!sendProbe(*a.first, *a.second)) {
       endEpisode(*a.first, *a.second, EpisodeEnd::EXPIRED, now);

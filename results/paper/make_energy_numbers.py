@@ -52,7 +52,8 @@ TAU_WINDOW_FOUR = (3.0 * E_ANSWERED + P_RX * TAU_RX) / P_IDLE   # window giving 
 
 SLOT_MS = float(BASE["slotMs"])
 BUDGET_PROBES = float(BASE["probeBudget"])
-NOMINAL_PROBES = 2.16                    # \prefaceNnomEnergyPreface, the realised nominal point
+from spec import NOMINAL_ENERGY
+NOMINAL_PROBES = NOMINAL_ENERGY          # the nominal energy target, probes per minislot
 
 # ---- the cell the lifetime is quoted against ----------------------------------------------
 CELL_MAH = 2000.0        # 2x AA alkaline in series: 2000 mAh at 3.0 V
@@ -77,7 +78,8 @@ def main():
         "prefaceNengWindowParity": f"{TAU_WINDOW_PARITY:.1f}",
         "prefaceNengWindowFour": f"{TAU_WINDOW_FOUR:.0f}",
         # the budget and the nominal point, in energy rather than in probe counts
-        "prefaceNengBudgetSlot": f"{BUDGET_PROBES * E_ANSWERED / 1000.0:.2f}",   # mJ per slot
+        "prefaceNnomTarget": f"{NOMINAL_PROBES:g}",                               # probes/minislot
+        "prefaceNengBudgetSlot": f"{BUDGET_PROBES * E_ANSWERED / 1000.0:.2f}",   # mJ per minislot, the radio ceiling
         "prefaceNengNomSlot": f"{NOMINAL_PROBES * E_ANSWERED / 1000.0:.2f}",     # mJ per slot
         "prefaceNengBudgetPower": f"{BUDGET_PROBES * E_ANSWERED / SLOT_MS:.0f}", # mW at this slot
         "prefaceNengNomPower": f"{NOMINAL_PROBES * E_ANSWERED / SLOT_MS:.0f}",   # mW

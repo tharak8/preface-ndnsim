@@ -1,0 +1,163 @@
+% One-page map of the argument in PreFACE-short.tex: what the problem is, the observation the
+% paper turns on, what that licenses, what is proved, what is measured, and where it stops.
+% Numbers are \input from the generated set, so this page cannot drift from the paper.
+\documentclass[a4paper,10pt]{article}
+\usepackage[margin=10mm,landscape]{geometry}
+\usepackage{tikz,amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[T1]{fontenc}
+% \tag is amsmath's; use our own for the section marker
+\newcommand{\sect}[1]{{\tiny\itshape\color{black!55}#1}}
+\pagestyle{empty}
+
+\newcommand{\Prod}{\mathcal{P}}
+\newcommand{\cH}{K}
+\newcommand{\bel}{d_i^{(m)}}
+\newcommand{\ep}{e_{\mathrm p}}
+\newcommand{\Estar}{\mathcal{E}^{\star}}
+\newcommand{\SAT}{\mathrm{SAT}}
+\newcommand{\HR}{\mathrm{HR}}
+\newcommand{\RToF}{\mathrm{RToF}}
+\input{results/preface-numbers}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >={Stealth[length=5pt]},
+  stage/.style={draw,rounded corners=2pt,align=left,inner sep=5pt,text width=#1},
+  setting/.style={stage=#1,fill=black!5,draw=black!45},
+  hinge/.style={stage=#1,fill=orange!16,draw=orange!75!black,very thick},
+  rule/.style={stage=#1,fill=blue!11,draw=blue!55!black,very thick},
+  proof/.style={stage=#1,fill=violet!10,draw=violet!55!black},
+  evid/.style={stage=#1,fill=green!11,draw=green!45!black},
+  limit/.style={stage=#1,fill=red!9,draw=red!60!black},
+  ttl/.style={font=\scriptsize\bfseries},
+  tag/.style={font=\tiny\itshape,text=black!55},
+  flow/.style={->,thick,black!70},
+]
+
+\node[ttl,font=\large\bfseries,anchor=west] at (0,10.9)
+  {PreFACE: how the argument fits together};
+\node[tag,anchor=west] at (0,10.45)
+  {each box names the section that carries it; every number is the paper's own generated value};
+
+%% ---------------- 1. setting ----------------
+\node[setting=52mm] (set) at (0,8.7) {%
+  \textbf{The setting}\ \ \sect{\S I, \S III}\\[2pt]
+  A battery-operated wireless edge NDN router fetches
+  \emph{transient} sensor readings from \emph{duty-cycled} producers over
+  \emph{lossy} links, for many consumers.};
+
+\node[setting=52mm,below=3mm of set] (ten) {%
+  \textbf{The tension}\\[2pt]
+  Value decays with age $\Rightarrow$ deliver \emph{freshness}, not
+  throughput. Probes cost energy, producers sleep, and the budget is an
+  \emph{average} per slot --- not a cap on any one probe.};
+
+%% ---------------- 2. the hinge ----------------
+\node[hinge=56mm,right=9mm of set.north east,anchor=north west] (hinge) {%
+  \textbf{The observation the paper turns on}\ \ \sect{\S I}\\[2pt]
+  NDN routing \emph{already} populates the FIB with
+  name-prefix-to-next-hop reachability. \textbf{The router knows which
+  producer answers each Interest.} The uncertainty is in \emph{delivery},
+  not \emph{identity}.};
+
+\node[setting=56mm,below=3mm of hinge] (lic) {%
+  \textbf{What that licenses}\\[2pt]
+  $\bullet$ no content mismatch $\Rightarrow$ \emph{single-armed optimal
+  stopping}, not a multi-armed search\\
+  $\bullet$ demand $\rho_c$ admissible \emph{at the forwarding decision}\\
+  $\bullet$ items distinguishable $\Rightarrow$ cacheable by identity};
+
+%% ---------------- 3. formulation ----------------
+\node[hinge=56mm,right=9mm of hinge.north east,anchor=north west] (form) {%
+  \textbf{The formulation}\ \ \sect{\S III-C}\\[2pt]
+  \[\max_\pi\ J(\pi)=\mathbb{E}\Big[\textstyle\sum_r
+     \mathbb{I}_s(r)\,\RToF(r)\Big]
+   \quad\text{s.t.}\quad \mathcal{E}(\pi)\le\Estar\]
+  Relax the \emph{average} constraint with \textbf{one} multiplier
+  $\lambda$: a coupled scheduling problem becomes a per-item comparison
+  of marginal gain against one price.};
+
+\draw[flow] (ten.east) -- ++(4mm,0) |- (hinge.west);
+\draw[flow] (lic.east) -- ++(4mm,0) |- (form.west);
+
+%% ---------------- 4. the two rules ----------------
+\node[rule=52mm] (fwd) at (0,2.35) {%
+  \textbf{Forwarding: what to probe}\ \ \sect{\S IV-A, Prop.~IV.1}\\[2pt]
+  Probe while the freshness expected repays the priced energy,
+  \[\bel\ \ge\ \frac{\lambda\,\ep}{\rho_c\,n_i\,(R_D-t)}\]
+  A closed-form threshold, $O(1)$ per candidate. Higher demand $\Rightarrow$
+  lower bar $\Rightarrow$ probed more persistently.};
+
+\node[rule=52mm,right=9mm of fwd.north east,anchor=north west] (ret) {%
+  \textbf{Retention: what to keep}\ \ \sect{\S IV-B}\\[2pt]
+  Keep the copy worth most,
+  \[U_c=\frac{\rho_c R_c}{n_{i(c)}^{\alpha}}\qquad \alpha\in\{0,1\}\]
+  $\alpha{=}0$ popularity$\times$freshness (LU); $\alpha{=}1$ also prices
+  re-fetch over a lossy link (CALU).};
+
+\node[hinge=56mm,right=9mm of ret.north east,anchor=north west] (couple) {%
+  \textbf{How the two are coupled}\\[2pt]
+  \textbf{Not} by $\lambda$ directly --- $\lambda$ prices \emph{probing}
+  alone, since holding a copy costs no energy. They meet at the
+  \emph{budget}: forwarding decides what can be cached, and
+  \textbf{every hit is a probe not issued}.};
+
+\draw[flow] (form.south) -- ++(0,-4mm) -| (couple.north);
+\draw[flow] (couple.west) -- (ret.east);
+\draw[flow] (ret.west) -- (fwd.east);
+
+%% ---------------- 5. what is proved ----------------
+\node[proof=81mm] (thy) at (0,-2.05) {%
+  \textbf{What is proved}\ \ \sect{\S V}\\[2pt]
+  $\bullet$ \textbf{Service ceiling} $s_c=P_s(c)\le d_i$: a period's budget is spent once, so no
+  amount of demand buys more service than availability allows.\\
+  $\bullet$ \textbf{Hit rate} $h_c=P_s(c)(1-1/b_c)^{+}$ --- the cache raises $\HR$ \emph{toward}
+  that ceiling, never above it.\\
+  $\bullet$ \textbf{Truncation} (Prop.~V.3): forwarding admits only
+  $n_{i(c)}\ge\lambda\ep/(\rho_c d_i R_D)$, so it \emph{starves} the link dispersion that
+  $\alpha$ prices --- CALU pays only when a copy outlives several periods.\\
+  $\bullet$ \textbf{Certainty equivalence} (\S IV-C): estimates of $n_i,d_i,\rho_c$ drive the
+  same decisions in the limit; the estimates and the policy are coupled, so three remedies are
+  measured.\\[2pt]
+  Accuracy against simulation: \prefaceNmodelMare\% mean absolute relative error over
+  \prefaceNmodelPoints{} points --- a \emph{structural} account, not a predictive one.};
+
+\node[evid=81mm,right=9mm of thy.north east,anchor=north west] (ev) {%
+  \textbf{What is measured}\ \ \sect{\S VI, ndnSIM on NFD}\\[2pt]
+  $\bullet$ \textbf{The mechanism, directly:} at a tight budget it spends
+  \prefaceNmcHeadRatioTight$\times$ more on the head and abandons
+  \prefaceNmcAbandonTight{} of 50 ranks. It \emph{reallocates}; it does not expand.\\
+  $\bullet$ \textbf{The canonical result}, at \emph{matched realized energy} over
+  \prefaceNnWorlds{} producer populations:
+  \textbf{$+$\prefaceNpopNomLuSATRel\% $\SAT$}, $+$\prefaceNpopNomLuHRRel\% $\HR$,
+  $+$\prefaceNpopNomLuJRel\% $J$ --- positive in \emph{every} population
+  (\prefaceNpopNomLuSATSigma$\sigma$).\\
+  $\bullet$ \textbf{Retention:} CALU \prefaceNretSATCalu{} $>$ LU \prefaceNretSATLu{} $>$
+  CFPC \prefaceNretSATCfpc{} $>$ PFC \prefaceNretSATPfc{} $>$ LFU \prefaceNretSATLfu{} $>$
+  LRU \prefaceNretSATLru{}; CALU leads CFPC by up to \prefaceNcaluOverCfpcHi\%.\\
+  $\bullet$ \textbf{Robustness:} the advantage survives a windowed wake schedule and a
+  correlated (Gilbert) link --- both assumptions deliberately broken.};
+
+\draw[flow] (fwd.south) -- ++(0,-3mm) -| ($(thy.north)+(-15mm,0)$);
+\draw[flow] (couple.south) -- ++(0,-3mm) -| ($(ev.north)+(15mm,0)$);
+
+%% ---------------- 6. limits ----------------
+\node[limit=170mm] (lim) at (0,-6.55) {%
+  \textbf{Where it stops --- stated, not hidden}\ \ \sect{\S VI-F}\\[2pt]
+  $\bullet$ \textbf{Too little load:} below $C\gamma\approx\prefaceNgammaCrossLoad$ every item's
+  weight falls under what repays a priced probe --- demand weighting has nothing to allocate.
+  \quad$\bullet$ \textbf{Too large a catalogue:} beyond $\approx\prefaceNpopCrossSAT$ producers the
+  abandoned tail carries more demand than the head wins.\\
+  $\bullet$ \textbf{The tail pays:} concentrating on demand serves rare items worse; flooring the
+  weight buys that back, matching a demand-agnostic baseline's evenness while still delivering
+  $+$\prefaceNfairFloorGain\% satisfaction.
+  \quad$\bullet$ \textbf{Read the sweeps carefully:} they hold $\lambda$ at the nominal
+  calibration, so they compare at \emph{equal price}, not equal energy. The energy-matched
+  claims are the paired-population ones.};
+
+\draw[flow] (thy.south) -- ++(0,-3mm) -| ($(lim.north)+(-40mm,0)$);
+\draw[flow] (ev.south)  -- ++(0,-3mm) -| ($(lim.north)+(40mm,0)$);
+\end{tikzpicture}
+\end{document}

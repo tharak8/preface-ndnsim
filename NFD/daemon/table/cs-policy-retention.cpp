@@ -257,6 +257,176 @@ CfpcPolicy::evictEntries()
   }
 }
 
+
+// ---------------------------------------------------------------------------------------
+// PFC -- Kumar & Tiwari, Pervasive Mob. Comput. 109 (2025) 102031
+// ---------------------------------------------------------------------------------------
+const std::string PfcPolicy::POLICY_NAME = "preface-pfc";
+NFD_REGISTER_CS_POLICY(PfcPolicy);
+
+namespace {
+
+/** PFC's request-history queue and coefficients.
+ *
+ *  Static for the same reason as CfpcState: one router per scenario.
+ */
+struct PfcState
+{
+  std::deque<Name> history;                 // FIFO request-history queue, HQ(R_x)
+  std::map<Name, uint64_t> counts;          // multiplicity of each name in `history`
+  size_t capacity = 0;                      // gamma * |C| (their Eq. 3)
+  double freshnessSlots = 0.0;              // L in their Eq. 4
+  double beta = 5.0;                        // their Eq. 5 coefficients; Table 2's tuned values
+  double theta = 0.2;
+  double eta = 0.2;
+};
+
+PfcState&
+pfcState()
+{
+  static PfcState s;
+  return s;
+}
+
+} // namespace
+
+PfcPolicy::PfcPolicy()
+  : Policy(POLICY_NAME)
+{
+}
+
+void
+PfcPolicy::NoteRequest(const Name& name)
+{
+  auto& s = pfcState();
+  if (s.capacity == 0) {
+    return;
+  }
+  s.history.push_back(name);
+  ++s.counts[name];
+  while (s.history.size() > s.capacity) {
+    const Name& old = s.history.front();
+    auto it = s.counts.find(old);
+    if (it != s.counts.end() && --it->second == 0) {
+      s.counts.erase(it);
+    }
+    s.history.pop_front();
+  }
+}
+
+void
+PfcPolicy::SetFreshnessSlots(double slots)
+{
+  pfcState().freshnessSlots = slots;
+}
+
+void
+PfcPolicy::SetHistoryQueue(size_t entries)
+{
+  pfcState().capacity = entries;
+}
+
+void
+PfcPolicy::SetCoefficients(double beta, double theta, double eta)
+{
+  auto& s = pfcState();
+  s.beta = beta;
+  s.theta = theta;
+  s.eta = eta;
+}
+
+void
+PfcPolicy::Reset()
+{
+  pfcState() = PfcState{};
+}
+
+bool
+PfcPolicy::admits(const Name& name)
+{
+  auto& s = pfcState();
+  if (s.capacity == 0) {
+    return true;                                   // unconfigured: behave as cache-everything
+  }
+  auto it = s.counts.find(name);
+  const double popularity = it == s.counts.end() ? 0.0 : static_cast<double>(it->second);
+
+  // Their Eq. 4. A copy is admitted at the moment it is fetched, so Age = 0 and F = 1; the
+  // general form is kept because evictEntries() re-evaluates it on residents as they age.
+  const double F = 1.0;
+  // Their Eq. 6. One on-path cache, so the Data has travelled as many hops as the Interest.
+  const double norm = 1.0;
+  const double T = s.beta * ((1.0 - s.theta * F) * (1.0 - s.eta * norm));   // their Eq. 5
+  return popularity >= T;
+}
+
+std::map<Policy::EntryRef, time::steady_clock::TimePoint>::iterator
+PfcPolicy::evictionVictim()
+{
+  // expired copies first (F = 0 in their Eq. 4), then least recently used
+  auto worst = m_lastUsed.end();
+  for (auto it = m_lastUsed.begin(); it != m_lastUsed.end(); ++it) {
+    if (!it->first->isFresh()) {
+      if (worst == m_lastUsed.end() || it->second < worst->second) {
+        worst = it;
+      }
+    }
+  }
+  if (worst != m_lastUsed.end()) {
+    return worst;
+  }
+  worst = m_lastUsed.begin();
+  for (auto it = std::next(m_lastUsed.begin()); it != m_lastUsed.end(); ++it) {
+    if (it->second < worst->second) {
+      worst = it;
+    }
+  }
+  return worst;
+}
+
+void
+PfcPolicy::doAfterInsert(EntryRef i)
+{
+  auto now = time::steady_clock::now();
+  if (this->getCs()->size() > this->getLimit() && !admits(i->getName())) {
+    this->emitSignal(beforeEvict, i);              // same shape as CfpcPolicy's rejection
+    return;
+  }
+  m_lastUsed[i] = now;
+  this->evictEntries();
+}
+
+void
+PfcPolicy::doAfterRefresh(EntryRef i)
+{
+  m_lastUsed[i] = time::steady_clock::now();
+}
+
+void
+PfcPolicy::doBeforeErase(EntryRef i)
+{
+  m_lastUsed.erase(i);
+}
+
+void
+PfcPolicy::doBeforeUse(EntryRef i)
+{
+  m_lastUsed[i] = time::steady_clock::now();
+}
+
+void
+PfcPolicy::evictEntries()
+{
+  BOOST_ASSERT(this->getCs() != nullptr);
+  while (this->getCs()->size() > this->getLimit()) {
+    BOOST_ASSERT(!m_lastUsed.empty());
+    auto worst = evictionVictim();
+    EntryRef ref = worst->first;
+    m_lastUsed.erase(worst);
+    this->emitSignal(beforeEvict, ref);
+  }
+}
+
 } // namespace preface
 } // namespace cs
 } // namespace nfd

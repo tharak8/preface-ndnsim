@@ -26,7 +26,7 @@ from collections import defaultdict
 from datetime import date
 
 from harness import OUT, REPO, SEEDS, WORLD_SEED, WORLD_SEEDS, binary
-from spec import BUDGET_LEVELS, arms_of
+from spec import BUDGET_LEVELS, ENERGY_X, arms_of
 
 DATA = REPO / "python_code" / "2026_Forwarding" / "data"
 
@@ -37,6 +37,8 @@ TARGETS = {
     ("producers", "SAT"): ("2026_1forwarding_SAT_producers.csv", "X_num_producers"),
     ("producers", "HR"): ("2026_1forwarding_HR_producers.csv", "X_num_producers"),
     ("producers", "RToF"): ("2026_1forwarding_RToF_producers.csv", "X_num_producers"),
+    ("producers_fixedratio", "SAT"): ("2026_1forwarding_SAT_producers_fixedratio.csv", "X_num_producers"),
+    ("producers_fixedratio", "HR"): ("2026_1forwarding_HR_producers_fixedratio.csv", "X_num_producers"),
     ("cache", "SAT"): ("2026_1forwarding_SAT_cache_matched_lu.csv", "X_cache_capacity"),
     ("cache", "HR"): ("2026_1forwarding_HR_cache_matched_lu.csv", "X_cache_capacity"),
     ("cache", "RToF"): ("2026_1forwarding_RToF_cache_matched_lu.csv", "X_cache_capacity"),
@@ -50,6 +52,12 @@ TARGETS = {
     ("gamma", "SAT"): ("2026_1forwarding_SAT_gamma.csv", "X_request_rate"),
     ("gamma", "RToF"): ("2026_1forwarding_RToF_gamma.csv", "X_request_rate"),
 }
+
+# figures whose X axis was redefined when the model moved to one transmission per minislot
+REGRID = {"energy": ENERGY_X}
+# figures whose analytical columns no campaign regenerates: blanked rather than left at the
+# reference model's B = 5 values
+NO_ANALYTICAL = {"producers_fixedratio"}
 
 # Student-t 95% two-sided critical values by df; 10 seeds -> df=9 -> 2.262.
 _T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306,
@@ -101,8 +109,26 @@ def update_sweep(figure, metric, by, dry):
     rows = list(csv.DictReader(open(path)))
     header = list(rows[0].keys())
     owned = []
+    if figure in REGRID and [normx(r[xcol]) for r in rows] != [normx(x) for x in REGRID[figure]]:
+        # The axis itself changed meaning (probe budget B -> energy target E*), so the released
+        # rows are re-keyed onto the new grid, and every column this campaign does not produce
+        # is blanked: a reference-model value measured at B is not a value at E*. The analytical
+        # columns are refilled by make_analytical.py.
+        grid = REGRID[figure]
+        assert len(grid) == len(rows), (fname, len(grid), len(rows))
+        for r, x in zip(rows, grid):
+            for col in header:
+                if col != xcol:
+                    r[col] = "nan"
+            r[xcol] = repr(x)
+        print(f"  {fname}: re-gridded onto {grid}")
     # Only arms that actually have runs are substituted; an arm with none keeps the reference
     # model's column, and PROVENANCE.json records which is which.
+    if figure in NO_ANALYTICAL:
+        for r in rows:
+            for col in header:
+                if "analytical" in col:
+                    r[col] = "nan"
     arms = [a for a in arms_of(figure) if any(k[0] == figure and k[2] == a for k in by)]
     for r in rows:
         x = normx(r[xcol])

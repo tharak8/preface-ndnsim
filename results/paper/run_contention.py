@@ -30,7 +30,7 @@ BIN = Path(os.environ.get("PREFACE_CONTENTION_BIN",
 # 10 ms because the 250 kbit/s channel cannot carry probeBudget probes every 10 ms; T_D stays
 # at 0.4 s, so T_D = 10 slots and the threshold has room to decay (Prop. V.1).
 BASE = dict(nProducers=20, nConsumers=75, gamma=0.1, zipfS=0.8, slotMs=40, period=0.4,
-            cacheSize=10, probeBudget=5, simSeconds=200)
+            cacheSize=10, probeBudget=1, radioCap=1, simSeconds=200)
 SEEDS = [1, 2, 3, 4, 5]
 LAMBDAS = [0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0]
 

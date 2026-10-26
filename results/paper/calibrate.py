@@ -15,7 +15,7 @@ import json
 from concurrent.futures import ProcessPoolExecutor
 
 from harness import OUT, flags_for, run_sim
-from spec import BUDGET_LEVELS, CACHE_X, TARGET_ENERGY_CACHE
+from spec import BUDGET_LEVELS, CACHE_X, ENERGY_X, NOMINAL_ENERGY, TARGET_ENERGY_CACHE
 
 LAMBDA_JSON = OUT / "lambda.json"
 
@@ -24,8 +24,8 @@ def calibrate_one(job):
     """engine.py's bisection verbatim: energy above target -> raise the price, else lower it."""
     key, target, cal_slots, seed, overrides = job
     arm = key.rsplit(":", 1)[1]
-    lo, hi = 0.0, 50.0
-    for _ in range(12):
+    lo, hi = 0.0, 200.0
+    for _ in range(14):
         mid = (lo + hi) / 2
         flags = flags_for(arm, mid, seed, **overrides)
         flags["nSlots"] = cal_slots
@@ -51,12 +51,21 @@ def jobs_for(figure, cal_slots, seed):
         # run_supplemental.py: one lambda per (budget level, arm) at that level's energy.
         return [(f"mcrank:{lvl}:{arm}", e, cal_slots, seed, dict(cacheSize=10))
                 for lvl, e in BUDGET_LEVELS.items() for arm in ("proposed", "fresh")]
+    if figure == "nominal":
+        # harness.LAM_FIXED: the price every fixed-lambda sweep holds, bisected once at the
+        # nominal point to the nominal energy target.
+        return [(f"nominal:{NOMINAL_ENERGY}:{arm}", NOMINAL_ENERGY, cal_slots, seed,
+                 dict(cacheSize=10)) for arm in ("proposed", "fresh")]
+    if figure == "energy":
+        # fig:energy: one lambda per (energy target, arm).
+        return [(f"energy:{x}:{arm}", x, cal_slots, seed, dict(cacheSize=10))
+                for x in ENERGY_X for arm in ("proposed", "fresh")]
     raise SystemExit(f"{figure!r} holds lambda fixed (harness.LAM_FIXED); nothing to calibrate")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("figures", nargs="+", choices=["cache", "cache_lru", "mcrank"])
+    ap.add_argument("figures", nargs="+", choices=["nominal", "energy", "cache", "cache_lru", "mcrank"])
     ap.add_argument("--calSlots", type=int, default=4000)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--workers", type=int, default=18)

@@ -27,7 +27,9 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from harness import BASE, LAM_FIXED, OUT, SEEDS, WORLD_SEED, flags_for, run_sim
 
 # PreFACE's frontier: lambda from "price nothing" to "price almost everything out"
-LAMBDAS = [0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.593, 2.0, 2.5, 3.0, 4.0]
+# (at one transmission per minislot: from the radio's ceiling down to about a tenth of it;
+# 3.3142 is the nominal calibration)
+LAMBDAS = [0.05, 1.0, 1.75, 2.25, 2.75, 3.3142, 4.0, 5.0, 6.5, 8.0, 11.0, 16.0]
 # BestRoute's frontier: the suppression interval, in ms
 RETX_MS = [10, 20, 40, 80, 160, 320, 640]
 

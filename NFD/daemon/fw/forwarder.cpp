@@ -275,9 +275,73 @@ Forwarder::onOutgoingInterest(const Interest& interest, Face& egress,
   BOOST_ASSERT(it != pitEntry->out_end());
 
   // send Interest
-  egress.sendInterest(interest);
+  if (m_radioCap > 0 && egress.getScope() == ndn::nfd::FACE_SCOPE_NON_LOCAL) {
+    radioSend(interest, egress, pitEntry);
+  }
+  else {
+    egress.sendInterest(interest);
+  }
   ++m_counters.nOutInterests;
   return &*it;
+}
+
+void
+Forwarder::setUpstreamSlotCap(size_t cap, time::nanoseconds slot)
+{
+  BOOST_ASSERT(cap == 0 || slot > time::nanoseconds::zero());
+  m_radioCap = cap;
+  m_radioSlot = slot;
+}
+
+void
+Forwarder::radioSend(const Interest& interest, Face& egress,
+                     const shared_ptr<pit::Entry>& pitEntry)
+{
+  int64_t slot = time::steady_clock::now().time_since_epoch() / m_radioSlot;
+  if (slot != m_radioSlotIndex) {
+    m_radioSlotIndex = slot;
+    m_radioUsed = 0;
+  }
+  if (m_radioQueue.empty() && m_radioUsed < m_radioCap) {
+    ++m_radioUsed;
+    egress.sendInterest(interest);
+    return;
+  }
+  m_radioQueue.push_back({interest, &egress, pitEntry});
+  ++m_radioDeferred;
+  radioDrain();
+}
+
+void
+Forwarder::radioDrain()
+{
+  if (m_radioDrainPending) {
+    return;
+  }
+  // Wake at the start of the next slot and send what that slot has room for.
+  auto now = time::steady_clock::now().time_since_epoch();
+  int64_t slot = now / m_radioSlot;
+  auto delay = m_radioSlot * (slot + 1) - now;
+  m_radioDrainPending = true;
+  getScheduler().schedule(delay, [this] {
+    m_radioDrainPending = false;
+    m_radioSlotIndex = time::steady_clock::now().time_since_epoch() / m_radioSlot;
+    m_radioUsed = 0;
+    while (!m_radioQueue.empty() && m_radioUsed < m_radioCap) {
+      RadioItem item = std::move(m_radioQueue.front());
+      m_radioQueue.pop_front();
+      auto pe = item.pitEntry.lock();
+      if (pe == nullptr || pe->isSatisfied) {
+        ++m_radioDiscarded;
+        continue;
+      }
+      ++m_radioUsed;
+      item.egress->sendInterest(item.interest);
+    }
+    if (!m_radioQueue.empty()) {
+      radioDrain();
+    }
+  });
 }
 
 void

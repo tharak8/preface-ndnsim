@@ -204,10 +204,12 @@ main(int argc, char* argv[])
   uint32_t tdSlots = 40;       // T_D: content lifetime AND duty-cycle period length, in slots
   uint32_t nSlots = 20000;     // T_SLOTS: simulated horizon, in slots
   uint32_t cacheSize = 10;     // C_H: router cache capacity
-  uint32_t probeBudget = 5;    // B/C_ENERGY: probes/slot the single radio can afford
+  uint32_t probeBudget = 1;    // probes/slot the strategy plans: one per minislot
+  uint32_t radioCap = 1;       // transmissions/slot the router's one radio can make
   double lambda = 2.0;         // LAM: Lagrange shadow price
   double dutyLow = 0.3, dutyHigh = 0.9;     // D_TRUE range
   double linkLow = 0.5, linkHigh = 0.95;    // N_LINK range
+  double pfcGamma = 2.0, pfcBeta = 5.0, pfcTheta = 0.2, pfcEta = 0.2;
   std::string cachePolicy = "lru"; // "lru" (nfd::cs::lru -- forwarding_suite()'s RETENTION
                                    // default) | "lu" (Eq. 12) | "calu" (Eq. 18)
                                    // | "lfu" | "cfpc" (the conventional rules Sec. VII-J
@@ -246,6 +248,7 @@ main(int argc, char* argv[])
   uint32_t rdSlots = 0;        // R_D: residual-freshness cap credited to delivered content,
                                // in slots. 0 -> tdSlots (forwarding_suite(): R_D is None)
   std::string probeCountFile;  // per-producer probe counts (M_c, fig:mcrank)
+  std::string probeLogFile;    // per-probe/per-episode event log (Section V's stopping analysis)
   // ns-3's event-queue implementation. Profiling says this scenario spends most of its time
   // in Scheduler::Insert (ndn-cxx's scheduler shim reschedules its next-deadline event on
   // every event it runs), so a faster queue looked like free speed.
@@ -268,13 +271,21 @@ main(int argc, char* argv[])
   cmd.AddValue("nSlots", "Simulated horizon, in slots (T_SLOTS)", nSlots);
   cmd.AddValue("cacheSize", "Router Content Store capacity (C_H)", cacheSize);
   cmd.AddValue("probeBudget", "Probes/slot the router's single radio can afford", probeBudget);
+  cmd.AddValue("radioCap", "Interests/slot the router's single radio can transmit to the "
+               "producers; any further Interest waits for a later slot (0 = no gate)", radioCap);
   cmd.AddValue("lambda", "Lagrange shadow price for the forwarding threshold", lambda);
   cmd.AddValue("dutyLow", "Lower bound of producer duty-cycle probability D_TRUE", dutyLow);
   cmd.AddValue("dutyHigh", "Upper bound of producer duty-cycle probability D_TRUE", dutyHigh);
   cmd.AddValue("linkLow", "Lower bound of per-producer link success probability N_LINK", linkLow);
   cmd.AddValue("linkHigh", "Upper bound of per-producer link success probability N_LINK", linkHigh);
-  cmd.AddValue("cachePolicy", "Content Store replacement policy: lru | lu | calu | lfu | cfpc",
+  cmd.AddValue("cachePolicy",
+               "Content Store replacement policy: lru | lu | calu | lfu | cfpc | pfc",
                cachePolicy);
+  cmd.AddValue("pfcGamma", "PFC: request-history queue length as a multiple of the catalogue",
+               pfcGamma);
+  cmd.AddValue("pfcBeta", "PFC: threshold scale beta (their Eq. 5)", pfcBeta);
+  cmd.AddValue("pfcTheta", "PFC: freshness weight theta (their Eq. 5)", pfcTheta);
+  cmd.AddValue("pfcEta", "PFC: distance weight eta (their Eq. 5)", pfcEta);
   cmd.AddValue("strategy", "Forwarding strategy: preface | best-route | multicast | asf. The "
                "last three are stock NFD, measured as deployed", strategy);
   cmd.AddValue("retxInitialMs", "best-route: retransmission-suppression interval in ms "
@@ -334,6 +345,8 @@ main(int argc, char* argv[])
                "slots (0 = use tdSlots). Scales J only; cache expiry still follows the "
                "Data FreshnessPeriod (= T_D)", rdSlots);
   cmd.AddValue("probeCountFile", "If set, dump per-producer probe counts (M_c) here", probeCountFile);
+  cmd.AddValue("probeLogFile", "If set, log every probe, probe outcome and episode end here",
+               probeLogFile);
   cmd.Parse(argc, argv);
 
   if (worldSeed == 0) {
@@ -506,6 +519,9 @@ main(int argc, char* argv[])
   else if (cachePolicy == "cfpc") {
     csPolicyName = "nfd::cs::preface-cfpc";
   }
+  else if (cachePolicy == "pfc") {
+    csPolicyName = "nfd::cs::preface-pfc";
+  }
   else if (cachePolicy != "lru") {
     std::cerr << "FATAL: unknown --cachePolicy=" << cachePolicy << std::endl;
     return 1;
@@ -614,6 +630,7 @@ main(int argc, char* argv[])
 
   // ---------------- Instrumentation ------------------------------------------------------
   std::map<ndn::Name, uint32_t> probeCounts;
+  std::shared_ptr<std::ofstream> probeLog;          // --probeLogFile, flushed after Run()
   uint64_t totalProbes = 0, totalProbeSuccesses = 0;
   uint64_t csHits = 0, csMisses = 0;
   uint64_t servedByFetch = 0;                       // sum of waiting_c over fetched episodes
@@ -660,6 +677,12 @@ main(int argc, char* argv[])
     Ptr<ndn::L3Protocol> routerL3 = router->GetObject<ndn::L3Protocol>();
     auto forwarder = routerL3->getForwarder();
 
+    // The system model's minislot: the router's one radio makes at most radioCap
+    // transmissions toward the producers per slot, whatever strategy is choosing them.
+    // PrefaceStrategy already plans within probeBudget; the gate is what holds the stock
+    // NFD strategies, which have no notion of a slot, to the same radio.
+    forwarder->setUpstreamSlotCap(radioCap, ::ndn::time::nanoseconds(slot.GetNanoSeconds()));
+
     // Every arrival is either a cache hit or goes on to the
     // episode machinery. hits + misses is exactly state.issued.
     forwarder->afterCsHit.connect(
@@ -667,6 +690,9 @@ main(int argc, char* argv[])
         ++csHits;
         if (cachePolicy == "cfpc") {
           nfd::cs::CfpcPolicy::NoteRequest(interest.getName());
+        }
+        else if (cachePolicy == "pfc") {
+          nfd::cs::PfcPolicy::NoteRequest(interest.getName());
         }
         // J += n_arr * residual(cacheBorn[c], t). The producer answers with the
         // Interest's own name, so the Data name is the content name cacheBorn is keyed by.
@@ -686,6 +712,9 @@ main(int argc, char* argv[])
       }
       if (cachePolicy == "cfpc") {
         nfd::cs::CfpcPolicy::NoteRequest(interest.getName());
+      }
+      else if (cachePolicy == "pfc") {
+        nfd::cs::PfcPolicy::NoteRequest(interest.getName());
       }
       GenEpisode& e = genEpisodes[interest.getName()];
       if (!e.active) {
@@ -759,6 +788,35 @@ main(int argc, char* argv[])
       probeCounts[name]++;
       totalProbes++;
     });
+    // The event log the stopping analysis is checked against. One header line per producer
+    // carries the parameters the strategy is given, then one line per event, timed in slots:
+    //   H i d n rho phase | P i t (probe sent) | O i t a (outcome) | E i t why age waiting.
+    // Periods and the confirmed state are reconstructed offline from phase and outcomes, so
+    // nothing here touches the strategy's own state.
+    if (!probeLogFile.empty()) {
+      probeLog = std::make_shared<std::ofstream>(probeLogFile);
+      auto log = probeLog;
+      auto index = std::make_shared<std::map<ndn::Name, uint32_t>>();
+      for (uint32_t i = 1; i <= nProducers; i++) {
+        (*index)[producerNames[i]] = i;
+        double pPop = std::pow(static_cast<double>(i), -zipfS) / zipfSum;
+        *log << "H " << i << " " << dutyCycles[i] << " " << linkSuccessRates[i] << " "
+             << slotDemandRate * pPop << " " << phaseSlots[i] << "\n";
+      }
+      auto slotsNow = [slot] { return Simulator::Now().GetSeconds() / slot.GetSeconds(); };
+      preface->afterProbeSent.connect([log, index, slotsNow](const ndn::Name& name) {
+        *log << "P " << (*index)[name] << " " << slotsNow() << "\n";
+      });
+      preface->afterProbeOutcome.connect([log, index, slotsNow](const ndn::Name& name, bool a) {
+        *log << "O " << (*index)[name] << " " << slotsNow() << " " << (a ? 1 : 0) << "\n";
+      });
+      preface->afterEpisodeEnded.connect(
+        [log, index, slotsNow](const ndn::Name& name, uint64_t waiting,
+                               nfd::fw::PrefaceStrategy::EpisodeEnd why, double ageSlots) {
+          *log << "E " << (*index)[name] << " " << slotsNow() << " " << static_cast<int>(why)
+               << " " << ageSlots << " " << waiting << "\n";
+        });
+    }
     preface->afterProbeOutcome.connect(
       [&totalProbeSuccesses](const ndn::Name&, bool answered) {
         if (answered) {
@@ -799,6 +857,15 @@ main(int argc, char* argv[])
 
   // CFPC folds its request counts into the popularity EWMAs on an interval boundary of
   // T = the catalogue's common FreshnessPeriod.
+  if (cachePolicy == "pfc") {
+    // Their Eq. 3 sizes the request-history queue proportionally to the catalogue; gamma is
+    // the regulatory coefficient. beta/theta/eta are Table 2's tuned values at high skew.
+    nfd::cs::PfcPolicy::Reset();
+    nfd::cs::PfcPolicy::SetFreshnessSlots(residualCap);
+    nfd::cs::PfcPolicy::SetHistoryQueue(static_cast<size_t>(pfcGamma * nProducers));
+    nfd::cs::PfcPolicy::SetCoefficients(pfcBeta, pfcTheta, pfcEta);
+  }
+
   if (cachePolicy == "cfpc") {
     nfd::cs::CfpcPolicy::Reset();
     nfd::cs::CfpcPolicy::SetFreshnessSlots(residualCap);
@@ -817,6 +884,9 @@ main(int argc, char* argv[])
   }
 
   Simulator::Run();
+  if (probeLog) {
+    probeLog->flush();
+  }
 
   // Weighted percentile over served requests: sort episodes by delay, walk the cumulative
   // request weight, and return the delay of the episode in which the cumulative weight first
@@ -921,6 +991,8 @@ main(int argc, char* argv[])
             << " J_norm=" << rtof
             << " energy_spent=" << energySpent
             << " probes_out=" << probesOut
+            << " radio_deferred=" << router->GetObject<ndn::L3Protocol>()->getForwarder()->getRadioDeferred()
+            << " radio_discarded=" << router->GetObject<ndn::L3Protocol>()->getForwarder()->getRadioDiscarded()
             << " served_generic=" << (csHits + servedGeneric)
             << " J_generic=" << (jHits + jFetchGeneric)
             << " pit_detached_erases=" << nfd::pit::Pit::getDetachedErases()

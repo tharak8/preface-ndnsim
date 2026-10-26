@@ -94,7 +94,8 @@ main(int argc, char* argv[])
   // 0.4 s while leaving the 250 kbit/s lr-wpan channel able to carry the probe rate.
   uint32_t slotMs = 40;
   uint32_t cacheSize = 10;
-  uint32_t probeBudget = 5;
+  uint32_t probeBudget = 1;
+  uint32_t radioCap = 1;       // transmissions/slot the router's one radio can make
   // Re-calibrated after the oracle-info gain-formula fix (SetOracleInfo/SetOracleRho -- the
   // extra n_i factor and the switch from EWMA-estimated to true rho both pull gain down for
   // the same lambda). lambda=0.1 (the prior value) now abandons enough requests to trigger a
@@ -128,6 +129,8 @@ main(int argc, char* argv[])
   cmd.AddValue("slotMs", "Milliseconds per discrete arrival slot (T_D must be a multiple)", slotMs);
   cmd.AddValue("cacheSize", "Router Content Store capacity (C_H)", cacheSize);
   cmd.AddValue("probeBudget", "Probes/slot the router's single radio can afford", probeBudget);
+  cmd.AddValue("radioCap", "Interests/slot the router's single radio can transmit to the "
+               "producers; any further Interest waits for a later slot (0 = no gate)", radioCap);
   cmd.AddValue("lambda", "Lagrange shadow price for the forwarding threshold", lambda);
   cmd.AddValue("dutyLow", "Lower bound of producer duty-cycle probability D_TRUE", dutyLow);
   cmd.AddValue("dutyHigh", "Upper bound of producer duty-cycle probability D_TRUE", dutyHigh);
@@ -368,6 +371,10 @@ main(int argc, char* argv[])
   {
     Ptr<ndn::L3Protocol> routerL3 = router->GetObject<ndn::L3Protocol>();
     auto forwarder = routerL3->getForwarder();
+
+    // The system model's minislot: the router's one radio makes at most radioCap
+    // transmissions toward the producers per slot, whatever strategy is choosing them.
+    forwarder->setUpstreamSlotCap(radioCap, ::ndn::time::nanoseconds(slot.GetNanoSeconds()));
 
     // Every arrival is either a cache hit or goes on to the
     // episode machinery. hits + misses is exactly state.issued.

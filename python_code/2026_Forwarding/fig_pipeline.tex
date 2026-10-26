@@ -1,70 +1,78 @@
+% The standard NDN forwarding pipeline, upstream and downstream, with PreFACE's two
+% operations at the stages that normally hold the FIB retransmission rule and the Content
+% Store eviction rule. Laid out for a single column. Icons: stopwatch = residual freshness,
+% battery = energy spent.
 \begin{tikzpicture}[
-  font=\footnotesize,
-  >={Stealth[length=4.5pt]},
-  blk/.style={draw,rounded corners=1pt,align=center,minimum height=5.6mm,inner xsep=3pt,inner ysep=2pt},
-  store/.style={blk,fill=red!14,minimum width=8mm},
-  tbl/.style={blk,fill=black!8,minimum width=8mm},
-  conv/.style={blk,fill=black!8,minimum width=38mm},
-  priced/.style={blk,fill=blue!12,draw=blue!55!black,very thick,minimum width=38mm},
-  lam/.style={draw=orange!75!black,fill=orange!16,rounded corners=2pt,very thick,align=center},
-  sm/.style={font=\scriptsize,align=center,inner sep=1pt},
-  ti/.style={font=\footnotesize\bfseries},
+  font=\scriptsize,
+  >={Stealth[length=3.6pt]},
+  tbl/.style={draw,fill=black!8,align=center,minimum height=5.2mm,minimum width=6.5mm,
+              inner xsep=2pt,inner ysep=1pt},
+  ours/.style={draw,fill=blue!11,draw=blue!55!black,very thick,align=center,
+               minimum height=7mm,inner xsep=3pt,inner ysep=1.5pt},
+  ext/.style={draw,fill=black!4,draw=black!45,align=center,minimum height=5.2mm,inner xsep=2.5pt},
+  lbl/.style={font=\scriptsize,align=center,inner sep=1pt},
+  flow/.style={->,semithick},
+  big/.style={->,line width=1.1pt,black!75},
 ]
-\def\ok{\textcolor{green!55!black}{$\checkmark$}}
-\def\no{\textcolor{red!72!black}{$\times$}}
+\def\yes{\textcolor{green!50!black}{\ding{51}}}
+\def\no{\textcolor{red!65!black}{\ding{55}}}
 
-%% ---------------- (a) upstream: the forwarding decision ----------------
-\node[ti] at (3.5,2.30) {(a) upstream: which producer to probe, and for how long};
-\node[sm]    (ain)  at (-0.25,0) {Interest};
-\node[store] (cs1)  at (1.05,0) {CS};
-\node[tbl]   (pit1) at (2.75,0) {PIT};
-\coordinate  (br)   at (3.75,0);
-\node[conv]   (fib)  at (6.05, 1.25) {conventional FIB\\[-2pt]\scriptsize next hop by reachability;\\[-3pt]\scriptsize retransmit until the Interest expires};
-% formula on its own line: set inline it overruns the 38mm box on both sides
-\node[priced] (pfib) at (6.05,-1.25) {priced FIB~\eqref{eq:threshold}\\[-2pt]\scriptsize probe while\\[0pt]\scriptsize $\rho_c\,\bel\,n_i(R_D-t)\ \ge\ \lambda\ep$};
+\tikzset{
+  stopwatch/.pic={\draw[line width=0.4pt,fill=white] (0,0) circle (0.13);
+                  \draw[line width=0.4pt] (-0.05,0.155) -- (0.05,0.155);
+                  \draw[line width=0.45pt] (0,0) -- (0,0.075);
+                  \draw[line width=0.45pt] (0,0) -- (0.06,-0.03);},
+  battery/.pic={\draw[line width=0.4pt,fill=green!12] (0,0) rectangle (0.30,0.16);
+                \draw[line width=0.4pt,fill=black!70] (0.30,0.05) rectangle (0.34,0.11);
+                \foreach \x in {0.026,0.094,0.162}{\fill[green!45!black] (\x,0.027) rectangle (\x+0.042,0.133);}},
+}
 
-\draw[->] (ain) -- (cs1);
-\draw[->] (cs1) -- node[sm,above=-1pt]{\no} node[sm,below=0pt]{miss} (pit1);
-\draw[->] (pit1) -- node[sm,above=-1pt]{\no} (br);
-\draw[->] (br) |- (fib);
-\draw[->] (br) |- (pfib);
-\draw[->] (cs1)  -- ++(0,-0.8) node[sm,below]{\ok\ return\\data};
-\draw[->] (pit1) -- ++(0,-0.8) node[sm,below]{\ok\ add\\interface};
-\draw[->] (fib.east)  -- node[sm,above]{probe} ++(0.7,0);
-\draw[->] (pfib.east) -- node[sm,above]{probe} ++(0.7,0);
-\node[sm,anchor=north] at ($(fib.south)+(0,-0.10)$)  {\no\,$n_i$\quad\no\,$R$\quad\no\,$\lambda\ep$};
-\node[sm,anchor=north] at ($(pfib.south)+(0,-0.10)$) {\ok\,$n_i$\quad\ok\,$R$\quad\ok\,$\lambda\ep$};
+%% ============================== UPSTREAM ==============================
+\node[lbl,anchor=east] (int) at (-0.12,1.70) {Interest};
+\node[tbl] (cs)  at (0.55,1.70) {CS};
+\node[tbl] (pit) at (1.85,1.70) {PIT};
+\node[ours,minimum width=23mm] (fib) at (4.35,1.70)
+     {PreFACE FIB\\[-2pt]\scriptsize probe while it repays the energy};
+\node[ext] (mac) at (7.30,1.70) {MAC};
 
-%% ---------------- (b) downstream: the retention decision ----------------
-\begin{scope}[xshift=9.65cm]
-\node[ti] at (3.3,2.30) {(b) downstream: which item to keep, and for how long};
-\node[sm]  (bin)  at (7.15,0) {Data};
-\node[tbl] (pit2) at (6.05,0) {PIT};
-\coordinate (br2) at (5.05,0);
-\node[conv]   (cs2) at (2.55, 1.25) {conventional CS\\[-2pt]\scriptsize admit always;\\[-3pt]\scriptsize evict the least recently used};
-\node[priced] (pcs) at (2.55,-1.25) {utility CS~\eqref{eq:lu}\\[-2pt]\scriptsize admit iff $U_c=\rho_cR_c/n_i^{\alpha}$ beats\\[-3pt]\scriptsize the weakest resident, which it evicts};
+\draw[flow] (int) -- (cs);
+\draw[flow] (cs)  -- node[lbl,above=-2.5pt]{\no} (pit);
+\draw[flow] (pit) -- node[lbl,above=-2.5pt]{\no} (fib);
+\draw[flow] (fib) -- node[lbl,above=-2.5pt]{\yes} (mac);
 
-\draw[<-] (pit2) -- (bin);
-\draw[->] (pit2) -- node[sm,above=-1pt]{\ok} (br2);
-\draw[->] (br2) |- (cs2);
-\draw[->] (br2) |- (pcs);
-\draw[->] (pit2) -- ++(0,-0.8) node[sm,below]{\no\ drop};
-\draw[->] (cs2.west) -- ++(-0.7,0) node[sm,anchor=north east,yshift=-1pt]{forward};
-\draw[->] (pcs.west) -- ++(-0.7,0) node[sm,anchor=north east,yshift=-1pt]{forward};
-\node[sm,anchor=north] at ($(cs2.south)+(0,-0.10)$) {\no\,$\rho_c$\quad\no\,$R_c$\quad\no\,$n_i$};
-\node[sm,anchor=north] at ($(pcs.south)+(0,-0.10)$) {\ok\,$\rho_c$\quad\ok\,$R_c$\quad\ok\,$n_i$};
-\end{scope}
+\draw[flow] (cs)  -- ++(0,-0.52) node[lbl,below=-1.5pt]{\yes\,return\\[-3pt]data};
+\draw[flow] (pit) -- ++(0,-0.52) node[lbl,below=-1.5pt]{\yes\,add\\[-3pt]interface};
+\draw[flow] (fib.south) -- ++(0,-0.42) node[lbl,below=-1.5pt]{\no\,give up};
 
-%% ------- the price on probing, and the budget that couples the two -------
-\node[lam] (lam) at (8.55,-2.85) {one price $\lambda$~\eqref{eq:dual}\\[-2pt]\scriptsize set by the energy budget $B$};
-\draw[->,orange!75!black,very thick] ($(lam.north west)+(0.2,0)$) -- ($(pfib.south east)+(-0.35,0)$);
-% The CS rule is not priced by lambda; it feeds back through the budget,
-% because every hit is a probe not issued.
-\draw[<-,dashed,orange!75!black,very thick] ($(lam.north east)+(-0.2,0)$) -- node[sm,anchor=north west,pos=0.3,yshift=-3pt]{hits save probes} ($(pcs.south west)+(0.35,0)$);
-% The two glyphs carry two readings in this figure, so both are stated.
-% On the pipeline arrows they are the lookup outcome; beneath each rule box
-% they mark which quantities that rule consults.
-\node[sm,anchor=north,align=center] at (8.55,-3.55)
-  {on the lookup path:\ \ok\ hit \quad \no\ miss\\[2pt]
-   beneath each rule:\ \ok\ consulted by it \quad \no\ ignored by it};
+\pic at ($(fib.north west)+(0.42,0.13)$) {stopwatch};
+\pic at ($(fib.north east)+(-0.72,0.06)$) {battery};
+
+\draw[big] (-0.75,0.40) -- (7.95,0.40);
+\node[lbl,anchor=south east] at (7.95,0.46) {Upstream};
+
+%% ============================== DOWNSTREAM ==============================
+\draw[big,<-] (-0.75,-0.05) -- (7.95,-0.05);
+\node[lbl,anchor=south west] at (-0.75,0.01) {Downstream};
+
+\node[lbl,anchor=west] (dat)  at (7.55,-1.15) {Data};
+\node[tbl]             (pit2) at (6.60,-1.15) {PIT};
+\node[ours,minimum width=25mm] (cs2) at (3.40,-1.15)
+     {PreFACE CS\\[-2pt]\scriptsize keep the copy worth most};
+\node[lbl,anchor=east] (out) at (0.15,-1.15) {to consumers};
+
+\draw[flow] (dat) -- (pit2);
+\draw[flow] (pit2) -- node[lbl,above=-2.5pt]{\yes} (cs2);
+\draw[flow] (cs2) -- (out);
+\draw[flow] (pit2) -- ++(0,-0.52) node[lbl,below=-1.5pt]{\no\,drop};
+
+\pic at ($(cs2.north west)+(0.42,0.13)$) {stopwatch};
+\pic at ($(cs2.north east)+(-0.72,0.06)$) {battery};
+
+%% ============================== key ==============================
+\node[lbl,anchor=west] at (-0.15,-2.18) {hit \yes};
+\node[lbl,anchor=west] at (0.95,-2.18)  {miss \no};
+\pic at (2.30,-2.18) {stopwatch};
+\node[lbl,anchor=west] at (2.48,-2.18) {residual freshness};
+\pic at (5.30,-2.25) {battery};
+\node[lbl,anchor=west] at (5.72,-2.18) {energy spent};
 \end{tikzpicture}

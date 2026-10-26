@@ -26,6 +26,12 @@ OUTTEX = REPO / "python_code" / "2026_Forwarding" / "results" / "preface-numbers
 macros: dict[str, str] = {}
 
 
+
+# The energy axis is the realised-energy target E* (spec.ENERGY_X): its nominal point and ends.
+from spec import ENERGY_X, NOMINAL_ENERGY
+NOM_X = str(NOMINAL_ENERGY)
+E_LO, E_HI = str(ENERGY_X[0]), str(ENERGY_X[-1])
+
 def put(name, value, fmt="{:.3f}"):
     macros[name] = fmt.format(value) if isinstance(value, float) else str(value)
 
@@ -48,10 +54,12 @@ def mean(rows, field):
 def main():
     runs = load(OUT / "runs.csv", lambda r: (r["figure"], r["X"], r["arm"]))
     nom_sat_raw: dict[str, float] = {}
+    nom_energy: dict[str, float] = {}
 
-    # --- the nominal operating point: the energy sweep at B=5, which is the suite default ---
+    # --- the nominal operating point: the energy sweep at E* = NOMINAL_ENERGY (0.4 probes per
+    #     minislot), whose lambda is the nominal calibration the fixed-lambda sweeps hold ---
     for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
-        rows = runs.get(("energy", "5", arm), [])
+        rows = runs.get(("energy", NOM_X, arm), [])
         if not rows:
             continue
         nom_sat_raw[tag] = mean(rows, "SAT")
@@ -74,15 +82,16 @@ def main():
             fetch = [float(r["mean_delay_slots"]) / (1.0 - float(r["hits"]) / float(r["served"]))
                      for r in rows if float(r["served"])]
             put(f"nomFetchDelay{tag}", sum(fetch) / len(fetch))
-        put(f"nomEnergy{tag}", mean(rows, "mean_energy_per_slot"), "{:.2f}")
-    if ("energy", "5", "proposed") in runs and ("energy", "5", "fresh") in runs:
-        gap = mean(runs[("energy", "5", "proposed")], "SAT") - mean(runs[("energy", "5", "fresh")], "SAT")
+        nom_energy[tag] = mean(rows, "mean_energy_per_slot")
+        put(f"nomEnergy{tag}", nom_energy[tag], "{:.2f}")
+    if ("energy", NOM_X, "proposed") in runs and ("energy", NOM_X, "fresh") in runs:
+        gap = mean(runs[("energy", NOM_X, "proposed")], "SAT") - mean(runs[("energy", NOM_X, "fresh")], "SAT")
         put("nomSATgap", gap)
 
     # the same nominal comparison read off the single-population sweeps, which is what the
     # figures plot and what the population figures are contrasted against
     for metric in ("SAT", "HR", "RToF"):
-        pa, fr = runs.get(("energy", "5", "proposed")), runs.get(("energy", "5", "fresh"))
+        pa, fr = runs.get(("energy", NOM_X, "proposed")), runs.get(("energy", NOM_X, "fresh"))
         if pa and fr:
             a, b = mean(pa, metric), mean(fr, metric)
             if b:
@@ -96,15 +105,17 @@ def main():
         a, b = mean(pa, metric), mean(fr, metric)
         return 100.0 * (a - b) / b if b else None
 
-    for x, tag in ((1, "Bone"), (10, "Bten")):
+    # the two ends of the energy axis: the tight target and the radio's ceiling. The macro
+    # names keep the B=1 / B=10 tags of the five-probe campaign, so the draft cites one name.
+    for x, tag in ((E_LO, "Bone"), (E_HI, "Bten")):
         # "RToF" is the run field holding J per issued request, the scale (21) defines the
         # objective on; it is emitted as advJ* because that is what the paper calls it.
         for metric, mtag in (("SAT", "SAT"), ("HR", "HR"), ("RToF", "J")):
             v = adv("energy", x, metric)
             if v is not None:
                 put(f"adv{mtag}{tag}", v, "{:.1f}")
-    if adv("energy", 1, "SAT") is not None and adv("energy", 10, "SAT") is not None:
-        put("advDecaySAT", adv("energy", 1, "SAT") - adv("energy", 10, "SAT"), "{:.1f}")
+    if adv("energy", E_LO, "SAT") is not None and adv("energy", E_HI, "SAT") is not None:
+        put("advDecaySAT", adv("energy", E_LO, "SAT") - adv("energy", E_HI, "SAT"), "{:.1f}")
     put("nBudgets", 10)
 
     # --- the skew control: the advantage at the two skews Section X-D quotes ---
@@ -123,7 +134,7 @@ def main():
 
     # --- delivered freshness per *served* request, the alternative normalization X-A points at ---
     for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
-        rows = runs.get(("energy", "5", arm))
+        rows = runs.get(("energy", NOM_X, arm))
         if rows:
             vals = [float(r["J"]) / float(r["served"]) for r in rows if float(r["served"])]
             if vals:
@@ -181,6 +192,82 @@ def main():
             put("cacheLamTen", lam["cache:10:proposed"], "{:.2f}")
             put("cacheLamRatio", lam["cache:1:proposed"] / lam["cache:10:proposed"], "{:.1f}")
 
+    # --- the fairness floor: the Pareto front and the baseline it is read against --------
+    #
+    # Section VI quoted 0.577 / 0.297 / 14.7% as literals. The series carries the demand-
+    # agnostic baseline as its own row (f = "fresh"), so all three are generated here.
+    _ff = DATA / "2026_1forwarding_fairness_floor.csv"
+    if _ff.exists():
+        with _ff.open() as _fh:
+            _rows = {r["X_rho_floor"]: r for r in csv.DictReader(_fh)}
+        if "0" in _rows:
+            put("fairHeadSAT", float(_rows["0"]["Y_head_SAT"]))
+            put("fairTailSAT", float(_rows["0"]["Y_tail_SAT"]))
+        if "1.5" in _rows and "fresh" in _rows:
+            _f15, _fr = _rows["1.5"], _rows["fresh"]
+            put("fairFloorSAT", float(_f15["Y_SAT"]))
+            put("fairFloorJain", float(_f15["Y_Jain"]))
+            put("fairFreshSAT", float(_fr["Y_SAT"]))
+            put("fairFreshJain", float(_fr["Y_Jain"]))
+            put("fairFloorGain",
+                100.0 * (float(_f15["Y_SAT"]) - float(_fr["Y_SAT"])) / float(_fr["Y_SAT"]),
+                "{:.1f}")
+
+    # --- the shared-price comparison Section VI quotes ----------------------------------
+    #
+    # This was four literals (4.55 / 1.98 / 0.598 / 0.499) that no committed CSV supported.
+    # shared_lambda.csv is that experiment: both arms at PreFACE's own price, nominal config,
+    # so the sentence rests on a run anyone can repeat rather than on remembered figures.
+    _sl = OUT / "shared_lambda.csv"
+    if _sl.exists():
+        _by: dict[str, list[dict]] = {}
+        with _sl.open() as _fh:
+            for _r in csv.DictReader(_fh):
+                _by.setdefault(_r["arm"], []).append(_r)
+        for _arm, _tag in (("proposed", "Pa"), ("fresh", "Fresh")):
+            if _by.get(_arm):
+                put(f"sharedLam{_tag}SAT", mean(_by[_arm], "SAT"))
+                put(f"sharedLam{_tag}E", mean(_by[_arm], "mean_energy_per_slot"), "{:.2f}")
+        if _by.get("fresh") and _by.get("proposed"):
+            _ef = mean(_by["fresh"], "mean_energy_per_slot")
+            _ep = mean(_by["proposed"], "mean_energy_per_slot")
+            if _ep:
+                put("sharedLamRatio", _ef / _ep, "{:.1f}")
+
+    # --- accuracy of the closed forms against the packet-level simulator ----------------
+    #
+    # Section V quoted "126 points ... 16.4%" as literals. Neither reproduces from the
+    # committed series under any natural selection, so the comparison is defined here and
+    # generated: every (simulated, analytical) pair on the five sweep axes and three metrics,
+    # both arms, which is what the plotted data carries.
+    import glob as _glob
+    _by: dict[str, list[float]] = {}
+    for _f in sorted(_glob.glob(str(DATA / "2026_1forwarding_*.csv"))):
+        with open(_f) as _fh:
+            _head = _fh.readline()
+        if "analytical" not in _head or "fixedratio" in _f or "turnover" in _f:
+            continue
+        _metric = "Sat" if "_SAT_" in _f else "HR" if "_HR_" in _f else "RToF"
+        with open(_f) as _fh:
+            _rows = list(csv.DictReader(_fh))
+        for _arm in ("proposed", "fresh"):
+            _sim, _ana = f"Y_{_arm}", f"Y_{_arm}_analytical"
+            if not _rows or _sim not in _rows[0] or _ana not in _rows[0]:
+                continue
+            for _r in _rows:
+                try:
+                    _v, _a = float(_r[_sim]), float(_r[_ana])
+                except (TypeError, ValueError):
+                    continue
+                if _v:
+                    _by.setdefault(_metric, []).append(abs(_a - _v) / abs(_v))
+    if _by:
+        _all = [e for v in _by.values() for e in v]
+        put("modelPoints", len(_all))
+        put("modelMare", 100.0 * st.mean(_all), "{:.1f}")
+        for _m, _v in _by.items():
+            put(f"modelMare{_m}", 100.0 * st.mean(_v), "{:.1f}")
+
     # --- the catalogue axis: relative leads and the interpolated crossings ---
     def relgap(fig, x, metric):
         pa, fr = runs.get((fig, str(x), "proposed")), runs.get((fig, str(x), "fresh"))
@@ -214,6 +301,62 @@ def main():
                     break
             if cross:
                 put(f"prodCross{tag}", cross, "{:.1f}")
+
+        # The operating envelope, not just its edge: the lead is large and significant
+        # across the deployable range, so quote its size where the range ends rather than
+        # leaving the crossing to speak for the whole axis.
+        put("prodSATSixty", dict(sat)[60], "{:.1f}")
+        lead = [x for x, v in sat if v > 0]
+        put("prodSATLeadTo", max(lead) if lead else 0)
+        j = [(x, relgap("producers", x, "RToF")) for x in PRODX]
+        j = [(x, v) for x, v in j if v is not None]
+        if j:
+            put("prodJSixty", dict(j)[60], "{:.1f}")
+            hi = max(j, key=lambda t: t[1])
+            put("prodJMax", hi[1], "{:.1f}")
+            put("prodJMaxAt", hi[0])
+
+        # The catalogue sweep holds the cache absolute, so |Prod| and cache pressure move
+        # together. The fixed-ratio repeat (H = 0.2|Prod|) is the control that separates
+        # them; quote its crossing so the confound is answered with a number, not a claim.
+        fr_csv = DATA / "2026_1forwarding_SAT_producers_fixedratio.csv"
+        if fr_csv.exists():
+            with fr_csv.open() as fh:
+                pts = []
+                for row in csv.DictReader(fh):
+                    pa, fr = float(row["Y_proposed"]), float(row["Y_fresh"])
+                    pts.append((float(row["X_num_producers"]), 100.0 * (pa - fr) / fr))
+            cross = None
+            for (x0, v0), (x1, v1) in zip(pts, pts[1:]):
+                if v0 > 0 >= v1:
+                    cross = x0 + (x1 - x0) * v0 / (v0 - v1)
+                    break
+            if cross:
+                put("prodCrossSATFixedRatio", cross, "{:.1f}")
+            put("prodSATFixedRatioNom", dict(pts)[50.0], "{:.1f}")
+
+    # --- what the fixed-price sweeps cost in comparability -------------------------------
+    #
+    # skew, producers and gamma all hold lambda at LAM_FIXED (harness.py), so the two arms are
+    # compared at a fixed price, NOT at matched realized energy. The energy gap that opens up
+    # is large and moves with the axis, so it has to be reported beside the advantage rather
+    # than left for a reader to derive: at s=0 PreFACE simply spends more, which is the whole
+    # of the gap the sweep shows there.
+    def energy_gap(fig, x):
+        pa, fr = runs.get((fig, str(x), "proposed")), runs.get((fig, str(x), "fresh"))
+        if not pa or not fr:
+            return None
+        a, b = mean(pa, "mean_energy_per_slot"), mean(fr, "mean_energy_per_slot")
+        return 100.0 * (a - b) / b if b else None
+
+    for name, fig, x in (("skewZeroEnergyGap", "skew", "0.0"),
+                         ("skewOneFiveEnergyGap", "skew", "1.5"),
+                         ("prodEnergyGapTen", "producers", "10"),
+                         ("prodEnergyGapHundred", "producers", "100"),
+                         ("gammaLowEnergyGap", "gamma", "0.01")):
+        g = energy_gap(fig, x)
+        if g is not None:
+            put(name, g, "{:.1f}")
 
     # --- the skew control and the demand-rate boundary ---
     def rel(fig, x, metric):
@@ -357,7 +500,7 @@ def main():
             pa_sat = interp(pac, d["E"], "SAT")
             if pa_sat is not None and d["SAT"]:
                 put("brSATShortfall", 100.0 * (d["SAT"] - pa_sat) / d["SAT"], "{:.0f}")
-            nom = runs.get(("energy", "5", "proposed"))
+            nom = runs.get(("energy", NOM_X, "proposed"))
             if nom:
                 put("brEnergyRatio", d["E"] / mean(nom, "mean_energy_per_slot"), "{:.1f}")
 
@@ -403,6 +546,21 @@ def main():
         for r in csv.DictReader(open(satd)):
             if r["rc"] == "0":
                 rows[r["arm"]].append(r)
+        # the prices themselves, which Section VI quotes. LA carries a lambda field but its
+        # rule never reads it (harness.LAM_FIXED), so it is a default and not a calibration.
+        for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
+            if rows[arm]:
+                lams = {float(r["lam"]) for r in rows[arm]}
+                if len(lams) == 1:
+                    put(f"nomLam{tag}", lams.pop(), "{:.2f}")
+
+        # The three rules are each calibrated to their OWN realized energy, so the nominal row
+        # is budget-matched, not energy-matched. Quote the spread rather than asserting a
+        # match: the widest pair (PreFACE against LA) is what a reviewer will measure.
+        nom_e = {t: v for t, v in nom_energy.items() if v}
+        if len(nom_e) > 1:
+            put("nomEnergySpread", 100.0 * (max(nom_e.values()) / min(nom_e.values()) - 1.0), "{:.1f}")
+
         for arm, tag in (("proposed", "Preface"), ("fresh", "Fresh"), ("la", "La")):
             if rows[arm] and tag in nom_sat_raw:
                 gap = mean(rows[arm], "SAT") - mean(rows[arm], "SATd")
@@ -438,8 +596,64 @@ def main():
                     put("caluSlotsForLruTen", x)
                     put("caluProvisioning", 10.0 / x, "{:.1f}")
                     break
-        # the five rules at the link ceiling the caching suite runs at
-        for rule in ("lru", "lfu", "cfpc", "lu", "calu"):
+        # CALU against the two reference rules, on both caching axes. These were literals in
+        # Section VI; the paper quotes them in the abstract and the conclusion too, so they
+        # belong in the generated set like every other campaign number.
+        def sat(fig, x, rule):
+            rows = cach.get((fig, str(x), rule))
+            return mean(rows, "SAT") if rows else None
+
+        def rel(fig, x, a, b):
+            u, v = sat(fig, x, a), sat(fig, x, b)
+            return 100.0 * (u - v) / v if (u is not None and v) else None
+
+        caps = [x for x in range(1, 11) if rel("retention_matched", x, "calu", "cfpc") is not None]
+        if caps:
+            g = [rel("retention_matched", x, "calu", "cfpc") for x in caps]
+            put("caluOverCfpcLo", min(g), "{:.1f}")
+            put("caluOverCfpcHi", max(g), "{:.1f}")
+            put("caluOverCfpcOne", rel("retention_matched", 1, "calu", "cfpc"), "{:.1f}")
+            put("caluOverCfpcTen", rel("retention_matched", 10, "calu", "cfpc"), "{:.1f}")
+            l = [rel("retention_matched", x, "calu", "lru") for x in caps]
+            put("caluOverLruLo", min(l), "{:.1f}")
+            put("caluOverLruHi", max(l), "{:.1f}")
+        # the channel axis is quoted from n_max = 0.2 upward, where the ordering has settled
+        link = [x for x in ("0.2", "0.35", "0.5", "0.65", "0.8")
+                if rel("link_sweep", x, "calu", "cfpc") is not None]
+        if link:
+            g = [rel("link_sweep", x, "calu", "cfpc") for x in link]
+            put("caluOverCfpcLinkLo", min(g), "{:.1f}")
+            put("caluOverCfpcLinkHi", max(g), "{:.1f}")
+            # CALU over LRU on the same axis: what pricing retention buys over recency
+            l = [rel("link_sweep", x, "calu", "lru") for x in link]
+            put("caluOverLruLinkHi", max(l), "{:.1f}")
+
+        # PFC, the admission-side reference. Its capacity-axis margin over CFPC is quoted from
+        # cH = 2, since at cH = 1 there is no history for its admission bar to act on.
+        pcaps = [x for x in caps if rel("retention_matched", x, "calu", "pfc") is not None]
+        if pcaps:
+            g = [rel("retention_matched", x, "calu", "pfc") for x in pcaps]
+            put("caluOverPfcLo", min(g), "{:.1f}")
+            put("caluOverPfcHi", max(g), "{:.1f}")
+            g = [rel("retention_matched", x, "pfc", "cfpc") for x in pcaps if x >= 2]
+            put("pfcOverCfpcLo", min(g), "{:.1f}")
+            put("pfcOverCfpcHi", max(g), "{:.1f}")
+            # the capacity past which PFC stops filling: its hit rate no longer moves
+            hr = {x: mean(cach[("retention_matched", str(x), "pfc")], "HR") for x in pcaps}
+            put("pfcHRPlateau", hr[max(pcaps)], "{:.3f}")
+            put("pfcFallsBelowLru", min(x for x in pcaps
+                                        if rel("retention_matched", x, "pfc", "lru") < 0))
+        plink = [x for x in link if rel("link_sweep", x, "calu", "pfc") is not None]
+        if plink:
+            g = [rel("link_sweep", x, "calu", "pfc") for x in plink]
+            put("caluOverPfcLinkLo", min(g), "{:.1f}")
+            put("caluOverPfcLinkHi", max(g), "{:.1f}")
+            put("pfcUnderCfpcLinkTop", -rel("link_sweep", "0.8", "pfc", "cfpc"), "{:.1f}")
+            put("pfcOverCfpcLinkTop", rel("link_sweep", "0.8", "pfc", "cfpc"), "{:.1f}")
+            put("pfcOverLruLinkTop", rel("link_sweep", "0.8", "pfc", "lru"), "{:.1f}")
+
+        # the six rules at the link ceiling the caching suite runs at
+        for rule in ("lru", "lfu", "cfpc", "pfc", "lu", "calu"):
             rows = cach.get(("link_sweep", "0.8", rule))
             if rows:
                 put(f"retSAT{rule.capitalize()}", mean(rows, "SAT"))
@@ -501,7 +715,7 @@ def main():
         if nomstat:
             put("popNomDiff", nomstat["diff"], "{:.4f}")
         for cfg, tag in (("nominal", "Nom"), ("N80", "NEighty"), ("N100", "NHundred"),
-                         ("gamma0.02", "GamLow"), ("budget1", "Bone"),
+                         ("gamma0.02", "GamLow"), ("tight", "Bone"),
                          ("nominal_lu", "NomLu")):
             for metric in ("SAT", "HR", "RToF"):
                 v = stats(cfg, metric)

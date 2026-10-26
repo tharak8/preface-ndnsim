@@ -19,6 +19,18 @@ failure mode this pipeline exists to prevent.
 
 ## Run protocol
 
+**One transmission per minislot (since 2026-10-23).** The system model gives the edge router a
+single radio that makes exactly one transmission per minislot: one probe or fetch, to any one
+producer. Every run enforces it twice: the strategy plans within `--probeBudget=1`, and a radio
+gate on the router's forwarder (`--radioCap=1`, `Forwarder::setUpstreamSlotCap`) holds every
+strategy -- including stock BestRoute, Multicast and ASF, which have no notion of a slot -- to at
+most one Interest toward the producers per slot, queueing the rest FIFO for the next free slot.
+The SUMMARY line reports what the gate held back (`radio_deferred`) and discarded unsent
+(`radio_discarded`). Energy targets are in probes per minislot: nominal 0.4 (the earlier 2.0 of a
+five-probe slot), budget levels 0.1 / 0.4 / 0.98, and the energy axis is the target E* in
+0.1..1.0 with lambda bisected per point. The earlier B = 5 campaign (B = 50 for the caching suite)
+is archived unmodified in `results/paper/archive-b5/`; `run_b1.sh` re-runs everything.
+
 Two details are protocol, not preference:
 
 - **One population, ten traffic seeds — except where a shape is being measured.** A sweep draws

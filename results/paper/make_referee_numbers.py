@@ -125,7 +125,8 @@ def main():
     m["prefaceNdelPaEnergy"] = f"{pd['mean_energy_per_slot']:.2f}"
     m["prefaceNdelP99Ratio"] = f"{brd['p99_delay_slots'] / pd['p99_delay_slots']:.0f}"
     # the nominal operating point
-    nom = stats[("preface", "1.593")]
+    from harness import LAM_FIXED
+    nom = stats[("preface", str(LAM_FIXED["proposed"]))]
     m["prefaceNdelNomP50"] = f"{nom['p50_delay_slots']:.2f}"
     m["prefaceNdelNomP95"] = f"{nom['p95_delay_slots']:.2f}"
     m["prefaceNdelNomP99"] = f"{nom['p99_delay_slots']:.2f}"

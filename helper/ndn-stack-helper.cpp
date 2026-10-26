@@ -66,6 +66,7 @@ StackHelper::StackHelper()
   // own registry, so a policy missing here fails at setPolicy() with "not found".
   m_csPolicies.insert({"nfd::cs::preface-lfu", [] { return make_unique<nfd::cs::LfuPolicy>(); }});
   m_csPolicies.insert({"nfd::cs::preface-cfpc", [] { return make_unique<nfd::cs::CfpcPolicy>(); }});
+  m_csPolicies.insert({"nfd::cs::preface-pfc", [] { return make_unique<nfd::cs::PfcPolicy>(); }});
 
   m_csPolicyCreationFunc = m_csPolicies["nfd::cs::lru"];
 

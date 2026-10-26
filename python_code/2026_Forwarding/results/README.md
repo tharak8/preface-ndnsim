@@ -43,6 +43,7 @@ Two guards now exist:
 | `preface-worlds.tex` | `make_worlds_table.py` | `worlds_runs.csv` |
 | `preface-referee.tex` | `make_referee_numbers.py` | `contention/contention_runs.csv`, `delay_percentiles/curves_runs.csv` |
 | `preface-energy.tex` | `make_energy_numbers.py` | published per-state currents + `harness.BASE`; **no campaign input** |
+| `preface-stopping.tex` | `make_stopping_numbers.py` | `stopping/*.log` (per-probe event logs, `--probeLogFile`), `stopping_runs.csv`, `curves_runs.csv` |
 | `preface-data.tex` | `tools/inline_data.py` | `../data/*.csv` (the plotted tables, inlined) |
 
 `../data/*.csv` is itself produced by `make_paper_csvs.py` and

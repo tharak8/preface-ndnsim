@@ -9,8 +9,10 @@ Here the unit of replication is the population.
 Protocol, matching the reference:
   * 20 independent populations; within each, the two arms see the *same* population, so the
     PreFACE-FRESH difference is paired and the population draw cancels.
-  * lambda is calibrated per world at the nominal point to a common realised energy of 2.0
-    for each arm, then held fixed across that world's configurations. Recalibrating per
+  * lambda is calibrated per world at the nominal point to a common realised energy of
+    NOMINAL_ENERGY (0.4 probes per minislot) for each arm, then held fixed across that world's
+    configurations. The one exception is the tight-budget configuration, whose whole point is
+    a different energy: it gets its own per-world calibration to BUDGET_LEVELS["tight"]. Recalibrating per
     configuration would confound the configuration's effect with a moving threshold.
   * 3 traffic seeds per (world, config, arm), averaged, before the between-world statistics.
 
@@ -27,7 +29,8 @@ from harness import OUT, flags_for, run_sim
 
 WORLDS = list(range(1, 21))
 SEEDS = [1, 2, 3]
-TARGET_ENERGY = 2.0
+from spec import BUDGET_LEVELS, NOMINAL_ENERGY
+TARGET_ENERGY = NOMINAL_ENERGY
 CAL_SLOTS = 4000
 
 # The short paper's table: the nominal point plus the bracketing points of every crossing.
@@ -43,12 +46,15 @@ CONFIGS = [
     ("N100",       dict(nProducers=100)),
     ("N100_ratio", dict(nProducers=100, cacheSize=20)),   # C_H held at 0.2N
     # The tightest budget is the paper's most-quoted point, so it gets the population
-    # denominator too rather than only the single-population figure.
-    ("budget1", dict(probeBudget=1)),
+    # denominator too rather than only the single-population figure. Under one transmission
+    # per minislot the budget is an energy target, not a probe cap (see CONFIG_TARGET).
+    ("tight",      {}),
     # The abstract's headline is the population figure under the paper's own retention rule,
     # not under the LRU the sweeps substitute, so the nominal point is repeated under LU.
     ("nominal_lu", dict(cachePolicy="lu")),
 ]
+# configurations calibrated to their own energy target rather than the nominal one
+CONFIG_TARGET = {"tight": BUDGET_LEVELS["tight"]}
 ARMS = ("proposed", "fresh")
 RUNS_CSV = OUT / "worlds_runs.csv"
 LAM_JSON = OUT / "worlds_lambda.json"
@@ -58,20 +64,25 @@ KEYS = ["world", "config", "arm", "seed", "lam", "rc", "wall_s", "issued", "serv
         "episodes_gave_up", "episodes_expired", "error"]
 
 
+def lam_key(world, arm, label):
+    return f"{world}:{arm}:{label}" if label in CONFIG_TARGET else f"{world}:{arm}"
+
+
 def calibrate(job):
-    world, arm = job
-    lo, hi = 0.0, 50.0
-    for _ in range(12):
+    world, arm, label = job
+    target = CONFIG_TARGET.get(label, TARGET_ENERGY)
+    lo, hi = 0.0, 200.0
+    for _ in range(14):
         mid = (lo + hi) / 2
         f = flags_for(arm, mid, 1, world=world)
         f["nSlots"] = CAL_SLOTS
         e = run_sim(f).get("mean_energy_per_slot", float("nan"))
         if e != e:
             raise RuntimeError(f"world {world} {arm}: calibration run failed")
-        lo, hi = (mid, hi) if e > TARGET_ENERGY else (lo, mid)
+        lo, hi = (mid, hi) if e > target else (lo, mid)
     lam = (lo + hi) / 2
-    print(f"world {world} {arm}: lambda={lam:.4f}", flush=True)
-    return f"{world}:{arm}", lam
+    print(f"world {world} {arm} {label}: target={target} lambda={lam:.4f}", flush=True)
+    return lam_key(world, arm, label), lam
 
 
 def run_one(job):
@@ -105,7 +116,9 @@ def main():
     a = ap.parse_args()
 
     lam = json.loads(LAM_JSON.read_text()) if LAM_JSON.exists() else {}
-    cal_jobs = [(w, arm) for w in WORLDS for arm in ARMS if f"{w}:{arm}" not in lam]
+    cal_jobs = [(w, arm, label) for w in WORLDS for arm in ARMS
+                for label in ["nominal"] + list(CONFIG_TARGET)
+                if lam_key(w, arm, label) not in lam]
     print(f"calibrating {len(cal_jobs)} lambdas ({len(lam)} known)")
     if cal_jobs:
         with ProcessPoolExecutor(max_workers=a.workers) as pool:
@@ -114,7 +127,7 @@ def main():
                 LAM_JSON.write_text(json.dumps(lam, indent=2, sort_keys=True))
 
     done = done_keys()
-    jobs = [(w, label, over, arm, s, lam[f"{w}:{arm}"])
+    jobs = [(w, label, over, arm, s, lam[lam_key(w, arm, label)])
             for w in WORLDS for label, over in CONFIGS for arm in ARMS for s in SEEDS
             if (str(w), label, arm, str(s)) not in done]
     print(f"{len(jobs)} runs to do ({len(done)} already complete)")

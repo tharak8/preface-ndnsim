@@ -22,7 +22,11 @@ OUTTEX = REPO / "python_code" / "2026_Forwarding" / "results" / "preface-worlds.
 
 # the configurations the short paper's table reports, in its order, with its labels
 ROWS = [
-    ("nominal", r"nominal"),
+    # The canonical result (Section VI) is quoted under the retention rule of (14), so the row
+    # it cites has to be in the table: "nominal" alone is the LRU store and carries a different
+    # sigma, which made the text appear to cite numbers the table did not contain.
+    ("nominal", r"nominal, LRU"),
+    ("nominal_lu", r"nominal, LU"),
     ("gamma0.02", r"$C\gamma=4$"),
     ("gamma0.03", r"$C\gamma=6$"),
     ("cacheK1", r"$\cH=1$"),
@@ -47,7 +51,7 @@ def main():
     lines = []
     for cfg, label in ROWS:
         cells = [label]
-        for metric in ("SAT", "HR"):
+        for metric in ("SAT", "HR", "RToF"):
             diffs = []
             for w in worlds:
                 pa = [float(x[metric]) for x in by.get((cfg, w, "proposed"), [])]

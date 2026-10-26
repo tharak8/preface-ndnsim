@@ -34,7 +34,8 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from harness import LAM_FIXED, OUT, SEEDS, flags_for, run_sim
 
 NSLOTS = 20000
-TARGET = 2.0             # probes/slot, the matched-energy target the rest of the paper uses
+from spec import NOMINAL_ENERGY
+TARGET = NOMINAL_ENERGY  # probes/minislot, the matched-energy target the rest of the paper uses
 EXPLORE = 0.02           # epsilon; charged like any other probe, so it shows up in energy
 FLOOR = 0.2              # belief floor, Remark 9's first remedy
 DUAL_STEP = 0.01

@@ -266,11 +266,10 @@ private:
   double m_linkEstimate = 0.8;      ///< fallback n_i when SetOracleInfo() was never called
   double m_initialBelief = 0.7;     ///< fallback D_TRUE prior when SetOracleInfo() was never called
   bool m_demandWeighted = true;     ///< the FRESH comparator sets this false
-  /// "LA as published": one attempt per pending episode per duty-cycle period, no
-  /// marginal-gain threshold and, deliberately, no energy budget. The published rule has no
-  /// representation of one, which is why the LA curve is flat along the energy-budget axis;
-  /// capping it here would silently invent a budget-aware baseline the comparison does not
-  /// intend.
+  /// "LA as published": one attempt per pending episode per duty-cycle period and no
+  /// marginal-gain threshold. The published rule has no energy price, but it does share the
+  /// router's one radio: the per-slot probe budget (one transmission per minislot in the
+  /// system model) is spent on the oldest eligible episodes first.
   Policy m_policy = Policy::PreFACE;
 
   // ---- Section VII: run on estimates rather than on registered oracle values ----

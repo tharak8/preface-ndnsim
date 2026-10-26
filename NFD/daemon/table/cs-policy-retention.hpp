@@ -10,6 +10,7 @@
 
 #include "cs-policy.hpp"
 
+#include <deque>
 #include <map>
 #include <random>
 
@@ -111,9 +112,72 @@ private:
   std::map<EntryRef, time::steady_clock::TimePoint> m_lastUsed;
 };
 
+
+/** \brief Popularity-and-Freshness Caching (PFC), Kumar & Tiwari, Pervasive Mob. Comput. 109
+ *         (2025) 102031.
+ *
+ *  An admission rule, not a ranking: a fetched Data is cached iff its popularity -- the count
+ *  of its name in a FIFO request-history queue of size gamma*|C| (their Eq. 3) -- reaches a
+ *  threshold that falls as the content gets fresher,
+ *
+ *      T(R_x) = beta * [ (1 - theta * F(C)) * (1 - eta * Norm(d(C))) ]        (their Eq. 5)
+ *      F(C)   = (L - Age)/L  if Age < L, else 0                               (their Eq. 4)
+ *      Norm   = d(C)/d(I)                                                     (their Eq. 6)
+ *
+ *  d(C)/d(I) is the hops the Data has travelled over the hops the Interest travelled. This
+ *  scenario has one on-path cache, so that ratio is 1 and the distance factor is the constant
+ *  (1 - eta); it is kept in the expression rather than folded away so the rule reads as
+ *  published. Eviction is LRU over the admitted set, with expired copies (F = 0) taken first,
+ *  which is the replacement behaviour the paper describes.
+ */
+class PfcPolicy final : public Policy
+{
+public:
+  PfcPolicy();
+
+  static const std::string POLICY_NAME;
+
+  /// one issued request for \p name, hit or miss: pushed onto the request-history queue
+  static void
+  NoteRequest(const Name& name);
+
+  /// the catalogue's common FreshnessPeriod, in slots (L in their Eq. 4)
+  static void
+  SetFreshnessSlots(double slots);
+
+  /// request-history queue length, gamma * |C| (their Eq. 3)
+  static void
+  SetHistoryQueue(size_t entries);
+
+  /// beta (scale), theta (freshness weight), eta (distance weight) of their Eq. 5
+  static void
+  SetCoefficients(double beta, double theta, double eta);
+
+  static void
+  Reset();
+
+private:
+  void doAfterInsert(EntryRef i) final;
+  void doAfterRefresh(EntryRef i) final;
+  void doBeforeErase(EntryRef i) final;
+  void doBeforeUse(EntryRef i) final;
+  void evictEntries() final;
+
+  /// true if \p name's queue popularity reaches the freshness-adjusted threshold
+  static bool
+  admits(const Name& name);
+
+  std::map<EntryRef, time::steady_clock::TimePoint>::iterator
+  evictionVictim();
+
+private:
+  std::map<EntryRef, time::steady_clock::TimePoint> m_lastUsed;
+};
+
 } // namespace preface
 
 using preface::CfpcPolicy;
+using preface::PfcPolicy;
 using preface::LfuPolicy;
 
 } // namespace cs

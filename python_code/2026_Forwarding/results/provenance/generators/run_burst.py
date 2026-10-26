@@ -35,7 +35,8 @@ from harness import OUT, SEEDS, flags_for, run_sim
 # 3.3 and 8.3 probes -- the last is long enough to exhaust a whole episode's persistence.
 ZETAS = [0.0, 0.5, 0.8]
 NSLOTS = 5000
-TARGET = 2.0            # probes/slot: the matched-energy target the rest of the paper uses
+from spec import NOMINAL_ENERGY
+TARGET = NOMINAL_ENERGY  # probes/minislot: the matched-energy target the rest of the paper uses
 RUNS_CSV = OUT / "burst" / "burst_runs.csv"
 
 
@@ -45,7 +46,7 @@ def energy_of(arm, lam, zeta, seed=1):
     return run_sim(f).get("mean_energy_per_slot", float("nan"))
 
 
-def calibrate(arm, zeta, lo=0.05, hi=40.0, iters=11):
+def calibrate(arm, zeta, lo=0.05, hi=200.0, iters=13):
     """Bisect lambda to TARGET. Realized energy falls as lambda rises."""
     for _ in range(iters):
         mid = (lo * hi) ** 0.5

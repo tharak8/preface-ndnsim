@@ -27,17 +27,18 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 from harness import OUT, run_sim
 
-RULES = ["lru", "lfu", "cfpc", "lu", "calu"]
+RULES = ["lru", "lfu", "cfpc", "pfc", "lu", "calu"]
 SEEDS = list(range(1, 21))          # the reference's N_SEEDS = 20
 TARGET_SEEDS = list(range(1, 21))
 FIXED_LAM = 0.005                   # the reference's FIXED_LAM, used only to set the target
 CAL_SLOTS = 4000
 WORLD = 1
 
-# caching_suite(): N=100, C=50, GAMMA=0.02, S=0.8, T_D=20, R_D=200, B=50, C_H=6, T_SLOTS=20000,
-# D fixed at 0.5, N_LINK bimodal in [0.01, 0.8].
+# caching_suite(): N=100, C=50, GAMMA=0.02, S=0.8, T_D=20, R_D=200, C_H=6, T_SLOTS=20000,
+# D fixed at 0.5, N_LINK bimodal in [0.01, 0.8], and one transmission per minislot (B=1; the
+# B=50 of the reference suite is archived in archive-b5/).
 BASE = dict(nProducers=100, nConsumers=50, gamma=0.02, zipfS=0.8, slotMs=10, tdSlots=20,
-            rdSlots=200, nSlots=20000, cacheSize=6, probeBudget=50, dutyLow=0.5, dutyHigh=0.5,
+            rdSlots=200, nSlots=20000, cacheSize=6, probeBudget=1, radioCap=1, dutyLow=0.5, dutyHigh=0.5,
             linkLow=0.01, linkHigh=0.8, linkBimodal="true")
 
 FIGURES = {

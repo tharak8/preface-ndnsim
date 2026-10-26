@@ -6,7 +6,14 @@ the same abscissae; the lambda protocol is taken from the experiment that produc
 """
 
 # X grids, from python_code/2026_Forwarding/data/*.csv
-ENERGY_X = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]           # probe budget B
+# One radio, one transmission per minislot (the system model), so the probe budget is no
+# longer a variable: it is 1. The energy axis is the realised-energy target E* in probes per
+# minislot, with lambda bisected per (point, arm) to reach it. E* = 1 is the radio's ceiling.
+ENERGY_X = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]   # target E*, probes/minislot
+
+# The nominal operating point's energy target. Under the earlier five-probes-per-slot model
+# the nominal target was 2.0 of 5; this keeps the same 40% share of the radio's slots.
+NOMINAL_ENERGY = 0.4
 CACHE_X = [1, 2, 5, 10, 15, 20, 30, 40, 50]          # cache capacity C_H
 PRODUCERS_X = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]  # catalogue size N
 SKEW_X = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.5]        # Zipf skew s
@@ -16,10 +23,11 @@ GAMMA_X = [0.01, 0.02, 0.03, 0.05, 0.08, 0.12, 0.18]  # per-consumer per-slot ra
 
 # run_supplemental.py::BUDGET_LEVELS -- target *realised* energies, not probe budgets.
 # lambda is bisected per (level, arm) to hit each one; the short paper plots tight and slack.
-BUDGET_LEVELS = {"tight": 0.5, "medium": 2.0, "slack": 4.9}
+# The earlier 0.5 / 2.0 / 4.9 of a five-probe slot, rescaled to the one-probe minislot.
+BUDGET_LEVELS = {"tight": 0.1, "medium": 0.4, "slack": 0.98}
 
 # run_r11_cache_matched.py::TARGET_ENERGY
-TARGET_ENERGY_CACHE = 2.0
+TARGET_ENERGY_CACHE = NOMINAL_ENERGY
 
 ARMS = ("proposed", "fresh")
 # The LA baseline is a third arm on the sweeps that plot Y_la. fig:mcrank has no LA curve.
@@ -29,12 +37,17 @@ ARMS_WITH_LA = ("proposed", "fresh", "la")
 #   "fixed"      -> harness.LAM_FIXED[arm]   (run_r6_analytical.py's E5 calibration)
 #   "calibrated" -> lambda.json["<figure>:<X>:<arm>"] (bisected by calibrate.py)
 FIGURES = {
-    # fig:energy -- sensitivity to the energy budget, lambda held at the baseline calibration
-    "energy": dict(xs=ENERGY_X, lam="fixed", arms=ARMS_WITH_LA,
-                   overrides=lambda x: dict(probeBudget=x, cacheSize=10)),
+    # fig:energy -- sensitivity to the energy budget: lambda bisected per (target, arm). LA has
+    # no price, so it runs once per point at its own (radio-limited) energy.
+    "energy": dict(xs=ENERGY_X, lam="calibrated", arms=ARMS_WITH_LA,
+                   overrides=lambda x: dict(cacheSize=10)),
     # fig:producers -- catalogue size at fixed C_H=10, same fixed lambda
     "producers": dict(xs=PRODUCERS_X, lam="fixed", arms=ARMS_WITH_LA,
                       overrides=lambda x: dict(nProducers=x, cacheSize=10)),
+    # the catalogue axis again with the cache held at a fixed fraction, H = 0.2|Prod|, the control
+    # that separates catalogue size from cache pressure
+    "producers_fixedratio": dict(xs=PRODUCERS_X, lam="fixed", arms=ARMS_WITH_LA,
+                                 overrides=lambda x: dict(nProducers=x, cacheSize=max(1, round(0.2 * x)))),
     # Sec. VII-C's skew control and the demand-rate axis. Both hold lambda at the baseline
     # calibration, as run_r6_analytical.py does for every fixed-lambda sweep.
     "skew": dict(xs=SKEW_X, lam="fixed", arms=ARMS_WITH_LA,

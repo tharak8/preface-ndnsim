@@ -88,7 +88,7 @@ CACHING_FILES = {
     "isolated_cap": ("2026_1caching_isolatedfig_cap.csv", "X_cache_capacity"),
     "isolated_link": ("2026_1caching_isolatedfig_link.csv", "X_link_high"),
 }
-RULES = ["lru", "lfu", "cfpc", "lu", "calu"]
+RULES = ["lru", "lfu", "cfpc", "pfc", "lu", "calu"]
 # the released files call delivered freshness J_norm; the scenario reports the same quantity
 # (J per issued request) as RToF
 METRICS = [("SAT", "SAT"), ("HR", "HR"), ("J_norm", "RToF")]
@@ -122,11 +122,21 @@ def do_caching(dry):
             continue
         released = list(csv.DictReader(open(path)))
         header = list(released[0].keys())
+        # a rule added after the files were released (PFC) gets its columns appended, so the
+        # released columns keep their order and an older reader still finds them
+        for rule in RULES:
+            for outname, _ in METRICS:
+                for suf in ("", "_error", "_ci95"):
+                    h = f"Y_{rule}_{outname}{suf}"
+                    if h not in header:
+                        header.append(h)
+            if f"Y_{rule}_lambda" not in header and f"Y_calu_lambda" in header:
+                header.append(f"Y_{rule}_lambda")
         rows = []
         for old in released:
             xv = old[xcol]
             key_x = ("%g" % float(xv))
-            row = dict(old)
+            row = {h: old.get(h, "nan") for h in header}
             have = False
             for rule in RULES:
                 rs = by.get((fig, key_x, rule)) or by.get((fig, xv, rule))

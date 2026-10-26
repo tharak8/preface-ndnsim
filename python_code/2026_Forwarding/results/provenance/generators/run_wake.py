@@ -25,8 +25,10 @@ from harness import BASE, OUT, SEEDS, flags_for, run_sim
 
 SCHEDULES = ["bernoulli", "deterministic", "jittered"]
 NSLOTS = 5000
-TARGET = 2.0            # probes/slot: the matched-energy target the rest of the paper uses
-RUNS_CSV = OUT / "wake_runs.csv"
+from spec import NOMINAL_ENERGY
+TARGET = NOMINAL_ENERGY  # probes/minislot: the matched-energy target the rest of the paper uses
+RUNS_CSV = OUT / "wake" / "wake_runs.csv"   # where make_wake_numbers.py reads it
+RUNS_CSV.parent.mkdir(parents=True, exist_ok=True)
 
 
 def energy_of(arm, lam, sched, seed=1):
@@ -36,7 +38,7 @@ def energy_of(arm, lam, sched, seed=1):
     return r.get("mean_energy_per_slot", float("nan"))
 
 
-def calibrate(arm, sched, lo=0.05, hi=40.0, iters=11):
+def calibrate(arm, sched, lo=0.05, hi=200.0, iters=13):
     """Bisect lambda to TARGET. Realized energy falls as lambda rises."""
     for _ in range(iters):
         mid = (lo * hi) ** 0.5

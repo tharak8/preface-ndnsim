@@ -27,7 +27,7 @@ import statistics as st
 from collections import defaultdict
 
 from harness import BASE, OUT, REPO, SEEDS, WORLD_SEEDS, flags_for, run_sim
-from spec import BUDGET_LEVELS, CACHE_X, FIGURES, TARGET_ENERGY_CACHE, arms_of
+from spec import BUDGET_LEVELS, CACHE_X, ENERGY_X, FIGURES, TARGET_ENERGY_CACHE, arms_of
 
 DATA = REPO / "python_code" / "2026_Forwarding" / "data"
 XCOL = {"energy": ("2026_1forwarding_SAT_energy.csv", "X_energy_budget"),
@@ -64,8 +64,10 @@ def main():
     for fig in figures:
         if fig in XCOL:
             fname, xcol = XCOL[fig]
-            released = [str(int(float(r[xcol]))) for r in csv.DictReader(open(DATA / fname))]
-            missing = [x for x in released for arm in present[fig] if not by.get((fig, x, arm))]
+            # compare X numerically: run rows spell it "10" or "0.1" or "1.0"
+            have = {(float(x), a) for (f, x, a) in by if f == fig}
+            released = [float(r[xcol]) for r in csv.DictReader(open(DATA / fname))]
+            missing = [x for x in released for arm in present[fig] if (x, arm) not in have]
             check(not missing, f"{fig}: all {len(released)} released X values covered"
                                + (f" (missing {sorted(set(missing))})" if missing else ""))
         # the mcrank figure's seed axis is the producer population, not the traffic seed
@@ -96,6 +98,8 @@ def main():
 
     print("\n3. realised energy at the calibrated points")
     targets = {"cache": {x: TARGET_ENERGY_CACHE for x in CACHE_X},
+               "cache_lru": {x: TARGET_ENERGY_CACHE for x in CACHE_X},
+               "energy": {x: x for x in ENERGY_X},
                "mcrank": dict(BUDGET_LEVELS)}
     for fig, tmap in targets.items():
         if fig not in figures:
@@ -118,8 +122,8 @@ def main():
         table = json.loads((OUT / "lambda.json").read_text())
         key = f"cache:10:proposed"
         short = table[key]
-        lo, hi = 0.0, 50.0
-        for _ in range(12):
+        lo, hi = 0.0, 200.0
+        for _ in range(14):
             mid = (lo + hi) / 2
             f = flags_for("proposed", mid, 1, cacheSize=10, cachePolicy="lu")
             e = run_sim(f).get("mean_energy_per_slot", float("nan"))
