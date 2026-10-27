@@ -11,6 +11,11 @@ proposition) and **Proposition V.2** (meeting the budget). The other former prop
 (degenerate interface, stopping index, truncation, certainty equivalence) are now plain text
 with their equations kept. Headings below say which is which.*
 
+*Updated 2026-10-27: everything assumes **one probe or fetch per minislot** (B=1, Assumption 2);
+the earlier B=5 runs and every result drawn from them are gone from both drafts. Eq. 14 and
+Proposition V.1(b) now sit in Section V with the rest of Proposition V.1, so they are explained
+in Part 3 below; Section VIII keeps only the predicted metrics (Eqs. 27–29).*
+
 ---
 
 ## 0. The setting in one paragraph
@@ -201,9 +206,10 @@ limit can never bind.
   its optimality for the unrelaxed problem is **not** claimed.
 - The reward $w_c(t) = \rho_c(R_D - t)$ is a **surrogate** (an approximation) for the true value
   of a fetch.
-- The paper checks numerically that the item problem is indexable and compares the deployed
-  rule to the exact Whittle index. (The decision-agreement figure came from the B=5 runs and
-  has been removed from the drafts.)
+- The paper checks numerically that the item problem is indexable (21 parameter combinations,
+  a 1201-point subsidy grid, no violation), so the Whittle index is well defined at the
+  evaluated parameters. It does not claim the deployed index equals the Whittle index; the
+  index is the one-step gain of the surrogate reward.
 
 ### Eq. 10 — Dual update (finding the price)
 $$\lambda_{k+1} = \big[\lambda_k + \eta_k(\mathcal{E}(\lambda_k) - E^\star)\big]^+$$
@@ -275,7 +281,13 @@ interface-ranking methods have nothing to rank here. (Proof: one option means on
 ### Remark "The index is myopic"
 The index under-credits a probe twice: it uses one minislot's demand rather than the whole
 batch a success serves, and gives no value to the cache entry it creates. So the learned
-price is conservative. (The B=5 magnitudes have been removed from the drafts.)
+price is conservative.
+
+### Eq. 14 — Request groups per period
+$$b_c = \frac{\rho_c T_D}{m_c}$$
+
+Total requests per period divided by requests per busy minislot = how many separate occasions
+in a period the router must have the item ready.
 
 ### Proposition V.1(a), Eqs. 15–16 — What actually happens in one period
 With allowance $M_c$, if all $M_c$ probes fit inside the period:
@@ -295,6 +307,25 @@ Important distinction: the *belief* decides when to stop, but outcomes are evalu
 
 **With one radio:** an item can lose minislots to items with a bigger index and so issue fewer
 probes. Then Eqs. 15–16 are **upper bounds**.
+
+### Proposition V.1(b), Eqs. 17–18 — Service and cache-hit probability
+Part (b) of the same proposition as Eqs. 15–16 above. Assume $R_D = T_D$, fixed cache set, ignore the minislots before the first success, and that
+re-fetching finishes within the period. Then the first group opens an attempt that succeeds
+with $P_s(c)$; if it succeeds every later group is served (from cache if cached, else by
+cheap re-fetch); if it fails none is:
+$$s_c = P_s(c), \qquad h_c = P_s(c)\Big(1 - \frac{1}{b_c}\Big)^+ \ (c \in \mathcal{H}), \quad h_c = 0 \ (c \notin \mathcal{H})$$
+
+The $1/b_c$ removes the first group, served by the fetch itself rather than the cache.
+Overall rates: $\mathrm{SAT} = \sum_c \rho_c s_c / \sum_c \rho_c$, $\mathrm{HR} = \sum_c \rho_c h_c / \sum_c \rho_c$.
+
+**Proof idea:** each period is an independent "renewal cycle" (belief, probe count and cached
+copy all reset), so long-run per-request rates = expected per-cycle counts ÷ expected requests
+per cycle (renewal–reward). No Poisson assumption (PASTA) needed.
+
+**Key message:** the cache raises the hit rate *toward* the ceiling $P_s(c) \le d_i$, never above
+it. A cache can make service cheaper, not more available than the producer is.
+
+Keeping $m_c$ matters: setting $m_c = 1$ understates consumers served per head-item fetch by 95%.
 
 ### Eq. 19 — The stopping index (how many probes, in closed form; now inline text)
 Let $\theta_c = \lambda\epsilon / (\rho_c n_i R_D)$ (the bar at the period's first probe). Then
@@ -329,7 +360,7 @@ which **falls** as $M$ grows (diminishing returns).
   rule at the price $\lambda^\star$ where the budget is just used up, with at most one item
   randomized at the boundary.
 
-**Closed-form price for identical producers** (paragraph after V.6): with $k = E^\star T_D/(N\epsilon)$
+**Closed-form price for identical producers** (paragraph after Proposition V.2): with $k = E^\star T_D/(N\epsilon)$
 probes per item, the allowance $M_k$ and price $\lambda^\star$ come out via the Lambert $W$
 function. It shows the price can be computed, not only searched for.
 
@@ -421,33 +452,9 @@ paper evaluates all three.
 
 ## 6. Analytical characterization (Section VIII)
 
-Stated for $R_D = T_D$ and a cache set that stays fixed over a period. It explains *what drives
-what*; it is not accurate enough to size a deployment by (Section X-H measures its error).
-
-### Eq. 14 — Request groups per period
-$$b_c = \frac{\rho_c T_D}{m_c}$$
-
-Total requests per period divided by requests per busy minislot = how many separate occasions
-in a period the router must have the item ready.
-
-### Proposition V.1(b), Eqs. 17–18 — Service and cache-hit probability
-Assume $R_D = T_D$, fixed cache set, ignore the minislots before the first success, and that
-re-fetching finishes within the period. Then the first group opens an attempt that succeeds
-with $P_s(c)$; if it succeeds every later group is served (from cache if cached, else by
-cheap re-fetch); if it fails none is:
-$$s_c = P_s(c), \qquad h_c = P_s(c)\Big(1 - \frac{1}{b_c}\Big)^+ \ (c \in \mathcal{H}), \quad h_c = 0 \ (c \notin \mathcal{H})$$
-
-The $1/b_c$ removes the first group, served by the fetch itself rather than the cache.
-Overall rates: $\mathrm{SAT} = \sum_c \rho_c s_c / \sum_c \rho_c$, $\mathrm{HR} = \sum_c \rho_c h_c / \sum_c \rho_c$.
-
-**Proof idea:** each period is an independent "renewal cycle" (belief, probe count and cached
-copy all reset), so long-run per-request rates = expected per-cycle counts ÷ expected requests
-per cycle (renewal–reward). No Poisson assumption (PASTA) needed.
-
-**Key message:** the cache raises the hit rate *toward* the ceiling $P_s(c) \le d_i$, never above
-it. A cache can make service cheaper, not more available than the producer is.
-
-Keeping $m_c$ matters: setting $m_c = 1$ understates consumers served per head-item fetch by 95%.
+Combines Proposition V.1 (Part 3) into the three headline metrics, under the same hypotheses
+($R_D = T_D$, a cache set fixed over a period). It explains *what drives what*; it is not
+accurate enough to size a deployment by (Section X-H measures its error).
 
 ### Eqs. 27–29 — The three headline metrics, predicted
 $$\mathrm{SAT} = \frac{\sum_c \rho_c s_c}{\sum_c \rho_c}$$
@@ -482,10 +489,12 @@ requests.
 4. Each item's problem → **Theorem IV.1(iii)**: probe while belief ≥ bar (Eq. 12).
 5. With the hard one-radio rule → probe the largest index first (Eq. 11); Proposition V.1 gives what
    happens (upper bounds under contention).
-6. Closed forms: how many probes (V.5), why the rule is optimal per period (V.6), and the
-   price via dual update (Eq. 10).
-7. Caching: LU retention; link-aware CALU is starved by forwarding (VI.1).
-8. Learning $n_i, d_i, \rho_c$ online works asymptotically (VII.1), with exploration.
+6. Closed forms: how many probes (stopping index, Eq. 19), and why the threshold at the right
+   price meets the budget optimally (**Proposition V.2**, water-filling plus Everett); the dual
+   update finds that price (Eq. 10).
+7. Caching: LU retention; link-aware CALU is starved by forwarding (truncation, Eq. 24).
+8. Learning $n_i, d_i, \rho_c$ online works asymptotically (Eqs. 25–26, certainty equivalence),
+   with exploration.
 9. Analytics predict service capped by $d_i$ and the hit-rate/freshness trade-off (Proposition V.1(b), Eqs. 27–29).
 
 **What is proved vs. approximated:** exact — the decomposition of the relaxed
@@ -885,8 +894,9 @@ picks the passing item with the largest index $\rho_c d_i^{(m)} n_i (R_D - t)$ a
 This is a **Whittle-type index policy**. Its optimality for the hard-constrained problem is **not
 proved** (it rarely can be). The draft does two things instead:
 - **Proposition V.1(a)** (below): deferral can only reduce an item's probes, so its formulas become upper bounds.
-- **Numerics:** the per-item problem is checked to be indexable, and the deployed rule is compared
-  with the exact Whittle index (the B=5 decision-agreement figure has been removed).
+- **Numerics:** the per-item problem is checked to be indexable (21 parameter combinations,
+  1201-point subsidy grid), so the Whittle index exists at the evaluated parameters; the deployed
+  index is not claimed to equal it.
 
 At the nominal $E^\star = 0.4\epsilon$, about 0.4 probes per minislot on average, so collisions are
 infrequent and A2 is mild. It grows as $E^\star \to \epsilon$.
@@ -958,7 +968,7 @@ evaluation compares the predictions with simulation (Section X-H).
 |---|---|---|
 | Price the budget | Everett sufficiency | **exact**; standard 3-line theorem, now in the proof of Proposition V.2 |
 | Split per item | Theorem IV.1 | **exact for the relaxed problem**: radio averaged, $\mathcal{H}$ fixed, reward $w_c$ |
-| Solve each item | Prop V.1 | **exact** (monotone stopping, backward induction) |
+| Solve each item | Theorem IV.1(iii) | **exact** (monotone stopping, backward induction) |
 | Meet the budget | Prop V.2 + Eq. 10 | **exact** for the surrogate, under the stated $t = m$ hypothesis |
 | Surrogate reward $w_c$ | A1 | **approximation**; omits the batch and the cache continuation; gap measured |
 | One probe per minislot | A2 (index policy) | **approximation**; not proved; Proposition V.1(a) bounds; indexability checked numerically |
