@@ -296,7 +296,8 @@ single Lagrange multiplier prices.
 energy-constrained wireless edge NDN router from duty-cycled producers
 over lossy links, and maximize delivered freshness under an average
 energy constraint. One Lagrange multiplier prices each probe and couples
-the cache to forwarding (Section~\ref{sec:sysmod}).
+the cache to forwarding (Sections~\ref{sec:sysmod}
+and~\ref{sec:forwarding}).
 \item \newproof{We cast this model as one joint MDP over every producer's
 belief, its PIT entry and its Content Store (CS) entry
 (Section~\ref{sec:base-ext}, Figs.~\ref{fig:mdp-generic}
@@ -431,17 +432,15 @@ transmission cost to decide where to cache.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Universal System Model}\label{sec:sysmod}
+\section{System Model}\label{sec:sysmod}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{proofchange}
-We first define one model that holds every case this paper treats: many
-consumers, many duty-cycling producers behind lossy links, a PIT and a
-Content Store (CS) of capacity $\cH$, all under one energy budget. Its
-joint Markov decision process (MDP) is too large to solve directly.
-Sections~\ref{sec:base}--\ref{sec:caching} solve three cases of it, each
-containing the previous one (Table~\ref{tab:fresh-map}): FRESH~\cite{fresh}
-(one request, no cache), PreFACE forwarding (many requests, no cache),
-and PreFACE with cache replacement (a finite CS).
+One model covers every case in this paper: many consumers, duty-cycling
+producers behind lossy links, a PIT and a Content Store (CS) of capacity
+$\cH$, under one energy budget. Section~\ref{sec:base-ext} writes it as a
+joint Markov decision process (MDP), and Section~\ref{sec:cases} splits
+it into the three cases solved in
+Sections~\ref{sec:base}--\ref{sec:caching}.
 \end{proofchange}
 
 \begin{table}[t]
@@ -618,6 +617,11 @@ occur: a probe fails only through unavailability or link loss. Each
 retrieval is thus a single-armed optimal-stopping problem.
 \end{assumption}
 
+\begin{assumption}[Lossy link]\label{as:link}
+Each probe on the router--producer link succeeds independently with
+probability $\beta_i\in(0,1)$.
+\end{assumption}
+
 \begin{assumption}[Duty cycling over the period]\label{as:duty}
 Producer $i$ is ``on'' with Bernoulli probability $d_i$. The state is
 drawn once per duty-cycle period $T_D$ and held for the whole period. It
@@ -649,11 +653,6 @@ independent of $d_i$. Duty-cycle uncertainty returns at the period
 boundary, when the state is redrawn and the belief resets. A cached copy
 ignores that boundary and stays servable until its own $R_D$ runs out;
 this separates the two horizons of Assumption~\ref{as:transient}.
-\end{assumption}
-
-\begin{assumption}[Lossy link]\label{as:link}
-Each probe on the router--producer link succeeds independently with
-probability $\beta_i\in(0,1)$.
 \end{assumption}
 
 \begin{modelchange}
@@ -691,7 +690,7 @@ request per consumer per minislot; the request is for
 producer $i$'s data with Zipf probability:} the popularity-rank-$k$ item
 is requested with probability
 \begin{equation}\label{eq:zipf}
-p_k=\frac{k^{-s}}{H_{N,s}},\qquad H_{N,s}=\sum_{j=1}^{N}j^{-s},
+q_k=\frac{k^{-s}}{H_{N,s}},\qquad H_{N,s}=\sum_{j=1}^{N}j^{-s},
 \qquad s\ge 0,
 \end{equation}
 where $s$ is the skew exponent; $s=0$ gives uniform demand. Per-minislot
@@ -839,8 +838,8 @@ copy outlives its period, and the state also records its age.
 
 \par The joint state is continuous in the beliefs, unbounded in the PIT
 counts and has $\sum_{k\le\cH}\binom{N}{k}$ CS configurations, so we do
-not solve it directly. Sections~\ref{sec:base}--\ref{sec:caching} solve
-the three cases of Table~\ref{tab:fresh-map}.
+not solve it directly, but in the three cases of
+Section~\ref{sec:cases}.
 \end{proofchange}
 
 \begin{figure*}[t]
@@ -1029,9 +1028,35 @@ We report $J$ normalized by issued requests, together with the
 satisfaction ratio
 $\SAT=\mathbb{E}[\text{served}]/\mathbb{E}[\text{issued}]$.
 
-\subsection{Three Cases of the Model}
+\subsection{Three Cases of the Model}\label{sec:cases}
+\begin{proofchange}
+Each case adds one element to the one before; Table~\ref{tab:fresh-map}
+sets them side by side. Consider a router serving the readings of two
+sensors, A and B.
+
+\par \emph{Case~1, FRESH~\cite{fresh} (Section~\ref{sec:base}): one
+request, no cache.} A consumer asks for A's reading. Each unanswered
+probe lowers the belief that A is awake, and the router stops once the
+freshness a probe could still deliver no longer repays its energy.
+
+\par \emph{Case~2, PreFACE forwarding (Section~\ref{sec:forwarding}):
+many requests, no cache ($\cH=0$).} Requests for A and B wait together,
+and the one radio can probe only one producer per minislot. If A is
+requested eight times as often as B over a link as good, a reply from A
+is worth eight times as much, so the router keeps probing A down to a
+belief eight times lower.
+
+\par \emph{Case~3, PreFACE with CALU (Section~\ref{sec:caching}): a
+finite CS ($\cH<N$).} A fetched copy serves later requests at no energy,
+but say the CS has room for one. LU, the state of the art, keeps the
+copy with more popularity-weighted residual freshness. CALU also asks
+what an eviction would cost to undo: if B sits behind the poorer link,
+or its producer may have gone back to sleep since, CALU keeps B's copy
+longer.
+\end{proofchange}
+
 \begin{table*}[t]
-\caption{The three cases of the universal model solved in
+\caption{The three cases of the model, solved in
 Sections~\ref{sec:base}--\ref{sec:caching}.}
 \label{tab:fresh-map}
 \centering\footnotesize
@@ -1051,20 +1076,13 @@ result & Theorem~\ref{fthm:threshold}: $p_{n,k}\ge c_n/(\beta r)$ & Theorem~\ref
 \hline
 \end{tabular}
 \end{table*}
-\begin{proofchange}
-Table~\ref{tab:fresh-map} lists the three cases. Each adds to the one
-before it: Case~2 adds many consumers with random requests, duty-cycle
-periods that renew the problem, a single radio and an energy price
-$\lambda\ep$ in place of $c_n$; Case~3 adds a finite CS and the rule
-that decides what it keeps.
-\end{proofchange}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Case 1: FRESH}\label{sec:base}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{proofchange}
-With one request, no cache and a fixed cost per forward, the universal
-model is the model of FRESH~\cite{fresh}. We restate FRESH in its own
+With one request, no cache and a fixed cost per forward, the model of
+Section~\ref{sec:sysmod} is that of FRESH~\cite{fresh}. We restate FRESH in its own
 terms, since Cases~2 and~3 reuse its MDP and its threshold theorem.
 \end{proofchange}
 
@@ -1173,7 +1191,7 @@ p_{n,k}>\frac{c_n}{\beta r},
 update its state by~\eqref{eq:f-update} on a failure, and stop when no
 producer passes its threshold. This is the FRESH algorithm.
 
-\par \textbf{FRESH inside the universal model.} Known reachability
+\par \textbf{FRESH as Case~1.} Known reachability
 (Assumption~\ref{as:reach}) makes the holder of each item known, so
 $p_{n,k}$ becomes the belief $\bel$ that the item's producer is awake
 after $m$ unanswered probes, and $\beta$ becomes $\beta_i$;
@@ -1245,16 +1263,14 @@ $U^\star$, and then stays, one age per minislot, until age $L_c$
 \section{Case 2: PreFACE Forwarding}\label{sec:forwarding}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{proofchange}
-Without a Content Store ($\cH=0$, so $\CS_i^t\equiv0$) the joint MDP has
-state $s^t=(p_i^t,\PIT_i^t)_{i\in\Prod}$, and every request for an item
-without a PIT entry opens one by~\eqref{eq:new-entry}. A request that
-arrives after its item was fetched in the period joins the PIT again and
-needs another fetch; the producer is then known to be awake, the case
-$p_i^t=0$ of~\eqref{eq:joint-succ}. With one producer and one request
-this is FRESH's MDP; with $N$ producers it is FRESH's $N$-armed bandit,
-with the arms coupled only through the single action per minislot.
-Pricing that action by $\lambda$ separates the chain into one MDP per
-item (Theorem~\ref{thm:decomp}).
+Without a CS ($\cH=0$, so $\CS_i^t\equiv0$) the state is
+$s^t=(p_i^t,\PIT_i^t)_{i\in\Prod}$. A request that arrives after its item
+was fetched in the period opens a new PIT entry and needs another fetch,
+which succeeds with probability $\beta_i$ (the case $p_i^t=0$
+of~\eqref{eq:joint-succ}). With $N$ producers this is FRESH's $N$-armed
+bandit, its arms coupled only through the one action per minislot;
+pricing that action by $\lambda$ separates them
+(Theorem~\ref{thm:decomp}).
 \end{proofchange}
 
 \subsection{Lagrangian Relaxation}\label{sec:lagrangian}
@@ -1455,34 +1471,17 @@ forwarder, a period without a reply spends $M_c^{0}$ probes for
 \section{Case 3: PreFACE with CALU Cache Replacement}\label{sec:caching}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{proofchange}
-Case~3 keeps the forwarding of Case~2 and adds the Content Store.
-\par \textbf{An infinite CS.} Each producer gains a CS entry
-$\CS_i^t\in\{0,1\}$. A reply sets $\CS_i^{t+1}=1$, and with $\cH\ge N$
-the copy stays until it expires. A request for an item with
-$\CS_i^t=1$ is served from the CS at once, at no energy and with
-residual $R_D-t$, and never enters the PIT, so a success also earns the
-requests of the rest of the period. With $R_D=T_D$, $\CS_i^t=1$ exactly
-when $p_i^t=0$, and $0$ is absorbing within the period, as FRESH's
-state $0$ is. With $R_D>T_D$ a copy outlives its period, and the state
-also records its age.
-
-\par \textbf{A finite CS.} With $\cH<N$ the constraint
-of~\eqref{eq:joint-state} binds. A reply under $a^t=i$ to a full CS evicts the item $j$ of least
-retention utility~\eqref{eq:lu}, setting $\CS_j^{t+1}=0$, or is not
-admitted if $i$'s utility is lower still. An evicted item keeps
-$p_j^t=0$ but leaves the CS, so its requests wait in the PIT and its
-re-fetch succeeds with probability $\beta_j$, by~\eqref{eq:joint-succ}.
-A request for $i$ at $t$ is served from the CS exactly when
-$\CS_i^t=1$, and the hit rate is the mean of this indicator over
-requests. Case~2 and the infinite CS are the cases $\cH=0$ and $\cH\ge N$.
-Fig.~\ref{fig:mdp-example} traces one period with $N=3$ producers,
-$\cH=2$ and $T_D=4$: the router probes producer~1 twice, switches to~2
-when~1's index falls below $\lambda\ep$, and on the top branch item~3
-evicts item~2, whose next request then waits in the PIT.
-
-\par Holding the CS fixed within a period gives the infinite CS
-(Proposition~\ref{prop:hitrate}(b)), and a characteristic utility
-decouples the CS entries of the finite one (Proposition~\ref{prop:retention},
+Case~3 adds the CS to the forwarding of Case~2. With $\cH\ge N$ (an
+infinite CS) a reply sets $\CS_i^{t+1}=1$ and the copy serves every later
+request until it expires, at no energy; with $R_D=T_D$, $\CS_i^t=1$
+exactly when $p_i^t=0$. With $\cH<N$ the constraint
+of~\eqref{eq:joint-state} binds: a reply to a full CS evicts the copy of
+least retention utility~\eqref{eq:lu}, or is not admitted
+(Section~\ref{sec:base-ext}, Fig.~\ref{fig:mdp-example}), and the
+evicted item's requests wait in the PIT. The hit rate is the mean of
+$\CS_i^t$ over requests. Proposition~\ref{prop:hitrate}(b) holds the CS
+fixed within a period, and a characteristic utility decouples the CS
+entries of a finite one (Proposition~\ref{prop:retention},
 Fig.~\ref{fig:chains}(b)). What remains is the rule that picks the
 evicted copy.
 \end{proofchange}
@@ -1525,8 +1524,9 @@ $\alpha=1$. CALU keeps longer a copy whose producer is behind a poor link
 or rarely awake, since it is the dearer to replace. With $R_D=T_D$ no copy
 outlives its period, so $\hat p_i=1$ and CALU weighs the channel alone.
 PreFACE uses CALU. To compare forwarding alone,
-Sections~\ref{sec:res-worlds}--\ref{sec:res-nfd} hold every forwarder's
-store at LU; Section~\ref{sec:res-retention} compares the rules.
+Sections~\ref{sec:res-worlds}--\ref{sec:res-nfd} give every forwarder the
+same store rule (LRU, or LU where stated);
+Section~\ref{sec:res-retention} compares the rules.
 \end{modelchange}
 
 \par \textbf{Forwarding truncates the dispersion retention would
@@ -1550,7 +1550,9 @@ let $\Hot$ be the resident set. Then
 \end{enumerate}
 Only fetched contents can occupy a slot, which gives~(a), and the
 admission test increases in $\beta_{i(c)}$, which gives~(b) and~(c).
-Hence $\alpha=1$ can pay only at long reuse horizons $R_D>T_D$.
+So at $R_D=T_D$ the resident copies differ little in $\beta_{i(c)}$,
+and CALU should pay mainly at long reuse horizons $R_D>T_D$, where its
+duty-cycle term also enters.
 
 \subsection{A Retention Chain}\label{sec:retention-chain}
 Proposition~\ref{lem:realized}(b) holds the resident set fixed within a
@@ -1622,7 +1624,7 @@ FRESH, in expectation, against $\cH=\prefaceNfetchCH$; where the sum
 exceeds $\cH$, the store keeps the $\cH$ fetched items of largest
 demand.
 
-\par \textbf{Network metrics.} Each period is a renewal cycle for each
+\par Each period is a renewal cycle for each
 item (Theorem~\ref{thm:decomp}), so summing
 Proposition~\ref{lem:realized} over items and dividing by the
 $T_D\sum_c\rho_c$ requests issued per period gives
