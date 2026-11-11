@@ -102,6 +102,17 @@ def period_index(world: World, c: int, t: int, T_D: int) -> int:
     return (t + world.OFFSET[c]) // T_D
 
 
+def clock_origin(cfg: SimConfig, world: World, c: int, t: int) -> int:
+    """Slot from which an episode opened at t counts its freshness: the producer's publication
+    at the start of its current period (Eq. rtof), or the opening slot itself under the
+    legacy cfg.FRESHNESS_CLOCK="episode"."""
+    if cfg.FRESHNESS_CLOCK == "episode":
+        return t
+    if cfg.FRESHNESS_CLOCK != "publication":
+        raise ValueError(f"unknown FRESHNESS_CLOCK {cfg.FRESHNESS_CLOCK!r}")
+    return t - (t + int(world.OFFSET[c])) % cfg.T_D
+
+
 # kept as an alias: pre-Change-1 code (and the paper's own LA baseline) calls
 # this "_period_index"; several call sites/tests still use that name.
 _period_index = period_index
@@ -112,6 +123,7 @@ class SimState:
     N: int
     cache_born: dict = field(default_factory=dict)
     episode_start: dict = field(default_factory=dict)   # episode-scoped: consumer aggregation window
+    clock_start: dict = field(default_factory=dict)     # episode-scoped: where its freshness clock starts (cfg.FRESHNESS_CLOCK)
     waiting: dict = field(default_factory=dict)          # episode-scoped
     last_used: dict = field(default_factory=dict)
     hit_count: dict = field(default_factory=dict)   # LFU: hits since admission
@@ -181,13 +193,15 @@ class SimState:
         belief_period, period_probes, or period_confirmed -- those persist
         until a period transition (Change 1)."""
         self.episode_start.pop(c, None)
+        self.clock_start.pop(c, None)
         self.waiting.pop(c, None)
 
 
 def _retention_utility(cfg: SimConfig, world: World, state: SimState, c: int, born: int, t: int,
                        alpha: float, measured: bool = False) -> float:
-    """Eq. 11's retention utility U_c(t) = rho_c * R_c / n_{i(c)}^alpha, with
-    R_c the copy's residual freshness. alpha=0 -> LU, alpha=1 -> CALU.
+    """Eq. lu's retention utility U_c(t) = rho_c * R_c / (p^_i n_{i(c)})^alpha, with
+    R_c the copy's residual freshness and p^_i in {1, d_i} (current period or older).
+    alpha=0 -> LU, alpha=1 -> CALU.
 
     measured=True ("luf") substitutes the router's own observed request count
     for the oracle rho_c. That is the distinguishing feature of the
@@ -196,7 +210,10 @@ def _retention_utility(cfg: SimConfig, world: World, state: SimState, c: int, bo
     from their published description and is not a port of any one of them."""
     R_c = max(0, residual(born, t, cfg))
     rho = float(state.issued_by_c[c]) if measured else float(world.RHO[c])
-    return rho * R_c / (float(world.N_LINK[c]) ** alpha)
+    # CALU's duty-cycle term: p^_i = 1 while the copy is of its producer's current period
+    # (the producer answered it), d_i once the copy has outlived that period.
+    p_hat = float(world.D_TRUE[c]) if t - born >= cfg.T_D else 1.0
+    return rho * R_c / ((p_hat * float(world.N_LINK[c])) ** alpha)
 
 
 def _admit_to_cache(cfg: SimConfig, world: World, state: SimState, c: int, t: int,
@@ -207,7 +224,7 @@ def _admit_to_cache(cfg: SimConfig, world: World, state: SimState, c: int, t: in
     frequency baseline."""
     if cfg.C_H <= 0:
         return  # forwarding-only configuration (Remark 2's K=0 reduction)
-    born_new = state.episode_start[c]
+    born_new = state.clock_start[c]
     mode = cfg.RETENTION
 
     if len(state.cache_born) >= cfg.C_H and c not in state.cache_born:
@@ -327,6 +344,7 @@ def route_arrivals(t: int, cfg: SimConfig, world: World, state: SimState, rng_ar
             state.waiting[c] = state.waiting.get(c, 0) + n_arr
         else:
             state.episode_start[c] = t
+            state.clock_start[c] = clock_origin(cfg, world, c, t)
             state.waiting[c] = n_arr
             state.episodes_started += 1
             new_episode_started.add(c)
@@ -395,7 +413,7 @@ def forward_step_core(
 
     ranked = []
     for c in state.episode_start:
-        remaining = cfg.T_D - (t - state.episode_start[c])
+        remaining = cfg.T_D - (t - state.clock_start[c])
         # value of a success: the deadline is T_D (the belief resets when the
         # producer redraws), but what the fetched copy is *worth* runs to
         # residual_cap. The two coincide unless R_D is set.
@@ -404,7 +422,7 @@ def forward_step_core(
         # interval -- is what a success is worth. `remaining` stays T_D-based
         # just below, where it bounds the episode: the belief is only valid
         # within one duty-cycle period. R_D = T_D collapses the two.
-        value = residual(state.episode_start[c], t, cfg)
+        value = residual(state.clock_start[c], t, cfg)
         if remaining <= 0:
             ranked.append((-np.inf, c, remaining))
             continue
@@ -539,7 +557,7 @@ def forward_step_core(
             # where it belongs -- the forwarding decision, since probing past
             # the content lifetime is pointless. In every suite with
             # R_D is None the two coincide, so only the caching suite moves.
-            state.J += waiting_c * residual(state.episode_start[c], t, cfg)
+            state.J += waiting_c * residual(state.clock_start[c], t, cfg)
             state.episodes_fetched += 1
             _admit_to_cache(cfg, world, state, c, t, rng_net)
             if not was_confirmed:
@@ -563,7 +581,7 @@ def forward_step_vanilla(t: int, cfg: SimConfig, world: World, state: SimState, 
     pending = sorted(state.episode_start, key=lambda c: state.episode_start[c])
     probed = 0
     for c in pending:
-        remaining = cfg.T_D - (t - state.episode_start[c])
+        remaining = cfg.T_D - (t - state.clock_start[c])
         if remaining <= 0:
             state.episodes_expired += 1
             state._delete_episode(c)
@@ -591,7 +609,7 @@ def forward_step_vanilla(t: int, cfg: SimConfig, world: World, state: SimState, 
             # where it belongs -- the forwarding decision, since probing past
             # the content lifetime is pointless. In every suite with
             # R_D is None the two coincide, so only the caching suite moves.
-            state.J += waiting_c * residual(state.episode_start[c], t, cfg)
+            state.J += waiting_c * residual(state.clock_start[c], t, cfg)
             state.episodes_fetched += 1
             _admit_to_cache(cfg, world, state, c, t, rng_net)
         else:
@@ -610,7 +628,7 @@ def forward_step_nfd(t: int, cfg: SimConfig, world: World, state: SimState,
     """
     probed = 0
     for c in sorted(state.episode_start, key=lambda k: state.episode_start[k]):
-        remaining = cfg.T_D - (t - state.episode_start[c])
+        remaining = cfg.T_D - (t - state.clock_start[c])
         if remaining <= 0:
             state.episodes_expired += 1
             state.last_probe.pop(c, None)
@@ -637,7 +655,7 @@ def forward_step_nfd(t: int, cfg: SimConfig, world: World, state: SimState,
             state.served += waiting_c
             state.delay_weighted += waiting_c * (t - state.episode_start[c])
             state.served_by_c[c] += waiting_c
-            state.J += waiting_c * residual(state.episode_start[c], t, cfg)
+            state.J += waiting_c * residual(state.clock_start[c], t, cfg)
             state.episodes_fetched += 1
             _admit_to_cache(cfg, world, state, c, t, rng_net)
             state.last_probe.pop(c, None)
@@ -661,7 +679,7 @@ def forward_step_la(t: int, cfg: SimConfig, world: World, state: SimState,
     for c in order:
         if budgeted and probed >= cfg.PROBE_BUDGET:
             break
-        remaining = cfg.T_D - (t - state.episode_start[c])
+        remaining = cfg.T_D - (t - state.clock_start[c])
         if remaining <= 0:
             state.episodes_expired += 1
             state._delete_episode(c)
@@ -693,7 +711,7 @@ def forward_step_la(t: int, cfg: SimConfig, world: World, state: SimState,
             # where it belongs -- the forwarding decision, since probing past
             # the content lifetime is pointless. In every suite with
             # R_D is None the two coincide, so only the caching suite moves.
-            state.J += waiting_c * residual(state.episode_start[c], t, cfg)
+            state.J += waiting_c * residual(state.clock_start[c], t, cfg)
             state.episodes_fetched += 1
             _admit_to_cache(cfg, world, state, c, t, rng_net)
             state._delete_episode(c)

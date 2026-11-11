@@ -15,7 +15,10 @@ import json
 from concurrent.futures import ProcessPoolExecutor
 
 from harness import OUT, flags_for, run_sim
-from spec import BUDGET_LEVELS, CACHE_X, ENERGY_X, NOMINAL_ENERGY, TARGET_ENERGY_CACHE
+from spec import BUDGET_LEVELS, CACHE_X, ENERGY_X, FIGURES, NOMINAL_ENERGY, TARGET_ENERGY_CACHE
+
+# The sweeps that used to hold harness.LAM_FIXED and are energy-matched since 2026-10-28.
+MATCHED = ("producers", "producers_fixedratio", "skew", "gamma")
 
 LAMBDA_JSON = OUT / "lambda.json"
 
@@ -60,12 +63,17 @@ def jobs_for(figure, cal_slots, seed):
         # fig:energy: one lambda per (energy target, arm).
         return [(f"energy:{x}:{arm}", x, cal_slots, seed, dict(cacheSize=10))
                 for x in ENERGY_X for arm in ("proposed", "fresh")]
+    if figure in FIGURES and FIGURES[figure]["lam"] == "calibrated" and figure in MATCHED:
+        # the energy-matched sweeps: one lambda per (point, arm) at the nominal energy, under
+        # exactly the overrides run_grid.py runs the point with.
+        return [(f"{figure}:{x}:{arm}", NOMINAL_ENERGY, cal_slots, seed, FIGURES[figure]["overrides"](x))
+                for x in FIGURES[figure]["xs"] for arm in ("proposed", "fresh")]
     raise SystemExit(f"{figure!r} holds lambda fixed (harness.LAM_FIXED); nothing to calibrate")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("figures", nargs="+", choices=["nominal", "energy", "cache", "cache_lru", "mcrank"])
+    ap.add_argument("figures", nargs="+", choices=["nominal", "energy", "cache", "cache_lru", "mcrank", *MATCHED])
     ap.add_argument("--calSlots", type=int, default=4000)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--workers", type=int, default=18)

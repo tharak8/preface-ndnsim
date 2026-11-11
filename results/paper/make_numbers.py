@@ -124,8 +124,9 @@ def main():
             v = adv("skew", x, metric)
             if v is not None:
                 put(f"skew{tag}{mtag}Rel", v, "{:.1f}")
-    # is the trend monotone in skew? the caption claimed it was
-    _sk = [(float(x), adv("skew", x, "SAT")) for x in ("0.0", "0.2", "0.4", "0.6", "0.8", "1.0", "1.2", "1.5")]
+    # is the trend monotone in skew? the caption claimed it was. s=0 is the control, where the
+    # two rules coincide, so the range quoted "away from s=0" leaves it out.
+    _sk = [(float(x), adv("skew", x, "SAT")) for x in ("0.2", "0.4", "0.6", "0.8", "1.0", "1.2", "1.5")]
     _sk = [(x, v) for x, v in _sk if v is not None]
     if _sk:
         put("skewAdvLo", min(v for _, v in _sk), "{:.1f}")
@@ -289,7 +290,8 @@ def main():
     sat = [(x, v) for x, v in sat if v is not None]
     if sat:
         put("prodSATTen", dict(sat)[10], "{:.1f}")
-        put("prodSATHundred", abs(dict(sat)[100]), "{:.1f}")
+        # signed: the energy-matched sweep leads at |Prod|=100 where the fixed-price one trailed
+        put("prodSATHundred", dict(sat)[100], "{:.1f}")
         # linear interpolation between the bracketing points, as the paper quotes it
         for metric, tag in (("SAT", "SAT"), ("RToF", "J")):
             pts = [(x, relgap("producers", x, metric)) for x in PRODX]
@@ -334,6 +336,8 @@ def main():
             if cross:
                 put("prodCrossSATFixedRatio", cross, "{:.1f}")
             put("prodSATFixedRatioNom", dict(pts)[50.0], "{:.1f}")
+            put("prodSATFixedRatioLo", min(v for _, v in pts), "{:.1f}")
+            put("prodSATFixedRatioHi", max(v for _, v in pts), "{:.1f}")
 
     # --- what the fixed-price sweeps cost in comparability -------------------------------
     #
@@ -349,6 +353,13 @@ def main():
         a, b = mean(pa, "mean_energy_per_slot"), mean(fr, "mean_energy_per_slot")
         return 100.0 * (a - b) / b if b else None
 
+    # Since the publication-clock campaign these sweeps are energy-matched per point, so the
+    # gap is calibration tolerance; its largest size over all four is what the text quotes.
+    _gaps = [abs(energy_gap(f, x)) for (f, x, _a) in runs
+             if f in ("producers", "producers_fixedratio", "skew", "gamma") and _a == "proposed"
+             and energy_gap(f, x) is not None]
+    if _gaps:
+        put("matchedEnergyGapMax", max(_gaps), "{:.1f}")
     for name, fig, x in (("skewZeroEnergyGap", "skew", "0.0"),
                          ("skewOneFiveEnergyGap", "skew", "1.5"),
                          ("prodEnergyGapTen", "producers", "10"),
@@ -376,7 +387,8 @@ def main():
         put("skewZeroHRFresh", mean(fr, "HR"), "{:.4f}")
         put("skewZeroHRGap", abs(mean(pa, "HR") - mean(fr, "HR")), "{:.4f}")
 
-    GAMX = ["0.01", "0.02", "0.03", "0.04", "0.05", "0.06", "0.08", "0.1"]
+    from spec import FIGURES as _FIG
+    GAMX = [str(x) for x in _FIG["gamma"]["xs"]]
     pts = [(float(x), rel("gamma", x, "SAT")) for x in GAMX]
     pts = [(x, v) for x, v in pts if v is not None]
     if pts:
@@ -658,6 +670,95 @@ def main():
             if rows:
                 put(f"retSAT{rule.capitalize()}", mean(rows, "SAT"))
 
+        # Seed-paired SAT gaps for the alpha and LU-over-LRU prose. These were literals left
+        # from the Python engine; every rule sees the same traffic seed, so the pair is exact.
+        # A gap is "resolved" at two paired standard errors.
+        def paired(fig, x, a, b, m="SAT"):
+            A = {r["seed"]: float(r[m]) for r in cach.get((fig, str(x), a), [])}
+            B = {r["seed"]: float(r[m]) for r in cach.get((fig, str(x), b), [])}
+            d = [A[s] - B[s] for s in sorted(set(A) & set(B))]
+            se = st.stdev(d) / len(d) ** 0.5
+            return st.mean(d), (st.mean(d) / se if se else 0.0)  # identical runs: no gap
+
+        def xs(fig):
+            return sorted({k[1] for k in cach if k[0] == fig}, key=float)
+
+        def tie_from(fig, a, b):
+            # the smallest x from which the gap stays unresolved at every larger x
+            pts = xs(fig)
+            for i, x in enumerate(pts):
+                if all(abs(paired(fig, y, a, b)[1]) < 2 for y in pts[i:]):
+                    return x
+
+        def resolved_from(fig, a, b):
+            pts = xs(fig)
+            for i, x in enumerate(pts):
+                if all(paired(fig, y, a, b)[1] >= 2 for y in pts[i:]):
+                    return x
+
+        cap = xs("retention_matched")
+        put("caluLuShortSigmaMax", max(abs(paired("retention_matched", x, "calu", "lu")[1])
+                                       for x in cap), "{:.1f}")
+        lpts = xs("link_sweep")
+        flat = resolved_from("link_sweep", "calu", "lu")
+        put("caluLuLinkFlatTo", lpts[lpts.index(flat) - 1])
+        put("caluLuLinkTop", paired("link_sweep", lpts[-1], "calu", "lu")[0], "{:.4f}")
+        put("caluLuLinkTopSigma", paired("link_sweep", lpts[-1], "calu", "lu")[1], "{:.1f}")
+        put("luOverLruShortHi", max(rel("retention_matched", x, "lu", "lru") for x in cap), "{:.1f}")
+        put("luTiesLruFrom", tie_from("retention_matched", "lu", "lru"))
+        # past C_H~6 LRU overtakes LU on hit rate; report where that lead is resolved, and its top
+        put("lruLeadsLuHRFrom", next(x for i, x in enumerate(cap)
+                                     if all(paired("retention_matched", y, "lru", "lu", "HR")[1] >= 2
+                                            for y in cap[i:])))
+        put("lruOverLuHRTop", max(100.0 * (mean(cach[("retention_matched", x, "lru")], "HR")
+                                               / mean(cach[("retention_matched", x, "lu")], "HR") - 1)
+                                        for x in cap),
+            "{:.1f}")
+        put("lruOverLuHRTopSigma", max(paired("retention_matched", x, "lru", "lu", "HR")[1]
+                                       for x in cap), "{:.1f}")
+        put("luOverLruLinkHi", max(rel("link_sweep", x, "lu", "lru") for x in lpts), "{:.1f}")
+        iso = [paired("isolated_cap", x, "calu", "lu") for x in xs("isolated_cap")]
+        put("caluLuIsoLo", min(g for g, _ in iso), "{:.3f}")
+        put("caluLuIsoHi", max(g for g, _ in iso), "{:.3f}")
+        put("caluLuIsoSigmaLo", min(z for _, z in iso), "{:.1f}")
+        put("caluLuIsoSigmaHi", max(z for _, z in iso), "{:.1f}")
+        put("caluLuIsoLinkFrom", resolved_from("isolated_link", "calu", "lu"))
+        # fig:retention row 3: the skew sweep at R_D=10T_D, C_H=6, beta in [0.01, 0.8]
+        sk = xs("skew_sweep")
+        if sk:
+            for m, tag in (("SAT", "SAT"), ("HR", "HR"), ("RToF", "J")):
+                g = []
+                for x in sk:
+                    mu = {r: mean(cach[("skew_sweep", x, r)], m) for r in ("cfpc", "pfc", "lru", "lfu")}
+                    best = max(mu, key=mu.get)
+                    g.append(100.0 * (mean(cach[("skew_sweep", x, "calu")], m) / mu[best] - 1))
+                put(f"skCaluBest{tag}Lo", min(g), "{:.1f}")
+                put(f"skCaluBest{tag}Hi", max(g), "{:.1f}")
+            mid = [x for x in sk if float(x) <= 0.6]
+            lu = [paired("skew_sweep", x, "calu", "lu") for x in mid]
+            rel_lu = [100.0 * paired("skew_sweep", x, "calu", "lu")[0]
+                      / mean(cach[("skew_sweep", x, "lu")], "SAT") for x in mid]
+            put("skCaluLuSATLo", min(rel_lu), "{:.1f}")
+            put("skCaluLuSATHi", max(rel_lu), "{:.1f}")
+            put("skCaluLuSigmaLo", min(z for _, z in lu), "{:.1f}")
+            put("skCaluLuTo", mid[-1])
+        # fig:retention row 1: capacity at R_D=10T_D, beta in [0.01, 0.8]
+        cl = xs("cap_long")
+        if cl:
+            for m, tag in (("SAT", "SAT"), ("HR", "HR"), ("RToF", "J")):
+                g, z = [], []
+                for x in cl:
+                    mu = {r: mean(cach[("cap_long", x, r)], m) for r in ("cfpc", "pfc", "lru", "lfu")}
+                    best = max(mu, key=mu.get)
+                    g.append(100.0 * (mean(cach[("cap_long", x, "calu")], m) / mu[best] - 1))
+                    z.append(paired("cap_long", x, "calu", best, m)[1])
+                put(f"clCaluBest{tag}Lo", min(g), "{:.1f}")
+                put(f"clCaluBest{tag}Hi", max(g), "{:.1f}")
+                put(f"clCaluBest{tag}Resolved", sum(v >= 2 for v in z))
+            put("clPoints", len(cl))
+            for rival, tag in (("cfpc", "Cfpc"), ("pfc", "Pfc")):
+                put(f"clCaluOver{tag}Hi", max(rel("cap_long", x, "calu", rival) for x in cl), "{:.1f}")
+
     # --- tab:worlds: the between-population denominator the paper quotes claims in ---
     wpath = OUT / "worlds_runs.csv"
     if wpath.exists():
@@ -704,6 +805,8 @@ def main():
         if len(nom) > 1:
             put("popSemBetween", st.stdev(nom) / math.sqrt(len(nom)), "{:.4f}")
             put("popMeanSAT", st.mean(nom), "{:.2f}")
+            # the 95% interval the prose quotes as popMeanSAT +- this
+            put("popCIninetyfiveSAT", 1.96 * st.stdev(nom) / math.sqrt(len(nom)), "{:.2f}")
         seedsems = []
         for w in wlds:
             v = [float(x["SAT"]) for x in wby.get(("nominal", w, "proposed"), [])]

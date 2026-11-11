@@ -1,0 +1,87 @@
+% Generic one-minislot transition of the joint MDP (PreFACE.tex fig:mdp-generic). Keep in sync.
+\documentclass[border=4pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\newcommand{\ep}{e_{\mathrm p}}
+\newcommand{\cH}{K}
+\newcommand{\PIT}{\mathrm{PIT}}
+\newcommand{\CS}{\mathrm{CS}}
+\newcommand{\csin}{\checkmark}
+\newcommand{\csout}{--}
+% joint-MDP state tables (figs. mdp-generic, mdp-example)
+\newcommand{\mdpgs}[6]{%
+  \renewcommand{\arraystretch}{1.15}%
+  \begin{tabular}{@{}l@{\hspace{5pt}}c@{\hspace{6pt}}c@{}}
+  PIT & $i$ & $j$\\
+  count & #3 & #4\\\hline
+  belief & #1 & #2\\
+  CS & #5 & #6
+  \end{tabular}}
+\newcommand{\mdpst}[9]{%
+  \renewcommand{\arraystretch}{1.15}%
+  \begin{tabular}{@{}l@{\hspace{4pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+  PIT & 1 & 2 & 3\\
+  count & #4 & #5 & #6\\\hline
+  belief & #1 & #2 & #3\\
+  CS & #7 & #8 & #9
+  \end{tabular}}
+\begin{document}
+\begin{tikzpicture}[>={Stealth[length=2mm]},font=\small,
+    s/.style={draw,rounded corners=3pt,inner sep=3pt,fill=white},
+    a/.style={s,double,double distance=1.2pt},
+    lab/.style={font=\scriptsize,inner sep=1.5pt,align=center},
+    arr/.style={->,densely dashed,black!60},
+    act/.style={->,thick,blue!70!black},
+    ok/.style={act,green!45!black}]
+
+% state at the start of minislot t, then the requests that arrive in it
+\node[s] (s)  at (0,0)   {\mdpgs{$p_i^t$}{$p_j^t$}{$\PIT_i^t$}{$\PIT_j^t$}{\csout}{\csin}};
+\node[s] (sa) at (5.0,0) {\mdpgs{$p_i^t$}{$p_j^t$}{$\PIT_i^t{+}A_i^t$}{$\PIT_j^t$}{\csout}{\csin}};
+\draw[->] (-1.6,0) -- (s);
+\draw[arr] (s) -- node[lab,above]{arrivals}
+                  node[lab,below]{$A_i^t\sim$\\$\mathrm{Bin}(C,\gamma q_i)$} (sa);
+\node[lab,below=2pt of sa,text=orange!80!black] {$A_j^t$ served from the CS\\at once, reward $A_j^t(R_D-t)$};
+\node[lab,align=left,anchor=north west] at (-0.2,-1.7)
+  {an arriving request opens a new PIT entry\\
+   w.p.\ $\sum_{i}q_i\,\mathbb{I}\{\PIT_i^t{=}\CS_i^t{=}0\}$~\eqref{eq:new-entry};\\
+   otherwise it joins its entry's count};
+
+% the four outcomes of the minislot's one action
+\node[s] (o1) at (11.2,4.5)  {\mdpgs{0}{$p_j^t$}{0}{$\PIT_j^t$}{\csin}{\csin}};
+\node[s] (o2) at (11.2,1.5)  {\mdpgs{0}{$p_j^t$}{0}{$\PIT_j^t$}{\csin}{\csout}};
+\node[s] (o3) at (11.2,-1.5) {\mdpgs{$p_{i,m+1}$}{$p_j^t$}{$\PIT_i^t{+}A_i^t$}{$\PIT_j^t$}{\csout}{\csin}};
+\node[s] (o4) at (11.2,-4.5) {\mdpgs{$p_i^t$}{$p_j^t$}{$\PIT_i^t{+}A_i^t$}{$\PIT_j^t$}{\csout}{\csin}};
+\draw[ok]  (sa.east) -- node[lab,sloped,above,pos=0.62]{$a^t=i$, reply, CS not full}
+                        node[lab,sloped,below,pos=0.62]{$p_i^t\beta_i$} (o1.west);
+\draw[ok]  (sa.east) -- node[lab,sloped,above,pos=0.62]{$a^t=i$, reply, CS full}
+                        node[lab,sloped,below,pos=0.62]{$p_i^t\beta_i$} (o2.west);
+\draw[act] (sa.east) -- node[lab,sloped,above,pos=0.62]{$a^t=i$, no reply}
+                        node[lab,sloped,below,pos=0.62]{$1-p_i^t\beta_i$} (o3.west);
+\draw[act] (sa.east) -- node[lab,sloped,above,pos=0.62]{$a^t=\emptyset$ (wait)}
+                        node[lab,sloped,below,pos=0.62]{$1$} (o4.west);
+
+% what each outcome means
+\node[lab,right=3pt of o1,align=left,text=green!45!black]
+  {PIT entry $i$ served,\\reward $\PIT_i^t(R_D-t)$;\\$i$ enters the CS};
+\node[lab,right=3pt of o2,align=left,text=red!70!black]
+  {as above, and $i$ evicts\\$j=\arg\min_{c\in\mathrm{CS}}U_c$};
+\node[lab,right=3pt of o3,align=left,text=blue!70!black]
+  {belief falls by~\eqref{eq:belief};\\requests stay in the PIT};
+\node[lab,right=3pt of o4,align=left,text=blue!70!black]
+  {only if no producer with\\waiting requests has\\$\rho_i\,p_i^t\,\beta_i(R_D-t)\ge\lambda\ep$};
+
+% after an eviction, i or j is known awake: its re-fetch succeeds with beta alone
+\node[lab,align=left,anchor=west] at (0.6,2.7)
+  {if $i$ was fetched and evicted earlier\\in the period, $p_i^t=0$ and a reply\\
+   comes with probability $\beta_i$, not $p_i^t\beta_i$};
+
+% the next minislot, and the end of the period
+\draw[->,black!60] ($(o1.west)+(0,0.35)$) -- node[lab,above,pos=0.45]{$t\leftarrow t+1$, while $t+1<T_D$ (from every outcome)}
+   (0,4.85) -- (s.north);
+\node[a] (end) at (0,-4.85) {\begin{tabular}{@{}c@{}}$t=T_D$: absorbing\\[1pt]
+   PIT emptied\\CS copies expire ($R_D=T_D$)\end{tabular}};
+\draw[->,black!60] ($(o4.west)+(0,-0.35)$) -- node[lab,below,pos=0.45]{$t+1=T_D$ (from every outcome)} (end.east);
+\path[->,black!60] (end) edge[loop left,min distance=8mm] node[lab,left]{$1$} (end);
+\end{tikzpicture}
+\end{document}

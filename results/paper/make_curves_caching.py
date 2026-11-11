@@ -84,9 +84,11 @@ def do_curves(dry):
 
 CACHING_FILES = {
     "retention_matched": ("2026_1caching_retention_matched.csv", "X_cache_capacity"),
+    "cap_long": ("2026_1caching_cap_long.csv", "X_cache_capacity"),
     "link_sweep": ("2026_1caching_link_sweep.csv", "X_link_high"),
     "isolated_cap": ("2026_1caching_isolatedfig_cap.csv", "X_cache_capacity"),
     "isolated_link": ("2026_1caching_isolatedfig_link.csv", "X_link_high"),
+    "skew_sweep": ("2026_1caching_skew_sweep.csv", "X_skew"),
 }
 RULES = ["lru", "lfu", "cfpc", "pfc", "lu", "calu"]
 # the released files call delivered freshness J_norm; the scenario reports the same quantity
@@ -118,10 +120,16 @@ def do_caching(dry):
 
     for fig, (fname, xcol) in CACHING_FILES.items():
         path = DATA / fname
-        if not path.exists():
-            continue
-        released = list(csv.DictReader(open(path)))
-        header = list(released[0].keys())
+        if path.exists():
+            released = list(csv.DictReader(open(path)))
+            header = list(released[0].keys())
+        else:
+            # a figure added after the release starts from its own sweep points
+            xs = sorted({k[1] for k in by if k[0] == fig}, key=float)
+            if not xs:
+                continue
+            released = [{xcol: x} for x in xs]
+            header = [xcol]
         # a rule added after the files were released (PFC) gets its columns appended, so the
         # released columns keep their order and an older reader still finds them
         for rule in RULES:
@@ -159,6 +167,49 @@ def do_caching(dry):
         write(path, header, rows, dry)
 
 
+# fig:retention plots CALU's gain over the best conventional rule at each point: the rival is
+# re-chosen per point and metric, and the error bar is the seed-paired standard error of the
+# difference, both as a percentage of that rival's mean.
+GAIN_FILES = {
+    "retention_matched": "2026_1caching_gain_cap.csv",
+    "link_sweep": "2026_1caching_gain_link.csv",
+    "skew_sweep": "2026_1caching_gain_skew.csv",
+}
+RIVALS = ["cfpc", "pfc", "lru", "lfu"]
+
+
+def do_caching_gain(dry):
+    src = OUT / "caching_runs.csv"
+    if not src.exists():
+        return
+    by = defaultdict(dict)
+    for r in csv.DictReader(open(src)):
+        if r["rc"] == "0":
+            by[(r["figure"], float(r["X"]), r["rule"])][r["seed"]] = r
+    for fig, fname in GAIN_FILES.items():
+        xs = sorted({k[1] for k in by if k[0] == fig})
+        if not xs:
+            print(f"  {fname}: no runs yet")
+            continue
+        tags = [n.replace("_", "") for n, _ in METRICS]
+        header = ["X"] + [f"Y{t}{s}" for t in tags for s in ("", "error")] + \
+                 [f"Y{t}rival" for t in tags]
+        rows = []
+        for x in xs:
+            row, rivals = ["%g" % x], []
+            for _, field in METRICS:
+                mean = {r: st.mean(float(v[field]) for v in by[(fig, x, r)].values())
+                        for r in RIVALS}
+                best = max(RIVALS, key=mean.get)
+                a, b = by[(fig, x, "calu")], by[(fig, x, best)]
+                d = [float(a[s][field]) - float(b[s][field]) for s in sorted(set(a) & set(b))]
+                row += [repr(100 * st.mean(d) / mean[best]),
+                        repr(100 * st.stdev(d) / len(d) ** 0.5 / mean[best])]
+                rivals.append(best)
+            rows.append(row + rivals)
+        write(DATA / fname, header, rows, dry)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -167,6 +218,7 @@ def main():
     do_curves(a.dry_run)
     print("caching:")
     do_caching(a.dry_run)
+    do_caching_gain(a.dry_run)
     if not a.dry_run:
         print("next: python3 tools/inline_data.py")
 

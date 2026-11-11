@@ -506,3 +506,757 @@ increasing in $\lambda$ and proportional to $1/R_D$, so the support of
 $n_{i(c)}$ on $\Hot$ is truncated from below at a point that rises with
 $\lambda$ and falls with $R_D$. \qed
 ```
+
+## 33. The stopping index, whole paragraph (short draft). (≈120 words)
+
+Cut 2026-10-27, as agreed: Eq. 19 is a corollary of Theorem IV.1(iii) (it solves the threshold for $m$), not a correctness step. The short draft now names the count "the allowance the threshold admits at full residual" in its stopping-validation paragraph. The long draft keeps the formula in one sentence.
+
+```latex
+\par \textbf{Per minislot: the stopping index.} The belief's log-odds
+decay linearly, which makes the stopping point explicit. Let
+$\theta_c=\lambda\ep/(\rho_c n_i R_D)$ be the bar of~\eqref{eq:threshold}
+at a period's first probe. Each silence lowers the log-odds
+$\ell(\bel)=\ln\frac{\bel}{1-\bel}$ by $\ln\frac{1}{1-n_i}$, so with the
+residual held at $R_D$, \eqref{eq:threshold} admits
+\begin{equation}\label{eq:mstar}
+M_c^{0}=\left\lfloor\frac{\ln\frac{d_i}{1-d_i}+\ln\frac{1-\theta_c}{\theta_c}}
+{\ln\frac{1}{1-n_i}}\right\rfloor+1
+\end{equation}
+probes per period, capped at $T_D$ and zero if $\theta_c\ge1$; the decay of
+$R_D-t$\newproof{, and minislots lost to items of larger index,} can only
+lower it. The numerator is a log-odds budget, prior plus price; the
+denominator is the evidence of sleep in one silence. So away from
+abandonment a better link earns \emph{fewer} probes, its silence being
+the stronger evidence.
+```
+
+## 34. Interpretation of the stopping index (long draft). (≈50 words)
+
+Cut 2026-10-27 from the long draft, as agreed: the log-odds reading and the "better link earns fewer probes" claim. The formula itself stays.
+
+```latex
+only lower it. The numerator is a log-odds budget, prior plus price; the
+denominator is the evidence of sleep in one silence. So away from
+abandonment a better link earns \emph{fewer} probes, its silence being
+the stronger evidence: differentiating, the real-valued index falls with
+$n_i$ iff it exceeds $(1-n_i)/\big(n_i(1-\theta_c)\big)$.
+```
+
+## 35. Eq. 20 in the statement of Proposition V.2 (both drafts). (≈60 words)
+
+Moved 2026-10-27, not deleted: the marginal-ratio equation is proof machinery, so it now opens the appendix proof of Proposition V.2. The statement keeps only existence of $\lambda^\star$ and optimality within the budget. The former statement:
+
+```latex
+\begin{proposition}[Meeting the budget]\label{prop:waterfill}
+\newproof{With $t=m$ as above,} the marginal freshness per marginal probe is
+\begin{equation}\label{eq:ratio}
+\frac{G_c(M{+}1)-G_c(M)}{\mathbb{E}[X_c](M{+}1)-\mathbb{E}[X_c](M)}
+=\rho_c\,n_i\,(R_D-M)\,\bel[M],
+\end{equation}
+strictly decreasing in $M$. Hence~\eqref{eq:threshold} maximizes
+$G_c-\lambda\ep\mathbb{E}[X_c]$, and over randomized allowances
+$\max\sum_cG_c(M_c)$ s.t.\ \newproof{$\sum_c\mathbb{E}[X_c](M_c)\le T_D\min(\Estar/\ep,1)$,
+the energy target and the radio's $T_D$ minislots per period,}
+is solved by water-filling on~\eqref{eq:ratio}: it is~\eqref{eq:threshold}
+at the price $\lambda^\star$ where the budget binds, the root of one
+monotone equation that~\eqref{eq:dual} tracks, with at most one item
+randomized. \newproof{At $\lambda^\star$ the rule spends the budget
+exactly, and no allocation within the budget delivers more.}
+\end{proposition}
+```
+
+## 36. The fixed-batch analysis, replaced by the random-arrival analysis (both drafts, 28 October 2026)
+
+Replaced, not trimmed: Sections IV–V and VIII and the appendix were rebuilt on random
+arrivals (Theorem with the PIT count in the state, Corollary with the ceiling, Proposition with
+the first request at a random minislot). Removed as no longer needed: Proposition V.2
+(water-filling), the homogeneous Lambert-W price, F(M) and the fixed-batch b_c accounting.
+Each block is the original, verbatim.
+
+### Long draft: the old Theorem IV.1 block, its reading, and the indexability paragraph
+
+```latex
+\begin{proofchange}
+\textbf{Two simplifications.} Items are coupled twice: by the average
+budget~\eqref{eq:budget}, and by Assumption~\ref{as:radio}, at most one
+probe in every minislot. Following Whittle~\cite{whittle_restless}, we
+relax the second to its time average, at most one probe per minislot in
+the long run. That average needs no price of its own: a policy within
+the budget probes at most $\Estar/\ep$ times per minislot on average,
+and $\Estar\le\ep$ in every setting we evaluate, so the energy price
+$\lambda$ carries both limits. To separate the items the reward must
+separate too: a success on $c$ at minislot $t$ of its period is credited
+$w_c(t)$, which depends on $c$ alone and never increases with $t$; the
+rule of Section~\ref{sec:forwarding} uses $w_c(t)=\rho_c(R_D-t)$. The
+resident set $\Hot$ is held fixed.
+
+\begin{theorem}[Optimal probing rule]\label{thm:decomp}
+With energy priced at $\lambda$, the radio limit relaxed to its average,
+rewards $w_c$, and $\Hot$ fixed:
+(i)~the problem separates into one probe-or-stop problem per item, with
+state $(m,t)$ and cost $\lambda\ep$ per probe;
+(ii)~in that problem, probing at $(m,t)$ with $t<T_D$ is optimal if and
+only if $\bel n_{i(c)}w_c(t)\ge\lambda\ep$, that is, when the probe's
+expected reward covers its price.
+\end{theorem}
+\textit{Proof}: See Appendix~\ref{proof:decomp}. \qed
+
+\par What is exact and what is not is then explicit. The threshold is the
+optimal policy of the doubly relaxed problem. The router must still honour
+the hard constraint, so when several items pass the threshold in one
+minislot it probes the one of largest $\rho_c\bel n_{i(c)}(R_D-t)$ and
+defers the rest. That is an index policy in Whittle's sense: its
+optimality for the unrelaxed problem is not claimed, and
+Proposition~\ref{lem:realized} accounts for the minislots it defers. The reward
+$w_c$ is the second approximation, a surrogate for the marginal value of a
+fetch in~\eqref{eq:objective}, discussed with the rule itself.
+\end{proofchange}
+
+\par \textbf{What we claim from it, stated at the outset.} The
+relaxation~\eqref{eq:lagrangian} loses nothing at a price that meets
+the budget \newproof{(Proposition~\ref{prop:waterfill})}, and
+Theorem~\ref{thm:decomp} solves the relaxed per-item problem exactly. The rule we deploy is not that exact solution. The index~\eqref{eq:index}
+is a myopic surrogate: it drops both the batch a success serves and the
+continuation value of the cache entry it creates
+(Remark~\ref{rem:myopic}). Within that surrogate the rule is exact: it
+solves the per-period energy-constrained problem
+(Proposition~\ref{prop:waterfill}). For the full problem we therefore
+claim a priced threshold rule with a measured distance from the optimum,
+not an optimality result, and we measure that distance rather than bound it.
+
+\par The per-item subproblem is small enough to solve exactly --- state
+$(m,\tau)$, belief~\eqref{eq:belief} applied $m$ times, success
+absorbing --- so the comparison is available. Over 21 parameter
+combinations and a 1201-point subsidy grid the passive sets are nested
+increasing in the subsidy without a violation, so the family is indexable
+at these parameters and the Whittle index is well defined here; this is a
+numerical result at the evaluated ranges, not a proof.
+```
+
+### Long draft: the index and threshold paragraph (old wording)
+
+```latex
+Consider a pending item $c$ at its known producer $i=i(c)$, at belief
+$\bel$ and slot $t$. A probe succeeds with probability $\bel n_i$ by
+Assumptions~\ref{as:duty} and~\ref{as:link}. \newproof{The rule credits a success with $w_c(t)=\rho_c(R_D-t)$: the residual
+freshness one request receives, weighted by the demand rate behind $c$,
+which is also the expected number of requests for $c$ that arrive while
+the fetched copy remains servable.} At priced
+energy $\lambda\ep$ its marginal Lagrangian gain is
+\begin{equation}\label{eq:index}
+\Delta(c,t)=\rho_c\,\bel\,n_i\,(R_D-t)-\lambda\ep .
+\end{equation}
+
+\par \textbf{The threshold.} Theorem~\ref{thm:decomp}(ii) with this reward probes exactly when
+$\Delta(c,t)\ge0$, that is,
+\begin{equation}\label{eq:threshold}
+\bel \;\ge\; \frac{\lambda\,\ep}{\rho_c\,n_i\,(R_D-t)} ,
+\end{equation}
+and at $t=T_D$ the producer redraws its state and the episode is
+abandoned. \newproof{The \emph{probe allowance} $M_c$ is the number of
+probes~\eqref{eq:threshold} admits for $c$ within one duty-cycle period.
+Because the belief and the spent-probe count persist across requests for
+$c$ within a period, $M_c$ is a property of the period and not of an
+individual request. Any reward of the same shape gives a threshold of the
+same form; crediting the freshness of every request the copy can serve,
+$w_c(t)=\rho_c(R_D-t)(R_D-t+1)/2$, would only steepen it in $t$.}
+```
+
+### Long draft: the surrogate paragraph and Remark (myopic), old wording
+
+```latex
+$\Delta(c,t)$ is the exact one-step gain of a surrogate in which a probe
+is credited with the demand rate behind $c$ and with nothing else, and
+Theorem~\ref{thm:decomp} is the optimal stopping rule for that
+surrogate, not for~\eqref{eq:num}. The surrogate omits two rewards a
+probe earns, both quantified in Remark~\ref{rem:myopic}, so the price it
+recovers lies below the true marginal value of energy. \newproof{We claim
+optimality for the doubly relaxed surrogate problem
+(Theorem~\ref{thm:decomp}), not for~\eqref{eq:num}.} What the derivation buys is a rule
+optimal for a stated surrogate, computable in $O(1)$, and better than the
+demand-agnostic alternative at equal cost.
+
+\begin{remark}[The index is myopic and the price is conservative]\label{rem:myopic}
+Two rewards that a probe actually earns are absent
+from~\eqref{eq:index}. Writing $\rho_c$ for the demand behind item $c$ credits a
+probe with one slot's arrivals instead of the batch it will serve, and
+no continuation value is assigned to the cache entry a success creates.
+Both omissions undervalue a probe, so the price that clears the budget
+sits below the true marginal value of energy, and the rule admits fewer
+probes than the unrelaxed problem would.
+\end{remark}
+```
+
+### Long draft: old Proposition V.1, the stopping index, Proposition V.2 (water-filling), the homogeneous price, freshness per fetch F(M), and the forwarder check
+
+```latex
+\par The belief chain~\eqref{eq:belief} determines when to stop, but
+realized outcomes must be evaluated under the true fixed hidden state of
+Assumption~\ref{as:duty}. The allowance $M_c$ is exhausted once per
+duty-cycle period and not once per request, since the belief and the
+spent-probe count persist across requests for $c$ within a period and
+reset only when the state is redrawn. Write
+\begin{equation}\label{eq:batches}
+b_c=\frac{\rho_c T_D}{m_c}
+\end{equation}
+for the expected number of aggregation groups for $c$ in one period: its
+$\rho_c T_D$ requests arrive in slots carrying $m_c$ of them on average
+by~\eqref{eq:rho}, so $b_c$ counts the occasions on which the router must
+have the item in hand.
+
+\begin{proposition}[Per-period service and cost]\label{lem:realized}\label{prop:hitrate}
+(a)~Over one duty-cycle period, \newproof{provided the $M_c$ admitted
+probes are issued before it ends,}
+\begin{align}
+P_s(c) &= d_i\big(1-(1-n_i)^{M_c}\big), \label{eq:ps}\\
+\mathbb{E}[X_c] &= d_i\,\frac{1-(1-n_i)^{M_c}}{n_i}
+                      +(1-d_i)\,M_c; \label{eq:eprobes}
+\end{align}
+\newproof{under Assumption~\ref{as:radio} an item can lose minislots to
+items of larger index, and both are then upper bounds.}
+(b)~\newproof{If moreover $R_D=T_D$, $\Hot$ is held fixed over the period,
+the minislots spent before the first success are neglected, and each
+re-acquisition of a non-resident item completes within the period,} the
+per-request service and hit probabilities are
+\begin{align}
+s_c &= P_s(c), \label{eq:sc}\\
+h_c &= P_s(c)\Big(1-\tfrac{1}{b_c}\Big)^{+}\ \ (c\in\Hot),
+       \qquad h_c=0 \ \ (c\notin\Hot), \label{eq:hc}
+\end{align}
+the correction $1/b_c$ removing the one group the fetch itself serves.
+\end{proposition}
+\textit{Proof}: See Appendix~\ref{proof:realized}. \qed
+
+\par \textbf{Per minislot: the stopping index.} At a period's first probe
+the bar of~\eqref{eq:threshold} is $\theta_c=\lambda\ep/(\rho_c n_i R_D)$,
+and each silence lowers the belief's log-odds by $\ln\frac{1}{1-n_i}$, so
+with the residual held at $R_D$ the rule admits
+\begin{equation}\label{eq:mstar}
+M_c^{0}=\left\lfloor\frac{\ln\frac{d_i}{1-d_i}+\ln\frac{1-\theta_c}{\theta_c}}
+{\ln\frac{1}{1-n_i}}\right\rfloor+1
+\end{equation}
+probes per period, capped at $T_D$ and zero if $\theta_c\ge1$; the decay
+of $R_D-t$\newproof{, and minislots lost to items of larger index,} can
+only lower it.
+
+\par \textbf{Per period: meeting the budget.} \newproof{When $c$'s probes
+occupy consecutive minislots from the start of its period, so that its
+$m$-th probe is issued at $t=m$,} allowance $M$ delivers
+$G_c(M)=\rho_c d_i\sum_{m<M}(1-n_i)^m n_i(R_D-m)$ at cost~\eqref{eq:eprobes}.
+
+\begin{proposition}[Meeting the budget]\label{prop:waterfill}
+\newproof{With $t=m$ as above, take the per-period budget
+$\sum_c\mathbb{E}[X_c](M_c)\le T_D\min(\Estar/\ep,1)$, the energy target
+and the radio's $T_D$ minislots per period.} There is a price
+$\lambda^\star$, the root of one monotone equation that~\eqref{eq:dual}
+tracks, at which~\eqref{eq:threshold}, with at most one item randomized,
+\newproof{spends the budget exactly, and no allocation of randomized
+allowances within the budget delivers more $\sum_cG_c(M_c)$.}
+\end{proposition}
+\textit{Proof}: See Appendix~\ref{proof:waterfill}. \qed
+
+\par For a homogeneous population requested every period, with
+$k=\Estar T_D/(N\ep)$ probes per item, $A=1-d$, $B=d/n$ and
+$I=\ln\frac{1}{1-n}$, the price is explicit:
+$M_k=\frac{k-B}{A}+\frac1I W_0\big(\frac{IB}{A}e^{-I(k-B)/A}\big)$ and
+$\lambda^\star\ep=\rho n(R_D-M_k)\bel[M_k]$.
+
+\par \textbf{Freshness per fetch.} Given a success within the allowance,
+the expected number of unanswered probes before it is
+\begin{equation}\label{eq:failures}
+F(M)=\frac{q}{n_i}\cdot\frac{1-Mq^{M-1}+(M-1)q^{M}}{1-q^{M}},
+\qquad q=1-n_i,
+\end{equation}
+rising to $(1-n_i)/n_i$: a lossy link costs one slot of freshness per
+expected failure, and the price is paid in $P_s(c)$, not in the freshness
+of a fetch. Per \emph{served} request it does fall, from
+\prefaceNstopSysFreshLo{} to \prefaceNstopSysFreshHi{} over
+$\lambda\in[\prefaceNstopSysLamLo,\prefaceNstopSysLamHi]$
+(Fig.~\ref{fig:curves}), as older cached copies serve more.
+
+\par \textbf{Against the forwarder.} These results describe the rule, not
+the traffic, so they can be checked exactly. Logging every probe
+(\prefaceNstopLambdas{} prices, four uniform link qualities,
+\prefaceNstopSeeds{} seeds, \prefaceNstopPairs{} producer--seed pairs), a
+period without a reply spends $M_c^{0}$ probes for \prefaceNstopAgree\% of
+pairs and the decayed count for the rest, low-demand items not reopened
+at full residual. Per-period service and cost match~\eqref{eq:ps}
+and~\eqref{eq:eprobes} within \prefaceNstopPsMare\% and \prefaceNstopExMare\%,
+served periods spend \prefaceNstopFailMeas{} failed probes against
+\prefaceNstopFailPred{} by~\eqref{eq:failures}, and the head item's index
+is \prefaceNstopHeadThreeMeas, \prefaceNstopHeadFiveMeas,
+\prefaceNstopHeadSevenMeas{} and \prefaceNstopHeadNineMeas{} at
+$n=0.3,0.5,0.7,0.9$, as predicted in every seed.
+```
+
+### Long draft: the old Analytical Characterization section (b_c, R_D/2 composite metrics)
+
+```latex
+\section{Analytical Characterization}\label{sec:analysis}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\par \textbf{Service is bounded by the producer's duty cycle, not by the
+budget.} The closed form below accounts for which quantity drives which
+outcome; it is not a provisioning tool, since
+Section~\ref{sec:res-model} measures its error and finds it too large to
+size a deployment by. The result to carry forward is the service
+ceiling $s_c\le d_i$ that the renewal cycle implies: a period's budget is
+spent once, so no amount of demand buys more service than the producer's
+availability allows.
+
+\par The forms are derived for $R_D=T_D$, where the renewal cycle and the
+servable horizon coincide. Where $R_D>T_D$ a copy spans $R_D/T_D$ cycles
+and the within-period accounting of~\eqref{eq:hc} under-counts hits by
+construction, so the retention results of
+Section~\ref{sec:res-retention} are measured rather than modeled. Take
+the resident set $\Hot$ to be quasi-static, the top-$\cH$ items
+by~\eqref{eq:lu} among retrievable items; a renewal-reward argument over
+the duty-cycle period then gives the per-item rates, for any stationary
+arrival process and without invoking PASTA: these are the rates $s_c$
+and $h_c$ of Proposition~\ref{prop:hitrate}(b), with $b_c$
+of~\eqref{eq:batches}. Within one duty-cycle period the first group of
+requests for $c$ opens an episode that succeeds with probability
+$P_s(c)$; on success every later request in that period is served, from
+the resident copy if $c\in\Hot$ and by re-acquisition otherwise, and on
+failure none is. The per-consumer rates are
+$\SAT=\sum_c\rho_c s_c/\sum_c\rho_c$ and
+$\HR=\sum_c\rho_c h_c/\sum_c\rho_c$.
+
+The cache raises $\HR$ toward that same ceiling and not above it, since a
+resident copy converts requests that a success has already made servable
+into energy-free ones.
+
+\par Retaining $m_c$ is essential. The simplification $m_c\equiv1$
+understates the consumers served per fetch of the head item by
+95\%, at $m_c=1.95$ against
+$1.034$ for the tail. Demand weighting concentrates
+precisely on the head, so a model that discards $m_c$ misprices the
+mechanism it is meant to evaluate.
+
+\par Taking a hit to deliver mean residual freshness $R_D/2$ and a
+successful fetch to deliver $R_D$, the composite metrics follow by
+weighting~\eqref{eq:sc}--\eqref{eq:hc} by demand. Their units differ, so we fix them once:
+\eqref{eq:sat} is a fraction of issued requests, \eqref{eq:J} is slots of
+freshness per issued request, and \eqref{eq:energy} is energy per slot,
+which is what the target $\Estar$ constrains. The mixed normalization is
+deliberate and easily misread --- comparing $\lambda$ against a derivative
+of the per-request $J$ rather than the per-slot one costs a factor
+$C\gamma$.
+\begin{align}
+\SAT &= \frac{\sum_c\rho_c\,s_c}{\sum_c\rho_c},\label{eq:sat}\\
+J    &= \frac{\sum_c \rho_c\big[h_c\tfrac{R_D}{2}
+        +(s_c-h_c)R_D\big]}{\sum_c\rho_c},\label{eq:J}\\
+\mathcal{E} &= \frac{\ep}{T_D}\sum_c\Big[\mathbb{E}[X_c]
+        +\mathbb{I}\{c\notin\Hot\}\,\frac{P_s(c)\,\big[b_c-1\big]^{+}}{n_{i(c)}}
+        \Big].\label{eq:energy}
+\end{align}
+The energy sum carries one term per period, not per request: the
+identification cost $\mathbb{E}[X_c]$ of~\eqref{eq:eprobes} is paid
+once, and a non-resident item additionally costs a geometric
+re-acquisition of $1/n_{i(c)}$ probes for each of its remaining $b_c-1$
+groups. That term is uncapped where the policy would gate it, which makes
+\eqref{eq:energy} a slight over-estimate at high $\lambda$; where the item
+is resident, those re-acquisitions are exactly what the cache buys.
+
+% \begin{trimmable}
+% \begin{remark}[Validity of the $R_D/2$ approximation]\label{rem:halflife}
+% Equations~\eqref{eq:J}--\eqref{eq:energy} take a hit to deliver mean
+% residual freshness $R_D/2$, which presumes a resident copy survives its
+% full servable horizon. Eviction violates that presumption, and the released data bounds the
+% error without assuming anything about the fetch term. Write $x$ for the
+% hit share, so that
+% $\RToF=x\bar f_{\mathrm{hit}}+(1-x)\bar f_{\mathrm{fetch}}$ with both
+% terms in $[0,R_D]$. Placing $\bar f_{\mathrm{fetch}}$ at each extreme
+% gives $\bar f_{\mathrm{hit}}\in[20.6,40.0]$ at $\cH=1$ and
+% $[19.4,23.8]$ at $\cH=20$ in the forwarding suite, where
+% $R_D=T_D=40$. The model value $R_D/2=20$ is admissible for
+% $\cH\ge20$ and is excluded by the data below it. At
+% $\cH=2$, hits deliver at least 33.3 slots, because a copy
+% is evicted long before its lifetime elapses and the hits that occur are
+% the early ones. That is the quasi-static failure of
+% Section~\ref{sec:limits}, quantified.
+% 
+% \par It is worth naming exactly what this contaminates, since the
+% capacity sweeps run from $\cH=1$ and the capacity claims of
+% Section~\ref{sec:res-sweeps} are made at $\cH=1$ and $\cH=10$. The
+% approximation enters only~\eqref{eq:J} and~\eqref{eq:energy}, that is,
+% only the \emph{predicted} $J$ and $\mathcal{E}$. It does not enter
+% \eqref{eq:sat} or~\eqref{eq:hc}, so predicted $\SAT$ and $\HR$ are free
+% of it, and it does not enter any measured quantity at all: every
+% simulated number in Section~\ref{sec:eval}, the $\cH=1$ and $\cH=10$
+% figures included, credits each delivery with the residual freshness it
+% actually carried. The approximation therefore bounds how far the
+% analytical $J$ curve of Fig.~\ref{fig:energy} may be trusted below
+% $\cH=20$, and nothing else.
+% \end{remark}
+% \end{trimmable}
+
+
+\par \textbf{Tension and scope.} A cache hit costs no energy but delivers aged data, $R_D/2$ in
+expectation against a fresh fetch's $R_D$. Caching therefore raises $\HR$
+and lowers mean delivered freshness at the same time, with $\lambda$
+arbitrating between them. No single metric is a sufficient statistic
+here, which is why Section~\ref{sec:eval} reports three. The analysis
+assumes a quasi-static resident set, independent per-item chains, and
+$R_D=T_D$, so that a copy fetched late in a period expires with it. The
+first assumption fails first. At $\cH\le2$ the resident set turns over
+tens of times per content lifetime, the top-$\cH$ set is not stable, and
+$\HR$ is over-predicted accordingly. Section~\ref{sec:res-model} reports
+where the predictions hold and where they fail.
+```
+
+### Long draft: the old appendix proofs (Theorem IV.1, Propositions V.1 and V.2)
+
+```latex
+\subsection{Proof of Theorem~\ref{thm:decomp}}\label{proof:decomp}
+\begin{proofchange}
+(i)~With energy priced, the objective is $\lambda\Estar$ plus the
+expectation of
+$\sum_c\big[w_c\,\mathbb{I}\{\text{success on }c\}
+ -\lambda\ep\,\mathbb{I}\{\text{probe of }c\}\big]$.
+With the radio limit averaged the router may probe any subset of the
+pending items, so each item's probes are its own decision. A probe of $c$
+succeeds with probability $\bel n_{i(c)}$, which depends only on $c$'s
+producer, since each producer sources one item, and on $c$'s own failed
+probes $m$; $w_c$ depends on $c$ alone. Each term of the sum involves one
+item, so the sum is maximized term by term. Producers redraw their state
+every period (Assumption~\ref{as:duty}), so each term is a stopping
+problem within one period, on $(m,t)$.
+(ii)~Let $g(m,t)=\bel n_{i(c)}w_c(t)-\lambda\ep$ be the expected gain of
+one probe at $(m,t)$. A failed probe moves the item to $(m{+}1,t{+}1)$
+and a skipped minislot to $(m,t{+}1)$. By~\eqref{eq:belief}
+$\bel[m+1]\le\bel$, and $w_c(t{+}1)\le w_c(t)$, so $g$ never increases
+along either move. A policy's expected payoff is the sum of $g$ over the
+probes it issues, each weighted by the probability that the item is still
+unserved, because $\bel$ is the probability that the producer is on
+given the failures so far. If $g(m,t)<0$, every probe the item can still
+issue has $g<0$, so any further probing earns less than stopping. If
+$g(m,t)\ge0$, probing now earns $g(m,t)\ge0$ and keeps the option to go
+on, while waiting first only lowers $g$. Probing is therefore optimal
+exactly while $g\ge0$, the monotone case of optimal
+stopping~\cite{chow_stopping}; for $w_c(t)=\rho_c(R_D-t)$ this
+is~\eqref{eq:threshold}. $M_c$ is finite since $\bel\to0$ while
+$\lambda\ep>0$. \qed
+\end{proofchange}
+
+\subsection{Proof of Proposition~\ref{lem:realized}}\label{proof:realized}
+(a)~Condition on the hidden state, drawn once per period by
+Assumption~\ref{as:duty}. With probability $d_i$ the producer is on and
+the $M_c$ probes admitted in that period are independent
+Bernoulli$(n_i)$ trials by Assumption~\ref{as:link}; with probability
+$1-d_i$ none can succeed. Therefore:
+\[P_s(c)=d_i\big(1-(1-n_i)^{M_c}\big),\]
+which is~\eqref{eq:ps}. The $M_c$ trials are the period's, however
+distributed among its episodes, since the belief and the spent-probe
+count persist across requests within the period and
+Assumption~\ref{as:within} halts identification after the first success.
+Conditioned on ``on'' the probe count is geometric truncated at $M_c$,
+with mean $\big(1-(1-n_i)^{M_c}\big)/n_i$; conditioned on ``off'' it is
+$M_c$. Weighting the two by $d_i$ and $1-d_i$ gives~\eqref{eq:eprobes}.
+(b)~Take the cycle to be one duty-cycle period. The belief, the spent-probe
+count and, under the $R_D=T_D$ scope of Section~\ref{sec:analysis}, the
+resident copy all reset at its boundary, so cycles are i.i.d.\ and
+renewal-reward applies. Per cycle $c$ draws $\rho_cT_D$ requests in
+$b_c$ groups by~\eqref{eq:batches}. The opening group opens an episode,
+which succeeds with probability $P_s(c)$ (part~(a)); on
+that event every later group is served, from the resident copy if
+$c\in\Hot$ and otherwise by re-acquisition, which succeeds within the
+period since the producer is known awake (Assumption~\ref{as:within}).
+On the complement none is. Hence:
+\[s_c=\frac{P_s(c)\,\rho_cT_D}{\rho_cT_D}=P_s(c),\]
+which is~\eqref{eq:sc}. The opening group is served by the fetch and is
+not a hit, leaving $b_c-1$ groups, which are hits iff $c\in\Hot$:
+\[h_c=\frac{P_s(c)\,\rho_cT_D\,(1-1/b_c)^{+}}{\rho_cT_D}
+      =P_s(c)\Big(1-\tfrac{1}{b_c}\Big)^{+},\]
+giving~\eqref{eq:hc}. Only within-cycle stationarity is used, not PASTA.
+\newproof{The hypotheses enter here: the minislots before the first success
+are not deducted, each re-acquisition completes in the period, and a copy
+fetched late in a period expires with it; the first two are second-order
+at $b_c\gg1$.} \qed
+
+\subsection{Proof of Proposition~\ref{prop:waterfill}}\label{proof:waterfill}
+With $q=1-n_i$ the increments of $G_c$ and of~\eqref{eq:eprobes} in $M$ are
+$\rho_cd_iq^Mn_i(R_D-M)$ and $d_iq^M+1-d_i$, so the marginal freshness per
+marginal probe is
+\begin{equation}\label{eq:ratio}
+\frac{G_c(M{+}1)-G_c(M)}{\mathbb{E}[X_c](M{+}1)-\mathbb{E}[X_c](M)}
+=\rho_c\,n_i\,(R_D-M)\,\bel[M].
+\end{equation}
+Both factors decrease, so each item's frontier is concave
+and piecewise linear, and stopping at the first ratio below $\lambda\ep$
+maximizes $G_c-\lambda\ep\mathbb{E}[X_c]$. \newproof{The energy target and
+Assumption~\ref{as:radio} bound the same per-period total
+$\sum_c\mathbb{E}[X_c]$, by $\Estar T_D/\ep$ and by $T_D$, so only the
+smaller binds and there is one linear budget.} The budget is an average, so
+mixing two allowances is feasible, and a sum of concave functions under
+one linear budget is maximized by taking increments in decreasing ratio,
+the last fractionally. \newproof{Optimality within the budget is Lagrangian
+sufficiency~\cite{everett_lagrange}. Write $\Gamma$ and $X$ for total
+delivered value and total expected probes, $\bar X$ for the budget, and
+$a^\star$ for the water-filling allocation, which maximizes
+$\Gamma-\lambda^\star\ep X$ and has $X(a^\star)=\bar X$. Any allocation
+$a$ with $X(a)\le\bar X$ then satisfies
+$\Gamma(a)\le\Gamma(a)-\lambda^\star\ep\big(X(a)-\bar X\big)
+\le\Gamma(a^\star)-\lambda^\star\ep\big(X(a^\star)-\bar X\big)=\Gamma(a^\star)$.} \qed
+```
+
+### Short draft: the old Theorem block and its reading
+
+```latex
+\begin{proofchange}
+\textbf{Two simplifications.} Items are coupled twice: by the average
+budget~\eqref{eq:budget}, and by Assumption~\ref{as:radio}, at most one
+probe in every minislot. Following Whittle~\cite{whittle_restless}, we
+relax the second to its time average, at most one probe per minislot in
+the long run. That average needs no price of its own: a policy within
+the budget probes at most $\Estar/\ep$ times per minislot on average,
+and $\Estar\le\ep$ in every setting we evaluate, so the energy price
+$\lambda$ carries both limits. To separate the items the reward must
+separate too: a success on $c$ at minislot $t$ of its period is credited
+$w_c(t)$, which depends on $c$ alone and never increases with $t$; the
+rule of Section~\ref{sec:forwarding} uses $w_c(t)=\rho_c(R_D-t)$. The
+resident set $\Hot$ is held fixed.
+
+\begin{theorem}[Optimal probing rule]\label{thm:decomp}
+With energy priced at $\lambda$, the radio limit relaxed to its average,
+rewards $w_c$, and $\Hot$ fixed:
+(i)~the problem separates into one probe-or-stop problem per item, with
+state $(m,t)$ and cost $\lambda\ep$ per probe;
+(ii)~in that problem, probing at $(m,t)$ with $t<T_D$ is optimal if and
+only if $\bel n_{i(c)}w_c(t)\ge\lambda\ep$, that is, when the probe's
+expected reward covers its price.
+\end{theorem}
+\textit{Proof}: See Appendix~\ref{proof:decomp}. \qed
+
+\par The threshold is thus optimal for the doubly relaxed problem. The
+router enforces the hard constraint by probing the largest
+$\rho_c\bel n_{i(c)}(R_D-t)$ among items that pass and deferring the rest,
+an index policy whose optimality is not claimed
+(Proposition~\ref{lem:realized} accounts for the deferrals). And $w_c$ is a
+surrogate for a fetch's marginal value in~\eqref{eq:objective}, omitting
+the batch a success serves and the cache entry it creates; within it the
+rule is exact per period (Proposition~\ref{prop:waterfill}).
+\end{proofchange}
+```
+
+### Short draft: the threshold paragraph (old wording)
+
+```latex
+Theorem~\ref{thm:decomp}(ii) with this
+reward probes exactly when $\Delta(c,t)\ge0$, that is,
+\begin{equation}\label{eq:threshold}
+\bel \;\ge\; \frac{\lambda\,\ep}{\rho_c\,n_i\,(R_D-t)} ,
+\end{equation}
+and at $t=T_D$ the producer redraws its state and the episode is
+abandoned. The probe allowance $M_c$ is the number of probes
+\eqref{eq:threshold} admits for $c$ within one period; since the belief
+and the spent-probe count persist across requests for $c$, it is a
+property of the period, not of a request.
+```
+
+### Short draft: the old Analytical Characterization body (b_c, Propositions V.1 and V.2, F(M), composite metrics)
+
+```latex
+The closed forms below account for which quantity drives which outcome.
+The result to carry forward is a service ceiling: a period's budget is
+spent once, so no amount of demand buys more service than the producer's
+availability allows. They are derived for $R_D=T_D$, where the renewal
+cycle and the servable horizon coincide; where $R_D>T_D$ a copy spans
+several cycles and the within-period accounting under-counts hits by
+construction, so the retention results of Section~\ref{sec:res-caching}
+are measured rather than modelled.
+
+\par Take the resident set $\Hot$ to be quasi-static, the top-$\cH$ items
+by~\eqref{eq:lu} among retrievable items. A renewal-reward argument over
+the duty-cycle period then gives the per-item rates for any stationary
+arrival process, without invoking PASTA. Writing
+\begin{equation}\label{eq:batches}
+b_c=\frac{\rho_c T_D}{m_c}
+\end{equation}
+for the expected number of aggregation groups in one period, the
+$\rho_c T_D$ requests for $c$ arrive in slots carrying $m_c$ of them on
+average, so $b_c$ counts the occasions on which the router would have to
+have the item in hand.
+
+\par The belief chain~\eqref{eq:belief} determines when to stop, but
+realized outcomes are evaluated under the true hidden state of
+Assumption~\ref{as:duty}, and the allowance $M_c$ is exhausted once per
+period, not once per request.
+
+\begin{proposition}[Per-period service and cost]\label{lem:realized}\label{prop:hitrate}
+(a)~Over one period, \newproof{provided the $M_c$ admitted probes are
+issued before it ends,}
+\begin{align}
+P_s(c) &= d_i\big(1-(1-n_i)^{M_c}\big), \label{eq:ps}\\
+\mathbb{E}[X_c] &= d_i\,\frac{1-(1-n_i)^{M_c}}{n_i}
+                      +(1-d_i)\,M_c; \label{eq:eprobes}
+\end{align}
+\newproof{under Assumption~\ref{as:radio} an item can lose minislots to
+items of larger index, and both are then upper bounds.}
+(b)~\newproof{If moreover $R_D=T_D$, $\Hot$ is fixed over the period, the
+minislots before the first success are neglected, and each
+re-acquisition of a non-resident item completes within the period,}
+the first group of requests for $c$ opens an episode that succeeds with
+probability $P_s(c)$, after which every later request in the period is
+served and otherwise none is, so
+\begin{align}
+s_c &= P_s(c), \label{eq:sc}\\
+h_c &= P_s(c)\Big(1-\tfrac{1}{b_c}\Big)^{+}\ \ (c\in\Hot),
+       \qquad h_c=0 \ \ (c\notin\Hot), \label{eq:hc}
+\end{align}
+the correction $1/b_c$ removing the one group the fetch itself serves.
+\end{proposition}
+\textit{Proof}: See Appendix~\ref{proof:realized}. \qed
+
+\par \textbf{Per period: meeting the budget.} \newproof{When $c$'s probes
+occupy consecutive minislots from its period's start ($t=m$),} allowance
+$M$ delivers
+$G_c(M)=\rho_c d_i\sum_{m<M}(1-n_i)^m n_i(R_D-m)$ at cost~\eqref{eq:eprobes}.
+
+\begin{proposition}[Meeting the budget]\label{prop:waterfill}
+\newproof{With $t=m$, take the per-period budget
+$\sum_c\mathbb{E}[X_c](M_c)\le T_D\min(\Estar/\ep,1)$, the energy target
+and the radio's $T_D$ minislots per period.} There is a price
+$\lambda^\star$, the root of one monotone equation that~\eqref{eq:dual}
+tracks, at which~\eqref{eq:threshold}, with at most one item randomized,
+\newproof{spends the budget exactly, and no allocation of randomized
+allowances within the budget delivers more $\sum_cG_c(M_c)$.}
+\end{proposition}
+\textit{Proof}: See Appendix~\ref{proof:waterfill}. \qed
+
+\par \textbf{Freshness per fetch.} Given a success within the allowance,
+the expected number of unanswered probes before it is
+\begin{equation}\label{eq:failures}
+F(M)=\frac{q}{n_i}\cdot\frac{1-Mq^{M-1}+(M-1)q^{M}}{1-q^{M}},
+\qquad q=1-n_i,
+\end{equation}
+rising to $(1-n_i)/n_i$: a lossy link costs one slot of freshness per
+expected failure, and the price is paid in $P_s(c)$, not in the freshness
+of a fetch.
+
+\par \textbf{Against the forwarder.} These results describe the rule, not
+the traffic, so they can be checked exactly. Logging every probe
+(\prefaceNstopLambdas{} prices, four uniform link qualities,
+\prefaceNstopSeeds{} seeds, \prefaceNstopPairs{} producer--seed pairs), a
+period without a reply spends the allowance the threshold admits at full
+residual for \prefaceNstopAgree\% of pairs and the decayed count for the rest, low-demand items not reopened
+at full residual. Per-period service and cost match~\eqref{eq:ps}
+and~\eqref{eq:eprobes} within \prefaceNstopPsMare\% and \prefaceNstopExMare\%,
+served periods spend \prefaceNstopFailMeas{} failed probes against
+\prefaceNstopFailPred{} by~\eqref{eq:failures}, and the head item's allowance
+is \prefaceNstopHeadThreeMeas, \prefaceNstopHeadFiveMeas,
+\prefaceNstopHeadSevenMeas{} and \prefaceNstopHeadNineMeas{} at
+$n=0.3,0.5,0.7,0.9$, as predicted in every seed.
+
+
+\par Two consequences follow. Per-request service is bounded by
+$s_c\le d_i$ whatever the cache or the demand, a ceiling absent from an
+episode-based formulation, and the cache raises $\HR$ toward that same
+ceiling rather than above it, since a resident copy converts requests a
+success has already made servable into energy-free ones.
+
+\par A hit is taken to deliver mean residual freshness $R_D/2$, and a
+fetch to deliver $R_D$. Weighting~\eqref{eq:sc}--\eqref{eq:hc} by demand
+then gives the composite metrics,
+\begin{align}
+\SAT &= \frac{\sum_c\rho_c\,s_c}{\sum_c\rho_c},\label{eq:sat}\\
+J    &= \frac{\sum_c \rho_c\big[h_c\tfrac{R_D}{2}
+        +(s_c-h_c)R_D\big]}{\sum_c\rho_c},\label{eq:J}\\
+\mathcal{E} &= \frac{\ep}{T_D}\sum_c\Big[\mathbb{E}[X_c]
+        +\mathbb{I}\{c\notin\Hot\}\,\frac{P_s(c)\,\big[b_c-1\big]^{+}}{n_{i(c)}}
+        \Big].\label{eq:energy}
+\end{align}
+The energy sum carries one term per period: the identification cost
+of~\eqref{eq:eprobes} is paid once, and a non-resident item additionally
+costs a geometric re-acquisition of $1/n_{i(c)}$ probes for each of its
+remaining $b_c-1$ groups, which is exactly what the cache buys where the
+item is resident.
+```
+
+### Short draft: the old appendix proofs
+
+```latex
+\subsection{Proof of Theorem~\ref{thm:decomp}}\label{proof:decomp}
+\begin{proofchange}
+(i)~With energy priced, the objective is $\lambda\Estar$ plus the
+expectation of
+$\sum_c\big[w_c\,\mathbb{I}\{\text{success on }c\}
+ -\lambda\ep\,\mathbb{I}\{\text{probe of }c\}\big]$.
+With the radio limit averaged the router may probe any subset of the
+pending items, so each item's probes are its own decision. A probe of $c$
+succeeds with probability $\bel n_{i(c)}$, which depends only on $c$'s
+producer, since each producer sources one item, and on $c$'s own failed
+probes $m$; $w_c$ depends on $c$ alone. Each term of the sum involves one
+item, so the sum is maximized term by term. Producers redraw their state
+every period (Assumption~\ref{as:duty}), so each term is a stopping
+problem within one period, on $(m,t)$.
+(ii)~Let $g(m,t)=\bel n_{i(c)}w_c(t)-\lambda\ep$ be the expected gain of
+one probe at $(m,t)$. A failed probe moves the item to $(m{+}1,t{+}1)$
+and a skipped minislot to $(m,t{+}1)$. By~\eqref{eq:belief}
+$\bel[m+1]\le\bel$, and $w_c(t{+}1)\le w_c(t)$, so $g$ never increases
+along either move. A policy's expected payoff is the sum of $g$ over the
+probes it issues, each weighted by the probability that the item is still
+unserved, because $\bel$ is the probability that the producer is on
+given the failures so far. If $g(m,t)<0$, every probe the item can still
+issue has $g<0$, so any further probing earns less than stopping. If
+$g(m,t)\ge0$, probing now earns $g(m,t)\ge0$ and keeps the option to go
+on, while waiting first only lowers $g$. Probing is therefore optimal
+exactly while $g\ge0$, the monotone case of optimal
+stopping~\cite{chow_stopping}; for $w_c(t)=\rho_c(R_D-t)$ this
+is~\eqref{eq:threshold}. $M_c$ is finite since $\bel\to0$ while
+$\lambda\ep>0$. \qed
+\end{proofchange}
+
+\subsection{Proof of Proposition~\ref{lem:realized}}\label{proof:realized}
+(a)~Condition on the hidden state, drawn once per period by
+Assumption~\ref{as:duty}. With probability $d_i$ the producer is on and
+its $M_c$ admitted probes are independent Bernoulli$(n_i)$ trials by Assumption~\ref{as:link}; with probability
+$1-d_i$ none can succeed, which gives~\eqref{eq:ps}. The $M_c$ trials are the period's, however
+distributed among its episodes, since the belief and the spent-probe
+count persist across requests within the period and
+Assumption~\ref{as:link} halts identification after the first success.
+Conditioned on ``on'' the probe count is geometric truncated at $M_c$,
+with mean $\big(1-(1-n_i)^{M_c}\big)/n_i$; conditioned on ``off'' it is
+$M_c$. Weighting the two by $d_i$ and $1-d_i$ gives~\eqref{eq:eprobes}.
+(b)~Take the cycle to be one duty-cycle period. The belief, the spent-probe
+count and, under the $R_D=T_D$ scope of Section~\ref{sec:analysis}, the
+resident copy all reset at its boundary, so cycles are i.i.d.\ and
+renewal-reward applies. Per cycle $c$ draws $\rho_cT_D$ requests in
+$b_c$ groups by~\eqref{eq:batches}. The opening group opens an episode,
+which succeeds with probability $P_s(c)$ (part~(a)); on
+that event every later group is served, from the resident copy if
+$c\in\Hot$ and otherwise by re-acquisition, which succeeds within the
+period since the producer is known awake (Assumption~\ref{as:link}).
+On the complement none is, so a fraction $P_s(c)$ of the
+$\rho_cT_D$ requests is served, which is~\eqref{eq:sc}. The opening group
+is served by the fetch and is not a hit, leaving a fraction
+$(1-1/b_c)^{+}$ of the groups, which are hits iff $c\in\Hot$;
+this is~\eqref{eq:hc}; only within-cycle stationarity is used.
+\newproof{The neglected identification minislots and re-acquisition delay
+are second-order at $b_c\gg1$.} \qed
+
+\subsection{Proof of Proposition~\ref{prop:waterfill}}\label{proof:waterfill}
+With $q=1-n_i$ the increments of $G_c$ and of~\eqref{eq:eprobes} in $M$ are
+$\rho_cd_iq^Mn_i(R_D-M)$ and $d_iq^M+1-d_i$, so the marginal freshness per
+marginal probe is
+\begin{equation}\label{eq:ratio}
+\frac{G_c(M{+}1)-G_c(M)}{\mathbb{E}[X_c](M{+}1)-\mathbb{E}[X_c](M)}
+=\rho_c\,n_i\,(R_D-M)\,\bel[M].
+\end{equation}
+Both factors decrease, so each item's frontier is concave
+and piecewise linear, and stopping at the first ratio below $\lambda\ep$
+maximizes $G_c-\lambda\ep\mathbb{E}[X_c]$. \newproof{The energy target and
+Assumption~\ref{as:radio} bound the same per-period total
+$\sum_c\mathbb{E}[X_c]$, by $\Estar T_D/\ep$ and by $T_D$, so only the
+smaller binds and there is one linear budget.} The budget is an average, so
+mixing two allowances is feasible, and a sum of concave functions under
+one linear budget is maximized by taking increments in decreasing ratio,
+the last fractionally. \newproof{Optimality within the budget is Lagrangian
+sufficiency~\cite{everett_lagrange}. Write $\Gamma$ and $X$ for total
+delivered value and total expected probes, $\bar X$ for the budget, and
+$a^\star$ for the water-filling allocation, which maximizes
+$\Gamma-\lambda^\star\ep X$ and has $X(a^\star)=\bar X$. Any allocation
+$a$ with $X(a)\le\bar X$ then satisfies
+$\Gamma(a)\le\Gamma(a)-\lambda^\star\ep\big(X(a)-\bar X\big)
+\le\Gamma(a^\star)-\lambda^\star\ep\big(X(a^\star)-\bar X\big)=\Gamma(a^\star)$.} \qed
+```
+

@@ -14,7 +14,15 @@ with their equations kept. Headings below say which is which.*
 *Updated 2026-10-27: everything assumes **one probe or fetch per minislot** (B=1, Assumption 2);
 the earlier B=5 runs and every result drawn from them are gone from both drafts. Eq. 14 and
 Proposition V.1(b) now sit in Section V with the rest of Proposition V.1, so they are explained
-in Part 3 below; Section VIII keeps only the predicted metrics (Eqs. 27–29).*
+in Part 3 below; Section VIII keeps only the predicted metrics (Eqs. 26–28).*
+
+*Updated 2026-10-27 (second pass): the stopping index (Eq. 19) is now one sentence with its
+formula in the long draft and is cut from the short draft; its log-odds reading and the "better
+link earns fewer probes" claim are out of both drafts (kept below as explanation only).
+Proposition V.2 now states only that a budget-meeting price exists and is optimal; the
+marginal-ratio equation moved into its appendix proof, where it is **Eq. 30**. Every equation
+after Eq. 19 moved down by one: failures is now Eq. 20, caching Eqs. 21–23, learning Eqs. 24–25,
+predicted metrics Eqs. 26–28, normalization Eq. 29.*
 
 ---
 
@@ -172,31 +180,34 @@ argument that would justify this formally is in the Section 8 discussion notes, 
 Only probing is priced: keeping a copy in the cache costs no energy. Caching still matters
 because a cached copy saves a future probe.
 
-### The two relaxations (before Theorem IV.1)
+### The two simplifications (before Theorem IV.1)
 Items are tied together in two ways:
 1. They share the **energy budget** → handled by the price $\lambda$.
 2. They share the **one radio** (at most one probe per minislot) → following Whittle, relax
-   it to "at most one probe per minislot **on average**", with a second price $\mu$.
+   it to "at most one probe per minislot **on average**".
 
-With both relaxed, and with each success on $c$ credited by a reward $w_c(t)$ that depends only
-on $c$ and does not grow with $t$, the items no longer interact.
+That average needs **no price of its own**: a policy within the budget probes at most
+$E^\star/\epsilon$ times per minislot on average, and $E^\star \le \epsilon$ in every setting evaluated
+(nominal $0.4\epsilon$; the sweep goes up to $\epsilon$). So the energy price $\lambda$ covers both limits.
+(Before 2026-10-27 the draft carried a second price $\mu$ and spent a theorem part proving
+$\mu = 0$; that part is gone.)
 
-### Theorem IV.1 — Decomposition
-Under the two relaxations, with rewards $w_c$ and the cache set fixed:
-1. **The big problem splits** into one small "probe or give up" (optimal-stopping) problem
-   per item, whose state is just $(m, t)$, and whose cost per probe is $\lambda\epsilon + \mu$.
-2. **Only one price is active.** If $E^\star < \epsilon$ (energy is scarcer than radio time),
-   then $\mu = 0$: the radio adds no price. If $E^\star > \epsilon$, the radio is the real limit
-   and $\lambda = 0$. At the nominal $E^\star = 0.4\epsilon$, energy is the binding resource.
-3. **Each small problem is solved by the threshold rule**: probe while $d_i^{(m)} n_i w_c(t) \ge \lambda\epsilon + \mu$ (part iii, which absorbed the former Proposition V.1).
+Finally, credit a success on $c$ at minislot $t$ with a reward $w_c(t)$ that depends only on $c$
+and never grows with $t$ (the paper uses $w_c(t) = \rho_c(R_D - t)$), and hold the cache fixed.
 
-**Proof idea (Appendix):** once both constraints are prices, the Lagrangian is a sum over items
-of "reward on success minus price per probe". With the radio relaxed, the router may probe any
-subset, so decisions separate item by item. Each item's success depends only on its own
-producer's state (one item per producer), and periods are independent, so each item's problem
-is one period-long stopping problem. Part 2 follows from complementary slackness: if the
-energy budget already forces fewer than one probe per minislot on average, the averaged radio
-limit can never bind.
+### Theorem IV.1 — Optimal probing rule (two parts)
+With energy priced at $\lambda$, the radio limit averaged, rewards $w_c$ and the cache fixed:
+1. **(i) The problem splits** into one small "probe or give up" problem per item, whose state is
+   just $(m, t)$ and whose cost is $\lambda\epsilon$ per probe.
+2. **(ii) Each small problem is solved by the threshold rule**: probe at $(m,t)$ if and only if
+   $d_i^{(m)} n_i w_c(t) \ge \lambda\epsilon$, i.e. the probe's expected reward covers its price.
+
+**Proof idea (Appendix):** with energy priced, the objective is a sum over items of "reward on
+success minus price per probe". With the radio averaged, the router may probe any subset, so
+decisions separate item by item; each item's success depends only on its own producer (one item
+per producer), and periods are independent, so each item's problem is one period-long stopping
+problem. For (ii): the gain of a probe only falls over time, so stop as soon as it is negative
+(details in Part 3 below).
 
 **What is exact and what is not (stated in the paper):**
 - The threshold rule is **optimal for the relaxed problem**.
@@ -235,7 +246,7 @@ $$\Delta(c, t) = \rho_c\, d_i^{(m)}\, n_i\, (R_D - t) - \lambda\epsilon$$
 Probe if the gain is positive. Popular items (big $\rho_c$) get more persistence; items with
 little freshness left or a producer that is probably asleep get dropped.
 
-### Theorem IV.1(iii) and Eq. 12 — Threshold rule (now part of the theorem)
+### Theorem IV.1(ii) and Eq. 12 — Threshold rule (part of the theorem)
 For any success reward $w_c(t) \ge 0$ that does not increase with time, probing at $(m, t)$ is
 optimal **if and only if** $d_i^{(m)} n_i w_c(t) \ge \lambda\epsilon$. For the reward above:
 $$d_i^{(m)} \ge \frac{\lambda\epsilon}{\rho_c\, n_i\, (R_D - t)}$$
@@ -245,13 +256,18 @@ bar is **lower for popular items** (bigger $\rho_c$) and **rises as the item age
 $R_D - t$). At the end of the period ($t = T_D$) the producer redraws its state and the attempt
 ends.
 
-**Proof idea (Appendix):** write the Bellman equation
-$J^\star(m,t) = \max\{0,\ d_i^{(m)} n_i w_c(t) - \lambda\epsilon + (1 - d_i^{(m)} n_i) J^\star(m+1, t+1)\}$
-("stop and get 0" vs "probe: pay, maybe win, else continue"). Two facts finish it:
-(1) waiting a minislot without probing never helps, because rewards only shrink with time;
-(2) the one-step gain only goes down after each failure (belief falls, freshness falls), so
-once it is negative it stays negative. That is the "monotone case" of optimal stopping
-(Chow–Robbins–Siegmund): the greedy one-step rule is optimal.
+**Proof (Appendix, now without Bellman notation).** Let $g(m,t) = d_i^{(m)} n_i w_c(t) - \lambda\epsilon$,
+the expected gain of one probe now.
+1. **The gain never goes up.** After a failure the belief falls (Eq. 2); after any minislot the
+   reward falls. So $g$ only decreases.
+2. **Payoff = sum of gains.** Any plan's expected payoff is the sum of $g$ over the probes it sends,
+   each weighted by the chance the item is still unserved.
+3. **If $g < 0$ now, stop:** every later probe also has $g < 0$, so any further probing loses.
+4. **If $g \ge 0$ now, probe:** it earns $g \ge 0$ and keeps the option to continue; waiting first
+   only lowers $g$.
+
+So probe exactly while $g \ge 0$. This is the "monotone case" of optimal stopping
+(Chow–Robbins–Siegmund).
 
 **FRESH as a special case (Remark "Reductions"):** FRESH's rule is
 $d_i^{(m)} \ge \lambda\epsilon / (n_i (R_D - t))$, i.e. no $\rho_c$. It is recovered exactly when all
@@ -327,7 +343,7 @@ it. A cache can make service cheaper, not more available than the producer is.
 
 Keeping $m_c$ matters: setting $m_c = 1$ understates consumers served per head-item fetch by 95%.
 
-### Eq. 19 — The stopping index (how many probes, in closed form; now inline text)
+### Eq. 19 — The stopping index (how many probes, in closed form; one sentence in the long draft, cut from the short)
 Let $\theta_c = \lambda\epsilon / (\rho_c n_i R_D)$ (the bar at the period's first probe). Then
 $$M_c^{0} = \left\lfloor \frac{\ln\frac{d_i}{1-d_i} + \ln\frac{1-\theta_c}{\theta_c}}{\ln\frac{1}{1-n_i}} \right\rfloor + 1$$
 capped at $T_D$, and zero if $\theta_c \ge 1$.
@@ -341,30 +357,44 @@ Example: $d = 0.5$, $n = 0.5$, $\theta = 0.1$: numerator $= 0 + \ln 9 = 2.20$, d
 $= \ln 2 = 0.69$, ratio $3.17$, so $M^0 = 3 + 1 = 4$ probes. (Check: beliefs 0.5, 0.33, 0.20,
 0.11 are all $\ge 0.1$; the fifth would be 0.059.)
 
-**Surprising consequence:** away from the "give up immediately" edge, a **better link gets
-fewer probes**, because each silence from a good link is stronger evidence of sleep. (Exact
-condition: the index falls with $n_i$ iff it exceeds $(1-n_i)/(n_i(1-\theta_c))$.)
+**Not needed for correctness.** Eq. 19 only solves Theorem IV.1(ii)'s inequality for $m$, so it is
+a corollary, not a step in the proof chain. The short draft drops it and calls the count "the
+allowance the threshold admits at full residual"; the long draft keeps the formula only.
 
-### Proposition V.2, Eq. 20 — Meeting the budget (water-filling)
-Let $G_c(M)$ be the expected freshness delivered with allowance $M$. The extra freshness per
-extra probe is
-$$\frac{G_c(M+1) - G_c(M)}{\mathbb{E}[X_c](M+1) - \mathbb{E}[X_c](M)} = \rho_c\, n_i\, (R_D - M)\, d_i^{(M)}$$
-which **falls** as $M$ grows (diminishing returns).
+**Removed from the drafts, kept here as explanation:** away from the "give up immediately" edge,
+a **better link gets fewer probes**, because each silence from a good link is stronger evidence
+of sleep. (Exact condition: the index falls with $n_i$ iff it exceeds $(1-n_i)/(n_i(1-\theta_c))$.)
+The cut text is in `PreFACE-short-CUTS.md` #33–#34.
 
-**Consequences:**
-- For one item, stopping at the threshold maximizes "freshness minus priced energy".
-- Across all items, sharing a per-period probe budget
-  $\sum_c \mathbb{E}[X_c] \le T_D \min(E^\star/\epsilon, 1)$ (the energy target, or the radio's
-  $T_D$ minislots, whichever is smaller) is solved by **water-filling**: hand out probes in
-  order of best "freshness per probe" until the budget runs out. That is exactly the threshold
-  rule at the price $\lambda^\star$ where the budget is just used up, with at most one item
-  randomized at the boundary.
+### Proposition V.2 — Meeting the budget (water-filling; the ratio is now Eq. 30, in the proof)
+**Statement (now one sentence).** Take the per-period probe budget
+$\sum_c \mathbb{E}[X_c] \le T_D \min(E^\star/\epsilon, 1)$ (the energy target, or the radio's $T_D$
+minislots, whichever is smaller). There is a price $\lambda^\star$, which the dual update (Eq. 10)
+tracks, at which the threshold rule, with at most one item randomized, **spends the budget
+exactly**, and **no allocation within the budget delivers more** freshness $\sum_c G_c$.
+
+**Why it is needed (the objective does not give it).** Theorem IV.1 solves the problem at a
+*given* price. The objective (8) asks for the most freshness *within* $E^\star$. Two facts link them:
+1. *A price that spends exactly $E^\star$ exists.* Probes are whole numbers, so spending jumps as
+   $\lambda$ moves. Our own runs show it: at $E^\star = 0.1$ FRESH spends 0.112 just below
+   $\lambda = 25.5$ and 0.092 at it, with nothing in between. Randomizing one item at the jump
+   fills the gap.
+2. *Meeting the budget at that price is optimal* (Everett 1963): if the priced rule spends exactly
+   $E^\star$, no rule within the budget does better.
+
+**Proof machinery (appendix).** Let $G_c(M)$ be the expected freshness with allowance $M$. The
+extra freshness per extra probe is
+$$\frac{G_c(M+1) - G_c(M)}{\mathbb{E}[X_c](M+1) - \mathbb{E}[X_c](M)} = \rho_c\, n_i\, (R_D - M)\, d_i^{(M)} \qquad \text{(Eq. 30)}$$
+which **falls** as $M$ grows (diminishing returns). So for one item, stopping at the threshold
+maximizes "freshness minus priced energy"; across items, handing out probes in order of best
+freshness per probe (**water-filling**) is the threshold rule at $\lambda^\star$; Everett then
+gives optimality within the budget.
 
 **Closed-form price for identical producers** (paragraph after Proposition V.2): with $k = E^\star T_D/(N\epsilon)$
 probes per item, the allowance $M_k$ and price $\lambda^\star$ come out via the Lambert $W$
 function. It shows the price can be computed, not only searched for.
 
-### Eq. 21 — Failures before a success
+### Eq. 20 — Failures before a success
 $$F(M) = \frac{q}{n_i}\cdot\frac{1 - Mq^{M-1} + (M-1)q^{M}}{1 - q^{M}}, \qquad q = 1 - n_i$$
 
 Given that a success happens within $M$ probes, the expected number of failures before it.
@@ -380,12 +410,12 @@ simulations show this ceiling.
 
 ## 4. Caching (Section VI)
 
-### Eq. 22 — Remaining life of a cached copy
+### Eq. 21 — Remaining life of a cached copy
 $$R_c(\tau) = \big[R_D - (\tau - t_f)\big]^+$$
 
 A copy fetched at $t_f$ is useful until $t_f + R_D$; $[\cdot]^+$ means "not below zero".
 
-### Eq. 23 — Retention utility
+### Eq. 22 — Retention utility
 $$U_c(\tau) = \frac{\rho_c R_c}{n_{i(c)}^{\alpha}}, \qquad \alpha \in \{0, 1\}$$
 
 How valuable a copy is to keep: demand × remaining life, optionally divided by link quality.
@@ -393,7 +423,7 @@ Evict the lowest $U_c$; admit a new item only if it beats that minimum.
 - $\alpha = 0$ (**LU**, used throughout): popularity × freshness.
 - $\alpha = 1$ (**CALU**): also favours items behind bad links (expensive to fetch again).
 
-### Eq. 24 — Forwarding removes what CALU would exploit (now a paragraph)
+### Eq. 23 — Forwarding removes what CALU would exploit (now a paragraph)
 Let $\mathcal{A}(\lambda)$ be the items the threshold ever allows a probe for.
 - (a) Only items that were fetched can be cached, so the cache only sees items in $\mathcal{A}(\lambda)$.
 - (b) Getting into $\mathcal{A}(\lambda)$ needs a good enough link: $n_{i(c)} \ge \lambda\epsilon/(\rho_c d_i R_D)$.
@@ -413,14 +443,14 @@ All three unknowns are estimated from traffic the router already sees. Common pa
 some observed 0/1 or count sequence, then invert a known formula. The law of large numbers
 gives convergence; the delta method gives the error size.
 
-### Eq. 25 — Estimating link quality $n_i$
+### Eq. 24 — Estimating link quality $n_i$
 $$\hat n_i = \frac{1}{m}\sum_{k \le m} X_k \to n_i, \qquad \sqrt{m}(\hat n_i - n_i) \Rightarrow \mathcal{N}(0, n_i(1-n_i))$$
 
 After the first success in a period, the producer is known awake (Assumption 5), so every
 further probe that period is a clean link-only coin flip. Count the fraction answered.
 Error shrinks like $1/\sqrt{m}$.
 
-### Eq. 26 — Estimating availability $d_i$
+### Eq. 25 — Estimating availability $d_i$
 $$\hat d_i = \frac{\frac{1}{R}\sum_{r \le R} Z_i^{(r)}}{1 - (1 - \hat n_i)^{M}}, \qquad
 \sqrt{R}(\hat d_i - d_i) \Rightarrow \mathcal{N}\Big(0, \frac{d_i q (1 - d_i q)}{q^2}\Big)$$
 
@@ -456,22 +486,22 @@ Combines Proposition V.1 (Part 3) into the three headline metrics, under the sam
 ($R_D = T_D$, a cache set fixed over a period). It explains *what drives what*; it is not
 accurate enough to size a deployment by (Section X-H measures its error).
 
-### Eqs. 27–29 — The three headline metrics, predicted
+### Eqs. 26–28 — The three headline metrics, predicted
 $$\mathrm{SAT} = \frac{\sum_c \rho_c s_c}{\sum_c \rho_c}$$
 $$J = \frac{\sum_c \rho_c\big[h_c\frac{R_D}{2} + (s_c - h_c) R_D\big]}{\sum_c \rho_c}$$
 $$\mathcal{E} = \frac{\epsilon}{T_D}\sum_c\Big[\mathbb{E}[X_c] + \mathbb{I}\{c \notin \mathcal{H}\}\frac{P_s(c)[b_c - 1]^+}{n_{i(c)}}\Big]$$
 
-- **SAT (Eq. 27):** fraction of issued requests served.
-- **J (Eq. 28):** freshness per issued request; a fresh fetch is credited about $R_D$, a cache hit
+- **SAT (Eq. 26):** fraction of issued requests served.
+- **J (Eq. 27):** freshness per issued request; a fresh fetch is credited about $R_D$, a cache hit
   about $R_D/2$ (on average the copy is half-aged).
-- **Energy (Eq. 29):** per minislot, the identification probes $\mathbb{E}[X_c]$ paid once per
+- **Energy (Eq. 28):** per minislot, the identification probes $\mathbb{E}[X_c]$ paid once per
   period, plus, for non-cached items, $1/n_i$ probes to re-fetch for each of the other $b_c - 1$
   groups. The second term is exactly what caching saves.
 
 **The tension:** caching saves energy but serves older data ($R_D/2$ vs $R_D$), so it raises HR
 while lowering average freshness. $\lambda$ arbitrates. That is why all three metrics are reported.
 
-### Eq. 30 — Normalization identity (evaluation section)
+### Eq. 29 — Normalization identity (evaluation section)
 $$J = \mathrm{SAT} \cdot \mathrm{RToF}$$
 
 Freshness per **issued** request = (fraction served) × (freshness per **served** request).
@@ -484,18 +514,18 @@ requests.
 
 1. Maximize freshness under an energy target (Eq. 8).
 2. Price energy with $\lambda$ (Eq. 9); the dual update finds the price (Eq. 10).
-3. Relax the one-radio rule to an average (price $\mu$) → **Theorem IV.1**: the problem splits per
-   item, and at $E^\star < \epsilon$ only $\lambda$ matters.
-4. Each item's problem → **Theorem IV.1(iii)**: probe while belief ≥ bar (Eq. 12).
+3. Relax the one-radio rule to an average (no extra price needed, since $E^\star \le \epsilon$) →
+   **Theorem IV.1(i)**: the problem splits per item.
+4. Each item's problem → **Theorem IV.1(ii)**: probe while belief ≥ bar (Eq. 12).
 5. With the hard one-radio rule → probe the largest index first (Eq. 11); Proposition V.1 gives what
    happens (upper bounds under contention).
-6. Closed forms: how many probes (stopping index, Eq. 19), and why the threshold at the right
+6. Closed forms: how many probes (stopping index, Eq. 19, a corollary of IV.1(ii)), and why the threshold at the right
    price meets the budget optimally (**Proposition V.2**, water-filling plus Everett); the dual
    update finds that price (Eq. 10).
-7. Caching: LU retention; link-aware CALU is starved by forwarding (truncation, Eq. 24).
-8. Learning $n_i, d_i, \rho_c$ online works asymptotically (Eqs. 25–26, certainty equivalence),
+7. Caching: LU retention; link-aware CALU is starved by forwarding (truncation, Eq. 23).
+8. Learning $n_i, d_i, \rho_c$ online works asymptotically (Eqs. 24–25, certainty equivalence),
    with exploration.
-9. Analytics predict service capped by $d_i$ and the hit-rate/freshness trade-off (Proposition V.1(b), Eqs. 27–29).
+9. Analytics predict service capped by $d_i$ and the hit-rate/freshness trade-off (Proposition V.1(b), Eqs. 26–28).
 
 **What is proved vs. approximated:** exact — the decomposition of the relaxed
 problem, the threshold rule for each item, per-period water-filling optimality. Approximate —
@@ -616,7 +646,7 @@ not 1. One extra bit is needed. The bit also decides:
 - **What a re-fetch costs.** With $\sigma_i = 1$ it is $1/n_i$ probes (Eq. 3); with $\sigma_i = 0$
   it is the full identification cost (Eq. 16).
 - **Which probes count for learning.** Only probes with $\sigma_i = 1$ are clean link-only
-  samples for $\hat n_i$ (Eq. 25).
+  samples for $\hat n_i$ (Eq. 24).
 
 ### 8.5 Why the PIT $\mathcal{P}_k$ and the cache $\mathcal{H}_k$ are also in the state
 
@@ -706,10 +736,10 @@ To call it "the solution" we must get from (8) to that rule. Every step is eithe
      │          credit success by w_c(t)              ← approximation A1 (surrogate reward)
      ▼
  Σ_c [ one stopping problem per item, state (m,t), cost λε per probe ]
-     │  Step 3: solve each one exactly               Theorem IV.1(iii) (threshold, Eq. 12)
+     │  Step 3: solve each one exactly               Theorem IV.1(ii) (threshold, Eq. 12)
      ▼
  threshold rule at price λ
-     │  Step 4: choose λ so (8b) holds exactly       Proposition V.2 (water-filling, Eq. 20)
+     │  Step 4: choose λ so (8b) holds exactly       Proposition V.2 (water-filling; Eq. 30 in proof)
      │                                               + Eq. 10 dual update finds λ*
      ▼
  threshold rule at λ*  =  optimal for the relaxed surrogate problem
@@ -718,11 +748,11 @@ To call it "the solution" we must get from (8) to that rule. Every step is eithe
  DEPLOYED RULE
      │  Step 6: what does it actually achieve?       Proposition V.1, Eq. 19
      ▼
- predicted SAT, J, E  (Eqs. 27–29)  → compared with (8a), (8b) via Eq. 30: J = SAT·RToF
+ predicted SAT, J, E  (Eqs. 26–28)  → compared with (8a), (8b) via Eq. 29: J = SAT·RToF
 ```
 
 Supporting results that make the problem *this* small, now plain text: the degenerate interface (the only decision is
-probe/stop), the truncation of Eq. 24 (why caching uses $\alpha = 0$), certainty equivalence (learned parameters give the
+probe/stop), the truncation of Eq. 23 (why caching uses $\alpha = 0$), certainty equivalence (learned parameters give the
 same decisions).
 
 ---
@@ -762,40 +792,32 @@ $\lambda$ × energy", with no constraint left, provided we later pick $\lambda$ 
    cache later) depends on the future.
 
 **What is done to each.**
-1. Radio: relax "≤ 1 probe in **every** minislot" to "≤ 1 probe per minislot **on average**",
-   with a second price $\mu$ (Whittle's relaxation). **Exact relaxation, not exact for the
-   original**: it allows bursts the real radio cannot do.
+1. Radio: relax "≤ 1 probe in **every** minislot" to "≤ 1 probe per minislot **on average**"
+   (Whittle's relaxation). It needs no price: within the budget the router averages at most
+   $E^\star/\epsilon \le 1$ probes per minislot, so the average limit already holds. **Exact relaxation,
+   not exact for the original**: it allows bursts the real radio cannot do.
 2. Cache: hold the resident set $\mathcal{H}$ fixed.
 3. Reward: credit a success on $c$ at slot $t$ with $w_c(t) = \rho_c (R_D - t)$, a function of $c$
    and $t$ only, non-increasing in $t$. **This is approximation A1** (the surrogate).
 
-**Statement.** Under these, (i) the Lagrangian is a **sum of independent per-item problems**,
-each an optimal-stopping problem on $(m, t)$ with cost $\lambda\epsilon + \mu$ per probe; (ii) if
-$E^\star < \epsilon$ then $\mu = 0$, and if $E^\star > \epsilon$ then $\lambda = 0$; (iii) each per-item
-problem is solved by Prop V.1.
+**Statement.** Under these, (i) the priced objective is a **sum of independent per-item
+problems**, each an optimal-stopping problem on $(m, t)$ with cost $\lambda\epsilon$ per probe; (ii) each
+per-item problem is solved by the threshold rule (Step 3).
 
 **Proof of (i), step by step.**
-1. With both constraints priced, the Lagrangian is a constant ($\lambda E^\star + \mu$) plus
-   $$\mathbb{E}\Big[\sum_c \big( w_c \cdot \mathbb{I}\{\text{success on } c\} - (\lambda\epsilon + \mu) \cdot \mathbb{I}\{\text{probe of } c\}\big)\Big],$$
+1. With energy priced, the objective is a constant ($\lambda E^\star$) plus
+   $$\mathbb{E}\Big[\sum_c \big( w_c \cdot \mathbb{I}\{\text{success on } c\} - \lambda\epsilon \cdot \mathbb{I}\{\text{probe of } c\}\big)\Big],$$
    a **sum over items** of "reward when it succeeds minus price each time it is probed".
-2. With the radio relaxed, the router may probe **any subset** of pending items in a minislot,
+2. With the radio averaged, the router may probe **any subset** of pending items in a minislot,
    so "which item?" becomes a separate yes/no for each item.
 3. A probe of $c$ succeeds with probability $d_i^{(m)} n_{i(c)}$. Its $m$ is changed **only by probes
-   of $c$**, because each producer holds one item (Assumption 3 and the one-item scope). And
-   $w_c$ depends on $c$ alone. So item $c$'s term depends only on decisions about $c$.
+   of $c$**, because each producer holds one item. And $w_c$ depends on $c$ alone. So item $c$'s
+   term depends only on decisions about $c$.
 4. A sum of terms, each depending on its own decisions, is maximized by maximizing each term
    separately.
 5. Producer states are redrawn independently each period (Assumption 4), so each item's
    term is a sum over periods of independent copies of the same one-period problem: probe or
-   stop on $(m, t)$, reward $w_c(t)$ on success (which ends the problem), cost $\lambda\epsilon + \mu$ per probe. ∎
-
-**Proof of (ii).** A policy satisfying (8b) spends at most $E^\star$ per minislot, i.e. at most
-$E^\star / \epsilon$ probes per minislot on average. If $E^\star < \epsilon$, that is fewer than one, so
-the averaged radio constraint holds automatically: it is **redundant**, removing it changes
-nothing, and its price is $\mu = 0$. If $E^\star > \epsilon$, the radio's cap (at most one probe, so
-at most $\epsilon$ per minislot) already keeps energy below $E^\star$: the **budget** is redundant and
-$\lambda = 0$. ∎ (The draft argues this by complementary slackness; the redundancy argument above
-gives the same result more simply and needs no CMDP.) At the nominal $E^\star = 0.4\epsilon$, only $\lambda$ is active.
+   stop on $(m, t)$, reward $w_c(t)$ on success (which ends the problem), cost $\lambda\epsilon$ per probe. ∎
 
 **Link to (8).** After Step 2, maximizing (the priced, relaxed) (8a) means solving one small
 problem per item. The objective is now **$\sum_c$ (per-item surrogate value)**, not (8a) exactly;
@@ -803,37 +825,34 @@ that is where A1 enters.
 
 ---
 
-### 9.4 Step 3: Theorem IV.1(iii) (threshold rule) — solving each item exactly
+### 9.4 Step 3: Theorem IV.1(ii) (threshold rule) — solving each item exactly
 
 **Statement.** For a success reward $w_c(t) \ge 0$ non-increasing in $t$ and cost $\lambda\epsilon$ per
 probe, probing at $(m, t)$ with $t < T_D$ is optimal **iff** $d_i^{(m)} n_i w_c(t) \ge \lambda\epsilon$.
 For $w_c(t) = \rho_c(R_D - t)$ this is Eq. 12.
 
-**Set-up.** Write $p(m) = d_i^{(m)} n_i$ (chance this probe succeeds) and
-$g(m,t) = p(m) w_c(t) - \lambda\epsilon$ (expected gain of probing once and stopping).
-A failed probe moves $(m, t) \to (m+1, t+1)$; success ends the problem. At the period's end
-the value is zero: $V(m, T_D) = 0$. The Bellman equation:
-$$V(m,t) = \max\Big\{\underbrace{0}_{\text{stop}},\ \underbrace{g(m,t) + (1 - p(m))\,V(m+1, t+1)}_{\text{probe}}\Big\}.$$
+**Set-up.** $g(m,t) = d_i^{(m)} n_i w_c(t) - \lambda\epsilon$ is the expected gain of one probe at $(m,t)$.
+A failed probe moves $(m, t) \to (m+1, t+1)$; a skipped minislot moves $(m,t) \to (m, t+1)$;
+success ends the problem.
 
-**Step 1: waiting never helps.** "Skip this minislot and probe later" is never better than
-deciding now: any plan started at $t+1$ can be started at $t$ with the same costs and with
-rewards $w_c(t'-1) \ge w_c(t')$. So the only choices are "probe now" or "stop for good".
+**Step 1: the gain never goes up.** $d_i^{(m+1)} \le d_i^{(m)}$ (Eq. 2) and $w_c(t+1) \le w_c(t)$, so
+$g$ can only fall along either move.
 
-**Step 2: the gain only goes down.** After a failure, $d_i^{(m+1)} \le d_i^{(m)}$ (Eq. 2) and
-$w_c(t+1) \le w_c(t)$ (hypothesis), so $g(m+1, t+1) \le g(m, t)$. Hence the set
-$\mathcal{B} = \{(m,t) : g(m,t) < 0\}$ is **closed**: once entered, never left.
+**Step 2: payoff = weighted sum of gains.** Because $d_i^{(m)}$ is the chance the producer is on
+given the failures so far, a probe at $(m,t)$ is worth $g(m,t)$ in expectation. Any plan's payoff
+is the sum of $g$ at the probes it sends, each weighted by the chance the item is still unserved.
 
-**Step 3: inside $\mathcal{B}$, stop (backward induction).** At $t = T_D$, $V = 0$. Suppose
-$V = 0$ on $\mathcal{B}$ at time $t+1$. Take $(m, t) \in \mathcal{B}$; its successor is in $\mathcal{B}$
-(closed), so $V(m+1, t+1) = 0$, and probing gives $g(m,t) + 0 < 0$. Stopping (0) is better, so
-$V(m,t) = 0$. By induction $V = 0$ and "stop" is optimal everywhere in $\mathcal{B}$.
+**Step 3: negative now → stop.** Every probe still possible has $g < 0$ (Step 1), so every plan
+that keeps probing earns less than 0, the value of stopping.
 
-**Step 4: outside $\mathcal{B}$, probe.** There $g(m,t) \ge 0$, and $V \ge 0$ always (stopping is
-always available), so probing gives $g + (1-p)V \ge 0$ = stopping. Probing is optimal.
+**Step 4: non-negative now → probe.** Probing now earns $g \ge 0$ and keeps the option to go on
+(worth $\ge 0$, since stopping is always allowed). Waiting first only lowers $g$.
 
 So: probe exactly while $g(m,t) \ge 0$, i.e. $d_i^{(m)} n_i w_c(t) \ge \lambda\epsilon$. ∎ This is the
 "monotone case" of optimal stopping (Chow–Robbins–Siegmund): when the one-step gain can only
-fall, the greedy one-step look-ahead rule is optimal.
+fall, the greedy one-step look-ahead rule is optimal. (Before 2026-10-27 the draft argued this
+with a Bellman equation, a value function $V$, a closed set $\mathcal{B}$ and backward induction;
+the four steps above say the same thing directly.)
 
 **Link to (8).** Steps 1–3 give: *for every fixed $\lambda$, the threshold rule maximizes the
 priced, relaxed surrogate of (8a)*. What remains is to choose $\lambda$ so that (8b) holds.
@@ -855,7 +874,7 @@ $G_c(M) = \rho_c d_i \sum_{m < M} (1-n_i)^m n_i (R_D - m)$, expected probes $\ma
   (it is spent if the producer is off, or on but all earlier probes failed).
 
 Their ratio:
-$$\frac{\rho_c d_i q^M n_i (R_D - M)}{d_i q^M + 1 - d_i} = \rho_c\, n_i\, (R_D - M) \cdot \underbrace{\frac{d_i q^M}{d_i q^M + 1 - d_i}}_{= d_i^{(M)}} \qquad \text{(Eq. 20)}$$
+$$\frac{\rho_c d_i q^M n_i (R_D - M)}{d_i q^M + 1 - d_i} = \rho_c\, n_i\, (R_D - M) \cdot \underbrace{\frac{d_i q^M}{d_i q^M + 1 - d_i}}_{= d_i^{(M)}} \qquad \text{(Eq. 30, now in the appendix proof)}$$
 
 **This is exactly the index of Eq. 11.** "Probe while index ≥ $\lambda\epsilon$" is the same as "keep
 adding probes while the extra freshness per extra probe is worth the price".
@@ -923,7 +942,7 @@ fewer than $M_c$ probes, and both formulas increase with $M_c$, so they become *
 $I = \ln\frac{1}{1-n_i}$, so $\ell(d_i^{(m)}) = \ell(d_i) - mI$. The bar at full residual is $\theta_c$.
 Probe $m$ passes iff $\ell(d_i) - mI \ge \ell(\theta_c)$, i.e. $m \le (\ell(d_i) - \ell(\theta_c))/I$.
 Counting $m = 0, 1, \dots$ gives $\lfloor\cdot\rfloor + 1$. A smaller residual raises the bar, so it can
-only lower the count. The "better link gets fewer probes" part is the sign of a derivative. ∎
+only lower the count. ∎ (The "better link gets fewer probes" derivative is no longer in the drafts.)
 
 **Proposition V.1(b) (Eqs. 17–18), proof (renewal–reward).**
 1. Under $R_D = T_D$ the belief, the probe count and the cached copy all reset at the period
@@ -940,11 +959,11 @@ Hypotheses: $R_D = T_D$, fixed $\mathcal{H}$, minislots before the first success
 re-fetch finishes in the period.
 
 **Closing the loop to (8).**
-- **Eq. 28**, the predicted $J$, is (8a) per issued request: fresh fetches credited $R_D$, hits $R_D/2$,
+- **Eq. 27**, the predicted $J$, is (8a) per issued request: fresh fetches credited $R_D$, hits $R_D/2$,
   weighted by demand.
-- **Eq. 29**, the predicted $\mathcal{E}$, is the left side of (8b): identification probes plus re-fetches
+- **Eq. 28**, the predicted $\mathcal{E}$, is the left side of (8b): identification probes plus re-fetches
   for uncached items.
-- **Eq. 30**, $J = \mathrm{SAT} \cdot \mathrm{RToF}$, ties the objective to the reported metrics.
+- **Eq. 29**, $J = \mathrm{SAT} \cdot \mathrm{RToF}$, ties the objective to the reported metrics.
 
 So the analysis predicts the **value of (8a)** and **checks (8b)** for the deployed rule. The
 evaluation compares the predictions with simulation (Section X-H).
@@ -956,9 +975,9 @@ evaluation compares the predictions with simulation (Section X-H).
 | Result | What it guarantees | Proof idea |
 |---|---|---|
 | **Degenerate interface** (text) | the FIB fixes the producer, so the only decision is probe/stop; no routing choice to optimize | a one-element choice set allows one choice |
-| **Truncation, Eq. 24** (text) | items behind bad links are never fetched, so CALU ($\alpha = 1$) has little to exploit; justifies $\alpha = 0$ | only fetched items are cached; admission test increases in $n_i$ |
-| **Certainty equivalence** (text) | with enough data the learned allowance equals the true one, so Steps 3–4 still hold with estimated $n_i, d_i, \rho_c$ | finitely many strict inequalities, continuous in parameters; estimates converge a.s. (Eqs. 25–26) |
-| **Eqs. 25–26** (estimators) | consistency and error size of $\hat n_i$, $\hat d_i$ | law of large numbers plus delta method on an invertible mean |
+| **Truncation, Eq. 23** (text) | items behind bad links are never fetched, so CALU ($\alpha = 1$) has little to exploit; justifies $\alpha = 0$ | only fetched items are cached; admission test increases in $n_i$ |
+| **Certainty equivalence** (text) | with enough data the learned allowance equals the true one, so Steps 3–4 still hold with estimated $n_i, d_i, \rho_c$ | finitely many strict inequalities, continuous in parameters; estimates converge a.s. (Eqs. 24–25) |
+| **Eqs. 24–25** (estimators) | consistency and error size of $\hat n_i$, $\hat d_i$ | law of large numbers plus delta method on an invertible mean |
 
 ---
 
@@ -968,7 +987,7 @@ evaluation compares the predictions with simulation (Section X-H).
 |---|---|---|
 | Price the budget | Everett sufficiency | **exact**; standard 3-line theorem, now in the proof of Proposition V.2 |
 | Split per item | Theorem IV.1 | **exact for the relaxed problem**: radio averaged, $\mathcal{H}$ fixed, reward $w_c$ |
-| Solve each item | Theorem IV.1(iii) | **exact** (monotone stopping, backward induction) |
+| Solve each item | Theorem IV.1(ii) | **exact** (monotone stopping: the gain only falls) |
 | Meet the budget | Prop V.2 + Eq. 10 | **exact** for the surrogate, under the stated $t = m$ hypothesis |
 | Surrogate reward $w_c$ | A1 | **approximation**; omits the batch and the cache continuation; gap measured |
 | One probe per minislot | A2 (index policy) | **approximation**; not proved; Proposition V.1(a) bounds; indexability checked numerically |
@@ -977,6 +996,6 @@ evaluation compares the predictions with simulation (Section X-H).
 **Added to both drafts on 2026-10-26** (formerly listed here as candidates):
 1. Everett's sufficiency argument, in the proof of Proposition V.2, with water-filling supplying
    the existence of $\lambda^\star$.
-2. The redundant-constraint argument in the proof of Theorem IV.1(ii).
+2. The redundant-constraint argument (now a sentence before Theorem IV.1, so no second price $\mu$).
 3. The hypothesis "the item's probes occupy consecutive minislots from the start of its period
    ($t = m$)" in Proposition V.2.

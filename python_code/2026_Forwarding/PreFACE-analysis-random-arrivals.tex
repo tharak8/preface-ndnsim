@@ -1,0 +1,328 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem,booktabs}
+\setlist{nosep,leftmargin=1.5em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\theoremstyle{plain}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}[lemma]{Theorem}
+\newtheorem{corollary}[lemma]{Corollary}
+\newtheorem{proposition}[lemma]{Proposition}
+\theoremstyle{definition}
+\newtheorem{remark}[lemma]{Remark}
+\newtheorem{observation}[lemma]{Observation}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\newcommand{\bel}[1][m]{d_i^{(#1)}}
+\newcommand{\ep}{\epsilon}
+\newcommand{\Estar}{E^\star}
+\newcommand{\Hot}{\mathcal H}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\pagestyle{plain}
+
+\begin{document}
+\begin{center}
+{\large\bfseries PreFACE: an analysis built on random arrivals}\\[2pt]
+{\small Draft for discussion, 27 October 2026. Derived from the system model alone. Not yet in
+PreFACE.tex or PreFACE-short.tex.}
+\end{center}
+
+\section*{1. System model}
+Time is in minislots. Producer $i$'s duty-cycle periods have $T=T_D$ minislots, with offsets
+$t=0,\dots,T-1$ inside a period. Item $c$ is held by producer $i=i(c)$.
+\begin{enumerate}[label=(M\arabic*)]
+\item \emph{Producer.} The producer is on for a whole period with probability $d_i$,
+  independently across periods. A probe to an on producer succeeds with probability $n_i$,
+  independently. After $m$ unanswered probes in a period, the posterior that it is on is
+  $\bel[m+1]=\bel(1-n_i)/(\bel(1-n_i)+1-\bel)$, with $\bel[0]=d_i$. The next probe succeeds with
+  probability $p_m:=\bel n_i$.
+\item \emph{Arrivals.} Each of $C$ consumers requests in each minislot with probability $\gamma$,
+  and asks for $c$ with Zipf probability $p_c$. The count $A_t$ of requests for $c$ in slot $t$ is
+  $\mathrm{Binomial}(C,\gamma p_c)$, i.i.d.\ over slots, with mean $\rho_c=C\gamma p_c$. Let
+  $q_c=\Prob(A_t\ge1)$ and $m_c=\E[A_t\mid A_t\ge1]=\rho_c/q_c$. Arrivals are independent of the
+  producers and of the router.
+\item \emph{Slot order.} Requests arrive at the start of a slot, and the slot's single
+  transmission follows them.
+\item \emph{Freshness.} The producer publishes at the start of its period. A copy served at
+  offset $t$ carries residual freshness $r_t=R_D-t$, and here $R_D=T$.
+\item \emph{PIT.} A request with no copy available waits in the PIT, and all waiting requests for
+  $c$ are served by one successful fetch. $Q_t$ is the number waiting at slot $t$, counted after
+  that slot's arrivals. Requests still waiting at the end of the period are dropped as
+  unsatisfied.
+\item \emph{Cache.} The resident set $\Hot$ is fixed. For $c\in\Hot$, after the period's first
+  success every later request in the period is a hit. For $c\notin\Hot$, later requests need a
+  re-fetch from a producer now known to be on, and each re-fetch probe succeeds with
+  probability $n_i$.
+\item \emph{Energy and radio.} Each probe costs $\ep$. Long-run energy must be at most
+  $\Estar\le\ep$ per minislot, and the router sends at most one probe per minislot.
+\end{enumerate}
+\textbf{Objective (8):} maximise $J$, the long-run freshness delivered per issued request (the
+sum of $r_t$ over served requests), subject to energy $\le\Estar$. SAT and HR are the fractions of
+issued requests that are served, and served by the cache.
+
+\textbf{Symbols.} The paper's notation is kept. New symbols, to be agreed before use: $A_t$, $Q_t$,
+$q_c$, $r_t$, $h_t=\sum_{u>t}r_u=r_t(r_t-1)/2$, the value functions $W_c,U_c$, and the thresholds
+$Q^*_c(t,m)$, $\hat Q_c(t)$.
+
+\section*{2. The problem as a constrained MDP}
+The router's state is, for every item, its phase (searching, served-and-cached, or confirmed), its
+failure count $m$, its PIT count $Q$, and the offset $t$ of its producer's period. Its action in a
+slot is which item, if any, to probe. Two simplifications follow. (a)~The energy constraint is
+priced at $\lambda\ge0$. (b)~The one-probe radio is relaxed to its long-run average. That average
+needs no price of its own, because a policy within the budget sends at most $\Estar/\ep\le1$
+probes per minislot on average.
+
+\begin{theorem}[Decomposition]\label{thm:dec}
+Under (a) and (b), the relaxed problem splits into one finite-horizon MDP per item and per period.
+For $c\in\Hot$ its value $W_c(t,m,Q)$ satisfies $W_c(T,\cdot,\cdot)=0$, $W_c(t,m,0)=\E W_c(t{+}1,m,A)$,
+and, for $Q\ge1$,
+\[
+W_c(t,m,Q)=\max\Big\{\underbrace{\E W_c(t{+}1,m,Q{+}A)}_{\text{wait}},\;
+\underbrace{-\lambda\ep+p_m\big[Q\,r_t+\rho_c h_t\big]+(1-p_m)\,\E W_c(t{+}1,m{+}1,Q{+}A)}_{\text{probe}}\Big\}.
+\]
+For $c\notin\Hot$, the confirmed phase has value $U_c(t,Q)$, with $U_c(T,\cdot)=0$ and
+\[
+U_c(t,Q)=\max\Big\{\E U_c(t{+}1,Q{+}A),\;-\lambda\ep+n_i\big[Q\,r_t+\E U_c(t{+}1,A)\big]+(1-n_i)\,\E U_c(t{+}1,Q{+}A)\Big\}.
+\]
+The searching phase satisfies the equation for $W_c$, with $\rho_ch_t$ replaced by
+$\E U_c(t{+}1,A)$. The relaxed optimum is $\lambda\Estar T+\sum_c\E W_c(0,0,A_0)$ per period.
+\end{theorem}
+\begin{proof}
+The priced objective is $\lambda\Estar+\sum_c(J_c-\lambda\mathcal E_c)$, where $J_c$ and
+$\mathcal E_c$ are item $c$'s freshness and energy. Each term depends only on $c$'s producer, $c$'s
+arrivals and $c$'s probes. Producers are independent, and with the radio relaxed each item's probes
+can be chosen freely. With $\Hot$ fixed, the items do not interact through the cache. Other items'
+arrivals carry no information about $c$'s future, because arrival vectors are i.i.d.\ over slots.
+So the sum is maximised term by term. At a period boundary the producer state is redrawn, the
+posterior resets, the PIT is cleared (M5), and the copy expires (M4), so each term renews there.
+Inside a period, a probe of $c\in\Hot$ succeeds with probability $p_m$. A success serves the $Q$
+waiting requests at residual $r_t$, and the later arrivals as hits, worth $\rho_c h_t$ in
+expectation. A failure moves the state to $m+1$. That is the Bellman equation. For $c\notin\Hot$, a
+success instead leads into the confirmed phase.
+\end{proof}
+
+\section*{3. Structure of the optimal policy}
+\begin{lemma}[A success is worth more the earlier it comes, $c\in\Hot$]\label{lem:value}
+If the period's first success for $c$ is at $\tau$, the delivered freshness is
+$V_c(\tau)=\sum_uA_u\,(T-\max(u,\tau))$, and $V_c(\tau)-V_c(\tau+1)=Q_\tau\ge0$ on every sample path.
+\end{lemma}
+\begin{proof}
+Requests arriving at $u\le\tau$ are served by the fetch at residual $r_\tau$. Later requests are hits
+at residual $r_u$. Moving the success one slot later costs one unit of freshness to each of the
+$Q_\tau$ requests then waiting, and nothing to anyone else.
+\end{proof}
+
+\begin{theorem}[Searching phase, $c\in\Hot$]\label{thm:hot}
+\begin{enumerate}[label=(\roman*)]
+\item $W_c(t,m,Q)$ is non-decreasing in $Q$, and non-increasing in $m$ and in $t$.
+\item \emph{Sufficient condition to probe.} If $p_m\,Q\,r_t\ge\lambda\ep$, probing is optimal at
+  $(t,m,Q)$.
+\item \emph{Rules that ignore the count.} Suppose a policy decides from the slot, the slot $s$ of the
+  period's first request, and its own outcomes, but not from $Q_t$. Among such policies, an optimal
+  one probes in consecutive slots from $s$, and it sends the probe at slot $t$ (after $m=t-s$
+  failures) if and only if
+  \[
+  p_m\,v_c(s,t)\ge\lambda\ep,\qquad v_c(s,t)=\big(m_c+\rho_c(t-s)\big)\,r_t+\rho_c\,h_t .
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i)~\emph{In $Q$:} run the optimal policy for $Q$ starting from $Q+1$. The actions and costs are the
+same, and the extra request adds $r_\tau\ge0$ if a success comes. \emph{In $m$:} any policy $\pi$
+earns $\bel V^{\rm on}(\pi)+(1-\bel)V^{\rm off}(\pi)$, where $V^{\rm on}$ and $V^{\rm off}$ are its
+payoffs with the producer on and off. Couple the two cases so that they agree until the first
+success. After that, the on case collects a non-negative reward and sends no more probes, while the
+off case keeps paying. So $V^{\rm on}\ge V^{\rm off}$. The maximum over $\pi$ of a function
+increasing in $\bel$ is increasing in $\bel$, and $\bel$ falls with $m$. \emph{In $t$:} start the
+optimal policy from $t+1$ one slot earlier instead. Arrivals are i.i.d., so the shifted policy is
+valid. Every request it serves gains one unit of residual, the costs are the same, and the extra
+slot at the end can only add hits.
+
+(ii)~Let $\pi$ wait at $(t,m,Q)$ and probe next at the random time $\tau\le\infty$, which depends only
+on arrivals. Let $\pi'$ probe at $t$ and then copy $\pi$, skipping $\pi$'s probe at $\tau$. Couple
+the probe outcomes by their index. On $\{\tau<\infty\}$ the two policies send the same probes, and
+$\pi'$ succeeds no later, so by Lemma~\ref{lem:value} it earns at least as much. On
+$\{\tau=\infty\}$, $\pi'$ sends one extra probe. That probe succeeds with probability $p_m$,
+independently of the arrivals, and its success is worth at least $Q\,r_t$. So
+$J(\pi')-\lambda\mathcal E(\pi')\ge J(\pi)-\lambda\mathcal E(\pi)+\Prob(\tau=\infty)\,(p_mQr_t-\lambda\ep)$,
+which is at least $J(\pi)-\lambda\mathcal E(\pi)$ under the condition. Every waiting policy is
+therefore matched by a probing one.
+
+(iii)~For such a policy, a probe planned for a later slot happens for certain unless a success comes
+first. So the swap in (ii) keeps the number of probes the same, and pausing never helps. The policy
+is then described by $N$, the number of consecutive probes it is willing to send from $s$. With
+$F_j=1-d_i+d_i(1-n_i)^j$, the probability that the first $j$ probes fail, its priced value given
+$S=s$ is $\sum_{j<N}F_j\big(p_j\,v_c(s,s+j)-\lambda\ep\big)$. Here
+$v_c(s,t)=\E[V_c(t)\mid S=s]$ by (M2): the first batch has mean $m_c$, and each later slot adds
+$\rho_c$. Both $p_j$ and $v_c(s,s+j)$ are non-negative and non-increasing in $j$, because
+$v_c(s,t+1)-v_c(s,t)=-(m_c+\rho_c(t-s))$. So the terms change sign once, and the best $N$ keeps
+exactly the non-negative ones.
+\end{proof}
+
+\begin{remark}[Waiting can pay]
+A count-aware policy can do strictly better by waiting a slot to see whether more requests arrive,
+and then probing only if they do. So "never pause" is a property of rules that ignore the count, not
+of the optimum. At the nominal world (Section~6), waiting adds 0.11\% to the cached items' priced
+value in total, and 2.7\% to the best single item.
+\end{remark}
+
+\begin{theorem}[Confirmed phase, $c\notin\Hot$]\label{thm:conf}
+There are thresholds $\hat Q_c(t)$ such that re-fetching at $(t,Q)$ is optimal if and only if
+$Q\ge\hat Q_c(t)$.
+\end{theorem}
+\begin{proof}
+First, $0\le U_c(t,Q+1)-U_c(t,Q)\le r_t$. Running the optimal policy for one state from the other
+shows this: the extra request is served at most once, at a slot $\ge t$, so it adds at most $r_t$.
+The advantage of probing over waiting is
+$-\lambda\ep+n_i\big[Q\,r_t+\E U_c(t{+}1,A)-\E U_c(t{+}1,Q{+}A)\big]$. Its increment in $Q$ is at
+least $n_i(r_t-r_{t+1})=n_i>0$, so it changes sign once.
+\end{proof}
+
+\begin{observation}[Searching phase: computed, not proved]\label{obs:thr}
+In every case computed (50 items, $\lambda\in\{5,40,150\}$, both cached and uncached items), the
+optimal searching-phase policy has the form ``probe iff $Q_t\ge Q^*_c(t,m)$''. The threshold
+$Q^*_c$ is non-decreasing in $t$ and in $m$ for cached items, with no exceptions. A proof needs a
+bound on the marginal value of a waiting request across different posteriors, which we do not have.
+\end{observation}
+
+\section*{4. Meeting the budget}
+\begin{corollary}[Meeting the budget]\label{cor:budget}
+Let $\mathcal E(\lambda)$ be the energy of an optimal policy at price $\lambda$. It is
+non-increasing in $\lambda$. Let $\lambda^\star=\inf\{\lambda\ge0:\mathcal E(\lambda)\le\Estar\}$.
+A per-period mixture of the optimal policies just below and just above $\lambda^\star$ spends exactly
+$\Estar$ (or less, with $\lambda^\star=0$), and it is optimal for the relaxed constrained problem.
+\end{corollary}
+\begin{proof}
+Let $\pi_1,\pi_2$ be optimal at $\lambda_1<\lambda_2$. Then
+$J_1-\lambda_1\mathcal E_1\ge J_2-\lambda_1\mathcal E_2$ and
+$J_2-\lambda_2\mathcal E_2\ge J_1-\lambda_2\mathcal E_1$. Adding the two gives
+$(\lambda_2-\lambda_1)(\mathcal E_1-\mathcal E_2)\ge0$. Both one-sided limits are optimal at
+$\lambda^\star$, and the priced objective is linear in the mixing weight, so the mixture that meets
+$\Estar$ is optimal at $\lambda^\star$. For any $\pi$ with $\mathcal E(\pi)\le\Estar$,
+$J(\pi)\le J(\pi)-\lambda^\star(\mathcal E(\pi)-\Estar)\le J(\pi^\star)$ (Everett).
+\end{proof}
+
+\section*{5. Performance}
+\begin{proposition}[Exact metrics of any policy]\label{prop:fwd}
+Fix a per-item policy that depends on $(t,m,Q)$ and the phase. Let $\mu_t$ be the probability
+distribution over (producer state $Z$, phase, $m$, $Q$) at the start of slot $t$, with
+$\mu_0=(d_i,1-d_i)\otimes(\text{searching},0,0)$. One slot maps $\mu_t$ to $\mu_{t+1}$ as follows:
+\begin{enumerate}
+\item shift $Q$ by the distribution of $A_t$;
+\item where the policy probes, move mass $n_i\mathbb I\{Z=\text{on}\}$ to the success branch, and
+  move the rest to $m+1$;
+\item in the success branch, add $Q$ to the served count and $Q\,r_t$ to the freshness, then set $Q=0$
+  and switch phase.
+\end{enumerate}
+In the served-and-cached phase, each slot adds $\rho_c$ to the served count and to the hits, and
+$\rho_cr_t$ to the freshness. Summing over the $T$ slots gives the exact per-period served
+requests, hits, freshness and probes, and dividing by $T\rho_c$ (or $T$, for energy) gives SAT, HR,
+$J$ and $\mathcal E$ by renewal--reward. Carrying the served count inside the state gives its whole
+distribution, not just its mean.
+\end{proposition}
+\begin{proof}
+Theorem~\ref{thm:dec} makes the period a renewal cycle for each item. Within a period, the state
+$(Z,\text{phase},m,Q)$ is a Markov chain under the policy, because arrivals are i.i.d.\ and
+independent of $Z$ and of the actions (M2), and probe outcomes depend only on $Z$ (M1). The metrics
+are sums of per-slot rewards that are linear in the state, so their expectations are the sums of
+those rewards against $\mu_t$.
+\end{proof}
+
+\begin{proposition}[Closed forms for rules that ignore the count, $c\in\Hot$]\label{prop:closed}
+For a rule as in Theorem~\ref{thm:hot}(iii), let $M_c(s)$ be the number of probes it admits when
+the first request is at $s$, $\pi_s=q_c(1-q_c)^s$, $\sigma_j=d_in_i(1-n_i)^j$ and $\tau=s+j$. Per
+period,
+\begin{gather*}
+P_s(c)=d_i\sum_s\pi_s\big(1-(1-n_i)^{M_c(s)}\big),\qquad
+X_c=\sum_s\pi_s\Big[d_i\tfrac{1-(1-n_i)^{M_c(s)}}{n_i}+(1-d_i)M_c(s)\Big],\\
+\text{Served}_c=d_i\sum_s\pi_s\big(1-(1-n_i)^{M_c(s)}\big)\big(m_c+\rho_c(T{-}1{-}s)\big),\\
+\text{Hits}_c=\sum_s\pi_s\sum_{j<M_c(s)}\sigma_j\,\rho_c(T{-}1{-}\tau),\qquad
+J_c=\sum_s\pi_s\sum_{j<M_c(s)}\sigma_j\,v_c(s,\tau).
+\end{gather*}
+\end{proposition}
+\begin{proof}
+Condition on the first request $S=s$. The rule probes at $s,s+1,\dots$ until a success or until
+$M_c(s)$ probes have been sent, and the $(j{+}1)$-th probe is the first success with probability
+$\sigma_j$. A success serves every request of the period from $s$ on, and makes the later ones hits
+(Lemma~\ref{lem:value}). Its expected freshness is $v_c(s,\tau)$. The probe count is geometric
+truncated at $M_c(s)$ when the producer is on, and $M_c(s)$ when it is off.
+\end{proof}
+
+\begin{proposition}[What the one-probe radio can achieve]\label{prop:bound}
+Every policy that obeys the one-probe radio and the budget has
+$J\le\big(\lambda^\star\Estar T+\sum_c\E W_c(0,0,A_0)\big)/(T\sum_c\rho_c)$, evaluated at
+$\lambda^\star$. This is the relaxed optimum of Corollary~\ref{cor:budget}. For the
+count-ignoring rule of Theorem~\ref{thm:hot}(iii) and $c\in\Hot$, each of $P_s(c)$, Served$_c$,
+$J_c$ and $X_c$ under the radio is at most its value in Proposition~\ref{prop:closed}.
+\end{proposition}
+\begin{proof}
+A policy that obeys the radio is feasible for the relaxed problem, so weak duality and
+Corollary~\ref{cor:budget} give the first claim. For the second, a slot lost to another item delays
+$c$'s next probe. The rule's admission test is non-increasing in $t$, so at most $M_c(s)$ probes go
+out, each no earlier than without contention. Coupling outcomes by index, a success under the radio
+is also a success without it, at the same or an earlier slot, and Lemma~\ref{lem:value} finishes
+the argument.
+\end{proof}
+
+\section*{6. Numbers at the nominal world}
+The nominal world has $N=50$, $C=200$, $\gamma=0.05$, Zipf $s=0.8$, $T_D=40$, and $|\Hot|=10$ (the
+ten most requested items). The radio is relaxed, and probes cost $\ep=1$.
+
+\begin{table}[h]\centering\small
+\caption{Proposition~\ref{prop:fwd} against a slot-by-slot simulation of (M1)--(M7), for the
+optimal policy at $\lambda=40$, per period (exact / simulated, 20\,000 periods).}\label{tab:mc}
+\begin{tabular}{@{}lcccccc@{}}\toprule
+rank & $c\in\Hot$ & $P_s$ & served & hits & $J_c$ & probes\\\midrule
+1  & yes & 0.679/0.676 & 41.70/41.54 & 40.20/40.04 & 854.7/851.5 & 1.734/1.744\\
+7  & yes & 0.601/0.601 & 7.816/7.806 & 7.044/7.031 & 160.4/160.2 & 1.529/1.533\\
+13 & no  & 0.257/0.257 & 1.522/1.525 & 0/0 & 35.61/35.80 & 0.652/0.653\\
+46 & no  & 0.1773/0.1773 & 0.5838/0.5835 & 0/0 & 14.04/14.05 & 0.2389/0.2392\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Three policies at matched energy, relaxed radio. ``Optimal'' solves Theorem~\ref{thm:dec};
+``one-step'' probes iff $p_m\times$(expected value of a success now)$\ \ge\lambda\ep$; ``PreFACE''
+probes iff $p_m\rho_cr_t\ge\lambda\ep$.}\label{tab:agg}
+\begin{tabular}{@{}cl cccc@{}}\toprule
+$\Estar$ & policy & $\lambda$ & SAT & HR & $J$\\\midrule
+0.1 & optimal  & 164.8 & 0.162 & 0.147 & 3.36\\
+    & one-step & 178.6 & 0.162 & 0.150 & 3.36\\
+    & PreFACE  & 7.36  & 0.157 & 0.150 & 3.23$^\dagger$\\\addlinespace
+0.2 & optimal  & 113.3 & 0.229 & 0.209 & 4.73\\
+    & one-step & 124.5 & 0.228 & 0.213 & 4.72\\
+    & PreFACE  & 5.28  & 0.228 & 0.215 & 4.68\\\addlinespace
+0.4 & optimal  & 60.0  & 0.305 & 0.265 & 6.36\\
+    & one-step & 67.2  & 0.303 & 0.267 & 6.34\\
+    & PreFACE  & 3.38  & 0.277 & 0.252 & 5.80\\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^\dagger$PreFACE's energy moves in steps here, and reaches 0.096 rather than 0.100.}
+\end{table}
+At matched energy, the one-step rule is within 0.3\% of the optimum on $J$. PreFACE, which credits
+the demand rate rather than the waiting count and the future hits, is 4\%, 1\% and 9\% below the
+optimum on $J$ at $\Estar=0.1,0.2,0.4$. By Proposition~\ref{prop:bound}, the optimal column is also
+the ceiling for any policy that obeys the one-probe radio.
+
+\section*{7. What is proved, what is computed, and where the simulator differs}
+\textbf{Proved} under (M1)--(M7): Theorem~\ref{thm:dec}; Lemma~\ref{lem:value};
+Theorem~\ref{thm:hot}; Theorem~\ref{thm:conf}; Corollary~\ref{cor:budget};
+Propositions~\ref{prop:fwd}--\ref{prop:bound}. \textbf{Computed, not proved:} the threshold form of the
+searching-phase optimum (Observation~\ref{obs:thr}). \textbf{Not claimed:} optimality of any rule under
+the one-probe radio. Proposition~\ref{prop:bound} gives the ceiling that any such rule, PreFACE
+included, can be measured against.
+
+\textbf{Where the simulator differs from (M1)--(M7).} These need a decision before the analysis and
+the simulations can be compared directly.
+\begin{enumerate}
+\item \emph{Freshness clock.} Both engines count residual freshness from the request that opens an
+  episode, not from publication.
+\item \emph{Interest lifetime.} The engines expire an episode $T_D$ slots after it opens. (M5) drops
+  waiting requests at the period boundary.
+\item \emph{Cache.} The engines use LRU or LU/CALU, so the resident set changes. Here $\Hot$ is fixed.
+\item \emph{$R_D>T_D$.} A copy then outlives its period, and the per-item renewal becomes a two-period
+  chain. The forwarding suites use $R_D=T_D$.
+\end{enumerate}
+\end{document}

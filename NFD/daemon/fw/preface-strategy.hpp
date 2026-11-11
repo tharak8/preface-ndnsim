@@ -113,7 +113,12 @@ public: // instrumentation
   /** \brief a sent probe resolved; bool is whether it was answered within the slot */
   signal::Signal<PrefaceStrategy, Name, bool> afterProbeOutcome;
 
-  /** \brief an episode ended: (name, requests aggregated behind it, why, age in slots)
+  /** \brief an episode ended: (name, requests aggregated behind it, why, age in slots since
+   *         the episode opened, age in slots of its freshness clock)
+   *
+   *  The first age is the requests' delay. The second is what the residual freshness of a
+   *  fetch is charged against: from the producer's publication at its period start under
+   *  the default clock~publication (Eq. rtof), equal to the first under clock~episode.
    *
    *  A fetch serves every request that PIT-aggregated behind the episode, not one per Data
    *  packet. ndnSIM's AppDelayTracer
@@ -122,7 +127,7 @@ public: // instrumentation
    *  concurrent requests for one content from one consumer collapse into a single FullDelay
    *  event), so the count is reported from here instead.
    */
-  signal::Signal<PrefaceStrategy, Name, uint64_t, EpisodeEnd, double> afterEpisodeEnded;
+  signal::Signal<PrefaceStrategy, Name, uint64_t, EpisodeEnd, double, double> afterEpisodeEnded;
 
 private:
   /** \brief one producer's true parameters, as handed to the policy under oracle info */
@@ -141,12 +146,16 @@ private:
    *  - the **duty-cycle / belief clock** (`periodIndex`), on which `belief` resets to the
    *    producer's true duty cycle and `confirmed` clears. Phase-locked to that producer's own
    *    toggle schedule.
-   *  - the **episode clock** (`episodeStart`), which starts when a request arrives with
-   *    nothing cached and no episode already pending, and bounds how long that request is
-   *    worth chasing: `remaining = T_D - (t - episodeStart)`.
+   *  - the **freshness clock** (`clockStart`), from which an episode's residual freshness is
+   *    counted: `remaining = T_D - (t - clockStart)`, which is both the value a success is
+   *    credited in the gain and the episode's deadline. Under the default clock~publication
+   *    it starts at the producer's publication, the start of its current duty-cycle period
+   *    (Eq. rtof), so a request arriving late in a period is worth, and may be chased for,
+   *    only what is left of that period. Under clock~episode it starts when the episode
+   *    opens, the behaviour before 2026-10-28, which gives every episode a full T_D window.
    *
-   *  A request arriving late in a duty-cycle period still gets a full T_D window; measuring
-   *  `remaining` from the period boundary instead would abandon it immediately.
+   *  `episodeStart`, when a request arrived with nothing cached and no episode pending, is
+   *  kept for the requests' delay and for oldest-first ordering.
    */
   struct NameState
   {
@@ -157,6 +166,7 @@ private:
 
     bool episodeActive = false;
     time::nanoseconds episodeStart{0};     ///< state.episode_start[c]
+    time::nanoseconds clockStart{0};       ///< state.clock_start[c]: where freshness counts from
     uint64_t waiting = 0;                  ///< state.waiting[c]
     weak_ptr<pit::Entry> pitEntry;         ///< the aggregating PIT entry, or expired
     bool probeOutstanding = false;         ///< a probe was sent last slot, outcome unresolved
@@ -266,6 +276,9 @@ private:
   double m_linkEstimate = 0.8;      ///< fallback n_i when SetOracleInfo() was never called
   double m_initialBelief = 0.7;     ///< fallback D_TRUE prior when SetOracleInfo() was never called
   bool m_demandWeighted = true;     ///< the FRESH comparator sets this false
+  /// clock~publication (default): freshness counts from the producer's period start, as the
+  /// system model defines it; clock~episode: from the episode's first request (legacy).
+  bool m_publicationClock = true;
   /// "LA as published": one attempt per pending episode per duty-cycle period and no
   /// marginal-gain threshold. The published rule has no energy price, but it does share the
   /// router's one radio: the per-slot probe budget (one transmission per minislot in the

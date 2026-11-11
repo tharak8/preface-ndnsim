@@ -65,6 +65,56 @@ PrefaceLuPolicy::linkWeight(const Name& name)
 }
 
 std::map<Name, double>&
+PrefaceLuPolicy::getDutyCycles()
+{
+  static std::map<Name, double> d;
+  return d;
+}
+
+double&
+PrefaceLuPolicy::periodSeconds()
+{
+  static double v = 0.0;
+  return v;
+}
+
+double&
+PrefaceLuPolicy::capSeconds()
+{
+  static double v = 0.0;
+  return v;
+}
+
+void
+PrefaceLuPolicy::SetDutyCycle(const Name& prefix, double d)
+{
+  getDutyCycles()[prefix] = d;
+}
+
+void
+PrefaceLuPolicy::SetPeriods(double period, double cap)
+{
+  periodSeconds() = period;
+  capSeconds() = cap;
+}
+
+double
+PrefaceLuPolicy::dutyCycle(const Name& name)
+{
+  double best = 1.0;
+  size_t bestLen = 0;
+  bool found = false;
+  for (const auto& kv : getDutyCycles()) {
+    if (kv.first.isPrefixOf(name) && (!found || kv.first.size() >= bestLen)) {
+      best = kv.second;
+      bestLen = kv.first.size();
+      found = true;
+    }
+  }
+  return best;
+}
+
+std::map<Name, double>&
 PrefaceLuPolicy::getOracleRhoMap()
 {
   static std::map<Name, double> rhos;
@@ -114,14 +164,23 @@ PrefaceLuPolicy::bumpPopularity(EntryInfo& info, time::steady_clock::TimePoint n
 double
 PrefaceLuPolicy::utilityOf(EntryRef i, const EntryInfo& info, time::steady_clock::TimePoint now) const
 {
-  double periodSeconds = toSeconds(time::duration_cast<time::nanoseconds>(i->getData().getFreshnessPeriod()));
+  double freshSeconds = toSeconds(time::duration_cast<time::nanoseconds>(i->getData().getFreshnessPeriod()));
   double elapsed = toSeconds(time::duration_cast<time::nanoseconds>(now - info.bornAt));
-  double residual = std::max(0.0, periodSeconds - elapsed);
+  double residual = std::max(0.0, freshSeconds - elapsed);
   double popularity;
   if (!tryOracleRho(i->getName(), popularity)) {
     popularity = info.popularity; // no SetOracleRho() registration: fall back to the EWMA
   }
-  return popularity * residual * linkWeight(i->getName());
+  // CALU's duty-cycle term (Eq. lu): p^_i = 1 while the copy is of its producer's current
+  // period (age since publication < T_D: the producer answered it), d_i once it is older.
+  double belief = 1.0;
+  if (periodSeconds() > 0.0 && capSeconds() > 0.0) {
+    double age = capSeconds() - freshSeconds + elapsed;   // R_D - F + time in store
+    if (age >= periodSeconds() - 1e-9) {
+      belief = std::max(dutyCycle(i->getName()), 1e-9);
+    }
+  }
+  return popularity * residual * linkWeight(i->getName()) / belief;
 }
 
 void

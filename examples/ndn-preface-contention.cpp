@@ -27,6 +27,8 @@
  *     ./waf --run="ndn-preface-contention --strategy=preface --nProducers=20"
  */
 
+#include <cmath>
+
 #include "ns3/core-module.h"
 #include "ns3/network-module.h"
 #include "ns3/point-to-point-module.h"
@@ -141,11 +143,19 @@ main(int argc, char* argv[])
               "Force popular content (low producer index) onto the worst links", popularityLinkCorr);
   cmd.AddValue("simSeconds", "Simulation horizon, in seconds", simSeconds);
   cmd.AddValue("strategy", "Forwarding arm: preface | fresh | best-route", strategy);
+  std::string freshnessClock = "publication";
+  cmd.AddValue("freshnessClock", "Where residual freshness counts from: \"publication\", the "
+               "producer's period start (Eq. rtof), or \"episode\", the request that opened "
+               "the episode (the behaviour before 2026-10-28)", freshnessClock);
   cmd.AddValue("payloadSize", "Producer Data payload size, in bytes (lr-wpan MTU is 114)",
               payloadSize);
   cmd.AddValue("areaRadius", "Radius (m) producers are scattered within around the router",
               areaRadius);
   cmd.Parse(argc, argv);
+  if (freshnessClock != "publication" && freshnessClock != "episode") {
+    NS_FATAL_ERROR("--freshnessClock must be publication or episode, got: " << freshnessClock);
+  }
+  const bool publicationClock = freshnessClock == "publication";
 
   Config::SetDefault("ns3::PointToPointNetDevice::DataRate", StringValue("10Mbps"));
   Config::SetDefault("ns3::PointToPointChannel::Delay", StringValue("2ms"));
@@ -275,6 +285,7 @@ main(int argc, char* argv[])
     strategyName.append("period~"
                         + std::to_string(static_cast<int64_t>(period.GetMilliSeconds())));
     strategyName.append(std::string("demand-weighted~") + (strategy == "fresh" ? "0" : "1"));
+    strategyName.append("clock~" + freshnessClock);
   }
   // Router only, as ndn-preface-simulation.cpp does. InstallAll() put PrefaceStrategy on the
   // producers too, where the only nexthop for a name is that node's own local app face: the
@@ -298,6 +309,7 @@ main(int argc, char* argv[])
     producerHelper.SetPrefix(producerNames[i].toUri());
     producerHelper.SetAttribute("PayloadSize", StringValue(std::to_string(payloadSize)));
     producerHelper.SetAttribute("Freshness", TimeValue(period));
+    producerHelper.SetAttribute("FreshnessClock", StringValue(freshnessClock));
     producerHelper.SetAttribute("DutyCycle", DoubleValue(dutyCycles[i]));
     producerHelper.SetAttribute("Period", TimeValue(period));
     producerHelper.SetAttribute("LinkSuccessRate", DoubleValue(linkSuccessRates[i]));
@@ -350,7 +362,18 @@ main(int argc, char* argv[])
   double jHits = 0.0;          // credit from Content Store hits (shared by both accountings)
   double jFetchStrategy = 0.0;  // credit from PrefaceStrategy's own episode signals
   double jFetchGeneric = 0.0;   // credit from the strategy-independent accounting below
-  std::map<ndn::Name, Time> cacheBorn;              // when each cached copy was fetched
+  std::map<ndn::Name, Time> cacheBorn;              // where each cached copy's clock starts
+  // Every producer here shares phase 0, so under the publication clock a delivery's freshness
+  // counts from the last boundary k * T_D (Eq. rtof); under the episode clock, from fallback.
+  auto periodIndex = [&, period]() -> int64_t {
+    return static_cast<int64_t>(std::floor(Simulator::Now().GetDouble() / period.GetDouble()));
+  };
+  auto clockOrigin = [&, period](Time fallback) {
+    if (!publicationClock) {
+      return fallback;
+    }
+    return period * periodIndex();
+  };
 
   // Strategy-independent episode accounting, driven only by forwarder signals. The stock NFD
   // strategies have no probe or episode concept and emit none of PrefaceStrategy's signals, so
@@ -364,6 +387,10 @@ main(int argc, char* argv[])
     Time start{0};
     uint64_t waiting = 0;
     bool active = false;
+    // Publication clock: only requests that arrived in the delivery's own period are within
+    // their deadline (R_D = T_D); see ndn-preface-simulation.cpp.
+    int64_t lastPeriod = 0;
+    uint64_t inLastPeriod = 0;
   };
   std::map<ndn::Name, GenEpisode> genEpisodes;
   uint64_t servedGeneric = 0;
@@ -399,8 +426,14 @@ main(int argc, char* argv[])
         e.active = true;
         e.start = Simulator::Now();
         e.waiting = 0;
+        e.inLastPeriod = 0;
       }
       ++e.waiting;
+      if (periodIndex() != e.lastPeriod) {
+        e.lastPeriod = periodIndex();
+        e.inLastPeriod = 0;
+      }
+      ++e.inLastPeriod;
     });
 
     // A Data that satisfies the PIT entry serves every request aggregated behind it. The CS
@@ -423,9 +456,15 @@ main(int argc, char* argv[])
         if (it->second.waiting > 0) {
           delaySamplesGeneric.emplace_back(ageSlots, it->second.waiting);
         }
-        jFetchGeneric += static_cast<double>(it->second.waiting)
-                         * std::max(0.0, residualCap - ageSlots);
-        cacheBorn[data.getName()] = Simulator::Now();
+        double freshAgeSlots = (Simulator::Now() - clockOrigin(it->second.start)).GetSeconds()
+                               / slot.GetSeconds();
+        uint64_t creditable = it->second.waiting;
+        if (publicationClock) {
+          creditable = it->second.lastPeriod == periodIndex() ? it->second.inLastPeriod : 0;
+        }
+        jFetchGeneric += static_cast<double>(creditable)
+                         * std::max(0.0, residualCap - freshAgeSlots);
+        cacheBorn[data.getName()] = clockOrigin(Simulator::Now());
         it->second.active = false;
       });
 
@@ -471,7 +510,7 @@ main(int argc, char* argv[])
       });
     preface->afterEpisodeEnded.connect(
       [&](const ndn::Name& name, uint64_t waiting, nfd::fw::PrefaceStrategy::EpisodeEnd why,
-          double ageSlots) {
+          double ageSlots, double freshAgeSlots) {
         ++episodesStarted;
         switch (why) {
         case nfd::fw::PrefaceStrategy::EpisodeEnd::FETCHED:
@@ -484,8 +523,9 @@ main(int argc, char* argv[])
           // J += waiting_c * residual(episodeStart, t) -- credited from when
           // the episode opened, not from the fetch, so a slow fetch is worth less. The fetched
           // copy is what _admit_to_cache() stores, so this is also cache_born[c] = t.
-          jFetchStrategy += static_cast<double>(waiting) * std::max(0.0, residualCap - ageSlots);
-          cacheBorn[name] = Simulator::Now();
+          jFetchStrategy += static_cast<double>(waiting)
+                            * std::max(0.0, residualCap - freshAgeSlots);
+          cacheBorn[name] = clockOrigin(Simulator::Now());
           break;
         case nfd::fw::PrefaceStrategy::EpisodeEnd::GAVE_UP:
           ++episodesGaveUp;

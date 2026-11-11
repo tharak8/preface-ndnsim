@@ -1,8 +1,8 @@
 {
   "2026_1forwarding_HR_cache_matched.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -31,8 +31,8 @@
   },
   "2026_1forwarding_HR_cache_matched_lu.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -61,8 +61,8 @@
   },
   "2026_1forwarding_HR_producers.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -91,8 +91,8 @@
   },
   "2026_1forwarding_HR_producers_fixedratio.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -121,8 +121,8 @@
   },
   "2026_1forwarding_HR_skew.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -151,8 +151,8 @@
   },
   "2026_1forwarding_Mc_rank.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "excluded_populations": {},
     "ndnsim_columns": [
       "Y_proposed_tight",
@@ -186,8 +186,8 @@
   },
   "2026_1forwarding_RToF_cache_matched.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -216,8 +216,8 @@
   },
   "2026_1forwarding_RToF_cache_matched_lu.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -246,8 +246,8 @@
   },
   "2026_1forwarding_RToF_energy.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -276,8 +276,8 @@
   },
   "2026_1forwarding_RToF_gamma.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -306,8 +306,8 @@
   },
   "2026_1forwarding_RToF_producers.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -336,8 +336,8 @@
   },
   "2026_1forwarding_SAT_cache_matched.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -366,8 +366,8 @@
   },
   "2026_1forwarding_SAT_cache_matched_lu.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -396,8 +396,8 @@
   },
   "2026_1forwarding_SAT_energy.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -426,8 +426,8 @@
   },
   "2026_1forwarding_SAT_gamma.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -456,8 +456,8 @@
   },
   "2026_1forwarding_SAT_producers.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -486,8 +486,8 @@
   },
   "2026_1forwarding_SAT_producers_fixedratio.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",
@@ -516,8 +516,8 @@
   },
   "2026_1forwarding_SAT_skew.csv": {
     "binary": "ns3.35-ndn-preface-simulation-optimized",
-    "commit": "d0d1b56",
-    "date": "2026-10-27",
+    "commit": "e588b39",
+    "date": "2026-10-29",
     "ndnsim_columns": [
       "Y_fresh",
       "Y_fresh_ci95",

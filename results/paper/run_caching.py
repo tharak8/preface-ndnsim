@@ -10,6 +10,7 @@ lambda is then bisected to that target.
 
 Four figures, three base configs (from the reference's own scripts):
   retention_matched  R_D unset, so a cached copy expires with the content lifetime (T_D)
+  cap_long           R_D=200, link range [0.01,0.8], the capacity C_H swept
   link_sweep         R_D=200, C_H=6, the link-quality ceiling swept
   isolated_cap/link  as above but Zipf skew 0 -- uniform popularity, which is the control:
                      with no popularity to exploit, the popularity-aware rules should lose
@@ -35,22 +36,32 @@ CAL_SLOTS = 4000
 WORLD = 1
 
 # caching_suite(): N=100, C=50, GAMMA=0.02, S=0.8, T_D=20, R_D=200, C_H=6, T_SLOTS=20000,
-# D fixed at 0.5, N_LINK bimodal in [0.01, 0.8], and one transmission per minislot (B=1; the
-# B=50 of the reference suite is archived in archive-b5/).
+# D fixed at 0.5, and one transmission per minislot (B=1; the B=50 of the reference suite is
+# archived in archive-b5/). The link draw is bimodal in [0.5, 0.95], the operating point chosen
+# from the producers x channel grid of run_caching_explore.py (reported in the paper); the
+# channel rows keep the reference's floor of 0.01 and sweep the ceiling.
 BASE = dict(nProducers=100, nConsumers=50, gamma=0.02, zipfS=0.8, slotMs=10, tdSlots=20,
             rdSlots=200, nSlots=20000, cacheSize=6, probeBudget=1, radioCap=1, dutyLow=0.5, dutyHigh=0.5,
-            linkLow=0.01, linkHigh=0.8, linkBimodal="true")
+            linkLow=0.5, linkHigh=0.95, linkBimodal="true")
 
 FIGURES = {
     # R_D unset -> a cached copy expires with the content lifetime
     "retention_matched": dict(xs=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
                               over=lambda x: dict(cacheSize=x, rdSlots=0)),
     "link_sweep": dict(xs=[0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8],
-                       over=lambda x: dict(linkHigh=x, cacheSize=6)),
+                       over=lambda x: dict(linkLow=0.01, linkHigh=x, cacheSize=6)),
+    # where the link term matters: moderate skew, wide channel, long retention (chosen from
+    # run_caching_skew.py's grid, which the paper reports)
+    "skew_sweep": dict(xs=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+                       over=lambda x: dict(zipfS=x, linkLow=0.01, linkHigh=0.8, cacheSize=6)),
+    # row 1 of fig:retention: capacity at long retention on the wide channel, the regime of
+    # tab:cachegrid's R_D=10T_D, [0.01,0.8] cell (which the paper reports in full)
+    "cap_long": dict(xs=[1, 2, 3, 4, 6, 8, 10],
+                     over=lambda x: dict(cacheSize=x, linkLow=0.01, linkHigh=0.8)),
     "isolated_cap": dict(xs=[2, 3, 4, 5, 6, 8, 10],
                          over=lambda x: dict(cacheSize=x, zipfS=0.0)),
     "isolated_link": dict(xs=[0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8],
-                          over=lambda x: dict(linkHigh=x, cacheSize=6, zipfS=0.0)),
+                          over=lambda x: dict(linkLow=0.01, linkHigh=x, cacheSize=6, zipfS=0.0)),
 }
 
 RUNS_CSV = OUT / "caching_runs.csv"

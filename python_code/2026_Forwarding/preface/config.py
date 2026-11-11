@@ -30,6 +30,12 @@ class SimConfig:
     N_LINK_HIGH: float = 0.95
     N_LINK_BIMODAL: bool = False   # caching suite: two ramps meeting at the midpoint (matches PreFACE_caching2)
     R_D: int | None = None         # caching suite's residual-freshness cap for *cached* copies; None -> use T_D
+    FRESHNESS_CLOCK: str = "publication"  # where an episode's freshness clock starts. "publication":
+                                    # the producer's period start, as Eq. (rtof) defines it -- the
+                                    # decision value, the freshness credited, the episode's deadline and
+                                    # the cached copy's birth all count from it. "episode": the slot of the
+                                    # episode's first request, the pre-2026-10-28 behaviour, kept so the
+                                    # archived results reproduce.
 
     # --- estimation (Part 1) ---
     CONFIG_PROBES: int = 0         # m: per-producer probes in the held-awake configuration phase (1.1).

@@ -10,6 +10,8 @@
 #include "ns3/string.h"
 #include "ns3/simulator.h"
 
+#include <cmath>
+
 NS_LOG_COMPONENT_DEFINE("ndn.DutyCycleProducer");
 
 namespace ns3 {
@@ -50,6 +52,13 @@ DutyCycleProducer::GetTypeId(void)
                     StringValue("bernoulli"),
                     MakeStringAccessor(&DutyCycleProducer::m_wakeSchedule),
                     MakeStringChecker())
+      .AddAttribute("FreshnessClock",
+                    "Where a Data's freshness counts from: \"publication\" (the period "
+                    "boundary, Eq. rtof; FreshnessPeriod is what is left of Freshness) or "
+                    "\"episode\" (the full Freshness from the moment the Data is sent)",
+                    StringValue("publication"),
+                    MakeStringAccessor(&DutyCycleProducer::m_freshnessClock),
+                    MakeStringChecker())
       .AddAttribute("LinkSuccessRate",
                     "Imposed per-Interest delivery probability (n_i), independent of and on "
                     "top of whatever the underlying NetDevice/channel already did",
@@ -71,6 +80,13 @@ DutyCycleProducer::StartApplication()
 {
   NS_LOG_FUNCTION_NOARGS();
   Producer::StartApplication();
+
+  if (m_freshnessClock != "publication" && m_freshnessClock != "episode") {
+    NS_FATAL_ERROR("FreshnessClock must be publication or episode, got: " << m_freshnessClock);
+  }
+  TimeValue cap;
+  GetAttribute("Freshness", cap);
+  m_freshnessCap = cap.Get();
 
   // The state drawn here covers the partial period before this producer's first boundary;
   // the first toggle lands on that boundary (PhaseOffset), every later one a Period apart.
@@ -154,6 +170,15 @@ DutyCycleProducer::OnInterest(shared_ptr<const Interest> interest)
     NS_LOG_DEBUG("node(" << GetNode()->GetId() << ") imposed link loss, dropping Interest: "
                  << interest->getName());
     return;
+  }
+
+  if (m_freshnessClock == "publication" && m_freshnessCap > Seconds(0.0)) {
+    // Published at the boundary phase + k * period this period began on.
+    int64_t k = static_cast<int64_t>(
+      std::floor((Simulator::Now() - m_phaseOffset).GetDouble() / m_period.GetDouble()));
+    Time published = m_phaseOffset + m_period * k;
+    Time left = m_freshnessCap - (Simulator::Now() - published);
+    SetAttribute("Freshness", TimeValue(left > Seconds(0.0) ? left : MilliSeconds(1)));
   }
 
   Producer::OnInterest(interest);

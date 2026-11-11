@@ -1,0 +1,125 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.3cm,top=1.1cm,bottom=1.1cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\newcommand{\bel}[1][m]{d_i^{(#1)}}
+\newcommand{\ep}{\epsilon}
+\newcommand{\Estar}{E^\star}
+\pagestyle{empty}
+
+\begin{document}
+\begin{center}
+{\large\bfseries PreFACE: the analytical results, stated and proved}\\[1pt]
+{\small One-probe-per-minislot model (B$=$1). Proposed revision of Sections IV--V, 27 October 2026.}
+\end{center}
+\vspace{-4pt}
+
+\textbf{Setting.} One edge router serves $C$ consumers from $N$ duty-cycled producers. Producer $i$
+sources one item $c$. In each period of $T_D$ minislots it is on with probability $d_i$, and its
+state is fixed for the period and redrawn at its end. A probe to an on producer succeeds with
+probability $n_i$. The router sends at most one probe per minislot. Each probe costs $\ep$, and the
+long-run energy target is $\Estar\le\ep$ per minislot. Demand for $c$ is $\rho_c$ requests per minislot
+(Bernoulli $\gamma$, Zipf popularity), and a copy stays fresh for $R_D\ge T_D$ minislots. After $m$
+unanswered probes in a period, the belief that $i$ is on is
+$\bel[m+1]=\bel(1-n_i)/\big(\bel(1-n_i)+1-\bel\big)$, with $\bel[0]=d_i$. The belief is
+non-increasing in $m$. The objective is (8): maximize delivered freshness subject to average energy
+$\le\Estar$.
+
+\textbf{Simplifications.} (a) Energy is priced at $\lambda\ge0$. (b) The radio limit is relaxed to
+its long-run average (Whittle). That average needs no price of its own, because a policy within the
+budget averages at most $\Estar/\ep\le1$ probes per minislot. (c) A success on $c$ at minislot $t$
+of its period is credited $w_c(t)$, which depends on $c$ alone and is non-increasing in $t$. The
+rule uses $w_c(t)=\rho_c(R_D-t)$. (d) The cache contents $\mathcal H$ are held fixed.
+
+\begin{theorem}[Optimal probing rule]
+Under (a)--(d): (i)~the problem separates into one probe-or-stop problem per item, with state
+$(m,t)$ and cost $\lambda\ep$ per probe; (ii)~in that problem, probing at $(m,t)$, $t<T_D$, is
+optimal if and only if $\bel\,n_i\,w_c(t)\ge\lambda\ep$. For $w_c=\rho_c(R_D-t)$ this is the
+threshold $\bel\ge\lambda\ep/\big(\rho_c n_i(R_D-t)\big)$.
+\end{theorem}
+\vspace{-6pt}
+\begin{proof}[Proof]
+(i)~With energy priced, the objective is $\lambda\Estar$ plus
+$\mathbb E\sum_c\big[w_c\,\mathbb I\{\text{success on }c\}-\lambda\ep\,\mathbb I\{\text{probe of }c\}\big]$.
+With the radio averaged, the router may probe any subset of pending items. A probe of $c$ succeeds
+with probability $\bel n_i$, which depends only on $c$'s own producer and failures, and $w_c$
+depends on $c$ alone. So each term involves one item, and the sum is maximized term by term.
+States are redrawn every period, so each term is a stopping problem within one period.
+(ii)~Let $g(m,t)=\bel n_iw_c(t)-\lambda\ep$ be the expected gain of one probe. A failure moves
+$(m,t)\to(m{+}1,t{+}1)$ and a skipped minislot moves $(m,t)\to(m,t{+}1)$. Since the belief and
+$w_c$ are non-increasing, $g$ never increases. Any policy's payoff is the sum of $g$ over the probes
+it issues, each weighted by the probability that $c$ is still unserved. If $g(m,t)<0$, every
+remaining probe has $g<0$, so stopping is optimal. If $g(m,t)\ge0$, probing now earns $g\ge0$ and
+keeps the option to continue, while waiting only lowers $g$. This is the monotone case of optimal
+stopping (Chow--Robbins--Siegmund).
+\end{proof}
+\vspace{-4pt}
+
+\begin{corollary}[Meeting the budget]
+Let $\mathcal E(\lambda)$ be the long-run energy of the Theorem~1 rule at price $\lambda$, and let
+$\lambda^\star=\inf\{\lambda\ge0:\mathcal E(\lambda)\le\Estar\}$. If needed, the rule at
+$\lambda^\star$ mixes its two tie-breaks across periods. That rule spends exactly $\Estar$, or less
+with $\lambda^\star=0$. No policy within the budget delivers more on the relaxed objective. The
+dual update $\lambda\leftarrow[\lambda+\eta(\mathcal E-\Estar)]^+$ tracks $\lambda^\star$.
+\end{corollary}
+\vspace{-6pt}
+\begin{proof}[Proof]
+Raising $\lambda$ raises every threshold, so each item's set of probing states shrinks and
+$\mathcal E(\lambda)$ is non-increasing. Probes are whole, so $\mathcal E$ is a step function. At
+$\lambda^\star$, the states with $g=0$ can be probed or skipped, and both rules maximize the priced
+objective. One spends $\ge\Estar$ and the other $\le\Estar$. A per-period mixture of the two still
+maximizes the priced objective, because that objective is linear in the mixture weight, and it
+spends exactly $\Estar$. Everett's Lagrangian sufficiency then applies: for any policy $\pi$ with
+$\mathcal E(\pi)\le\Estar$,
+$J(\pi)\le J(\pi)-\lambda^\star\big(\mathcal E(\pi)-\Estar\big)\le J(\pi^\star)-\lambda^\star\big(\mathcal E(\pi^\star)-\Estar\big)=J(\pi^\star)$.
+\end{proof}
+\vspace{-4pt}
+
+\begin{proposition}[Per-period service and cost]
+Let $M_c$ be the number of probes the threshold admits for $c$ in a period, and $b_c=\rho_cT_D/m_c$
+the number of request groups per period, where $m_c$ is the mean number of requests aggregated per
+busy minislot. (a)~If the $M_c$ probes are issued within the period,
+$P_s(c)=d_i\big(1-(1-n_i)^{M_c}\big)$ and
+$\mathbb E[X_c]=d_i\frac{1-(1-n_i)^{M_c}}{n_i}+(1-d_i)M_c$.
+Under the one-probe radio, an item may lose minislots to items of larger index, and both
+expressions are then upper bounds.
+(b)~If moreover $R_D=T_D$, $\mathcal H$ is fixed over the period, the minislots before the first
+success are neglected, and each re-fetch completes within the period, then the per-request service
+and hit probabilities are $s_c=P_s(c)$ and $h_c=P_s(c)(1-1/b_c)^+$ for $c\in\mathcal H$, with
+$h_c=0$ otherwise.
+\end{proposition}
+\vspace{-6pt}
+\begin{proof}[Proof]
+(a)~Condition on the period's hidden state. If the producer is on (probability $d_i$), the $M_c$
+probes are independent Bernoulli$(n_i)$ trials. The router stops at the first success, so the count
+is geometric truncated at $M_c$, with mean $(1-(1-n_i)^{M_c})/n_i$. If it is off, all $M_c$ probes
+fail. Weighting the two cases gives both formulas. Fewer probes lower both, hence the bounds.
+(b)~At the period boundary the state, belief, probe count and cached copy all reset, so periods
+are i.i.d.\ renewal cycles, and long-run rates are per-cycle expectations divided by $\rho_cT_D$.
+The first group opens an attempt that succeeds with $P_s(c)$. If it succeeds, all $b_c$ groups are
+served: by cache for $c\in\mathcal H$, otherwise by re-fetch from a producer known to be on. If it
+fails, none are. So $s_c=P_s(c)$. Hits exclude the first group, which the fetch itself serves, and
+this gives $h_c$.
+\end{proof}
+\vspace{-6pt}
+
+\textbf{How they answer the objective.} Theorem~1 solves the priced, relaxed problem item by item.
+Corollary~2 turns the price into the budget, which gives (8b) with equality and optimality for
+(8a). Proposition~3 computes the resulting SAT, hit rate, freshness $J$ and energy, which the
+simulations check. \textbf{Exact:} Theorem~1, Corollary~2 (for the relaxed problem), and
+Proposition~3 under its stated hypotheses. \textbf{Approximations, stated in the paper:} the reward
+surrogate $w_c$, which omits the requests a success serves later and the value of the cache entry;
+and the one-probe-per-minislot index policy, which probes the passing item of largest
+$\rho_c\bel n_i(R_D-t)$. Its optimality is not claimed, and Proposition~3(a) bounds its effect.
+\textbf{Why decisions are per minislot but analysis per period:} the rule decides from the current
+gain alone. A minislot is not a renewal, because the belief, $t$, the PIT and the cache carry over.
+The period is a renewal, because the producer's state is redrawn and the belief resets.
+\end{document}

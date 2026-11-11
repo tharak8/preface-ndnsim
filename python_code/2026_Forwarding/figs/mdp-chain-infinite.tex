@@ -1,0 +1,95 @@
+% Joint MDP over all producers, their PIT entries and an infinite Content Store (CS),
+% one duty-cycle period of T_D = 4 minislots (R_D = T_D).
+% Standalone draft for discussion; not yet in PreFACE.tex.
+\documentclass[border=4pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\newcommand{\ep}{e_{\mathrm p}}
+\newcommand{\y}{\checkmark}
+\newcommand{\n}{--}
+
+% state of producers 1..3: belief p_i, pending requests in the PIT, and whether i is in the CS
+\newcommand{\st}[9]{%
+  \renewcommand{\arraystretch}{1.15}%
+  \begin{tabular}{@{}l@{\hspace{4pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+  PIT & 1 & 2 & 3\\
+  count & #4 & #5 & #6\\\hline
+  belief & #1 & #2 & #3\\
+  CS & #7 & #8 & #9
+  \end{tabular}}
+
+\begin{document}
+\begin{tikzpicture}[>={Stealth[length=2mm]},font=\small,
+    s/.style={draw,rounded corners=3pt,inner sep=3pt,fill=white},
+    a/.style={s,double,double distance=1.2pt},
+    lab/.style={font=\scriptsize,inner sep=1.5pt,align=center},
+    note/.style={lab,text=blue!70!black},
+    hit/.style={lab,text=orange!80!black},
+    arr/.style={->,densely dashed,black!60},
+    act/.style={->,thick,blue!70!black},
+    ok/.style={act,green!45!black}]
+
+% column headers: minislot and the requests that arrive at its start
+\foreach \x/\l in {0/{$t=0$\\start},
+                   4.2/{$t=0$\\arrivals $(2,1,0)$},
+                   9.0/{$t=1$\\arrivals $(1,0,1)$},
+                   13.8/{$t=2$\\arrivals $(0,1,0)$},
+                   18.6/{$t=3$\\no arrivals},
+                   23.0/{$t=T_D=4$}}
+  \node[lab,font=\footnotesize] at (\x,9.4) {\l};
+\foreach \x in {2.1,6.6,11.4,16.2,20.8}
+  \draw[black!15] (\x,8.9) -- (\x,-6.6);
+
+% t = 0: period starts with an empty CS, requests arrive by Zipf popularity
+\node[s] (s0) at (0,0)   {\st{$d_1$}{$d_2$}{$d_3$}{0}{0}{0}{\n}{\n}{\n}};
+\node[s] (m0) at (4.2,0) {\st{$d_1$}{$d_2$}{$d_3$}{2}{1}{0}{\n}{\n}{\n}};
+\draw[->] (-1.8,0) -- (s0);
+\draw[arr] (s0) -- node[lab,above]{arrive}
+                   node[lab,below]{$A_i^t\sim$\\$\mathrm{Bin}(C,\gamma q_i)$} (m0);
+
+% main path: producer 1 stays silent, the router switches to 2, then waits
+\node[s] (m1) at (9.0,0)  {\st{$p_{1,1}$}{$d_2$}{$d_3$}{3}{1}{1}{\n}{\n}{\n}};
+\node[s] (m2) at (13.8,0) {\st{$p_{1,2}$}{$d_2$}{$d_3$}{3}{2}{1}{\n}{\n}{\n}};
+\node[s] (m3) at (18.6,0) {\st{$p_{1,2}$}{$p_{2,1}$}{$d_3$}{3}{2}{1}{\n}{\n}{\n}};
+\node[a]  (end) at (23.0,0) {\begin{tabular}{@{}c@{}}absorbing\\[1pt]
+   PIT emptied\\CS copies expire\\($R_D=T_D$)\end{tabular}};
+\path[->,black!60] (end) edge[loop right,min distance=6mm] node[lab,above]{$1$} (end);
+\draw[act] (m0) -- node[lab,above]{$a^0=1$, silent} node[lab,below]{$1-d_1\beta_1$} (m1);
+\draw[act] (m1) -- node[lab,above]{$a^1=1$, silent} node[lab,below]{$1-p_{1,1}\beta_1$} (m2);
+\draw[act] (m2) -- node[lab,above]{$a^2=2$, silent} node[lab,below]{$1-d_2\beta_2$} (m3);
+\draw[act] (m3) -- node[lab,above]{$a^3=\emptyset$} node[lab,below]{$1$} (end);
+\node[note,below=2pt of m2] {index of 1 now below $\lambda\ep$:\\switch to producer 2};
+\node[note,below=2pt of m3] {no index passes\\($R_D-t=1$): wait};
+
+% successes off the main path (green): the waiting requests are served and the item enters the CS
+\node[s] (b1) at (9.0,4.2)   {\st{0}{$d_2$}{$d_3$}{0}{1}{1}{\y}{\n}{\n}};
+\node[s] (b2) at (13.8,-4.0) {\st{0}{$d_2$}{$d_3$}{0}{2}{1}{\y}{\n}{\n}};
+\node[s] (b3) at (18.6,-4.0) {\st{$p_{1,2}$}{0}{$d_3$}{3}{0}{1}{\n}{\y}{\n}};
+\draw[ok] (m0) -- node[lab,sloped,above]{$a^0=1$, reply} node[lab,sloped,below]{$d_1\beta_1$} (b1);
+\draw[ok] (m1) -- node[lab,sloped,above]{$a^1=1$, reply} node[lab,sloped,below]{$p_{1,1}\beta_1$} (b2);
+\draw[ok] (m2) -- node[lab,sloped,above]{$a^2=2$, reply} node[lab,sloped,below]{$d_2\beta_2$} (b3);
+\node[lab,left=4pt of b1.north west,anchor=south east,align=right]
+  {\textcolor{green!45!black}{serves 2, reward $2(R_D-0)$}\\
+   \textcolor{orange!80!black}{$t=1$: 1 is in the CS, so its request}\\\textcolor{orange!80!black}{is served at once, $R_D-1$}};
+\node[note,text=green!45!black,anchor=north east] at ($(b2.south)+(-0.15,-0.1)$) {serves 3\\reward $3(R_D-1)$};
+\node[note,text=green!45!black,right=2pt of b3] {serves 2\\reward $2(R_D-2)$};
+
+% after the first success, the router moves on to producers 2 and 3
+\node[s] (c1) at (13.8,6.9) {\st{0}{0}{$d_3$}{0}{0}{1}{\y}{\y}{\n}};
+\node[s] (c2) at (13.8,2.7) {\st{0}{$p_{2,1}$}{$d_3$}{0}{2}{1}{\y}{\n}{\n}};
+\draw[ok]  (b1) -- node[lab,sloped,above]{$a^1=2$, reply} node[lab,sloped,below]{$d_2\beta_2$} (c1);
+\draw[act] (b1) -- node[lab,sloped,above]{$a^1=2$, silent} node[lab,sloped,below]{$1-d_2\beta_2$} (c2);
+\node[hit,left=2pt of c1] {$t=2$: 2 is in the CS, so its\\request is served at once, $R_D-2$};
+\node[s] (e1) at (18.6,6.9) {\st{0}{0}{0}{0}{0}{0}{\y}{\y}{\y}};
+\node[s] (e2) at (18.6,2.7) {\st{0}{$p_{2,2}$}{$d_3$}{0}{2}{1}{\y}{\n}{\n}};
+\draw[ok]  (c1) -- node[lab,above]{$a^2=3$, reply} node[lab,below]{$d_3\beta_3$} (e1);
+\draw[act] (c2) -- node[lab,above]{$a^2=2$, silent} node[lab,below]{$1-p_{2,1}\beta_2$} (e2);
+\node[note,text=green!45!black,above=2pt of e1] {all in the CS: later requests served at once};
+
+% every other branch also runs to the end of the period
+\foreach \n/\y in {e1/6.9,e2/2.7} \draw[->,black!50] (\n.east) -- (21.6,\y) -- (end.north);
+\foreach \n in {b2,b3} \draw[black!50] (\n.south) |- (\n.south |- 0,-6.0);
+\draw[->,black!50] (13.8,-6.0) -- (22.6,-6.0) -- ($(end.south)+(-0.4,0)$);
+\end{tikzpicture}
+\end{document}

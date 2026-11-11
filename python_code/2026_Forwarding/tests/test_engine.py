@@ -151,6 +151,7 @@ def test_belief_monotone_nonincreasing_along_failure_run_in_engine():
     state = SimState.new(cfg.N)
     for c in range(cfg.N):
         state.episode_start[c] = 0
+        state.clock_start[c] = 0
         state.waiting[c] = 1
 
     rng_net = np.random.default_rng(0)

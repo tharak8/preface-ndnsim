@@ -9,11 +9,13 @@ Here the unit of replication is the population.
 Protocol, matching the reference:
   * 20 independent populations; within each, the two arms see the *same* population, so the
     PreFACE-FRESH difference is paired and the population draw cancels.
-  * lambda is calibrated per world at the nominal point to a common realised energy of
-    NOMINAL_ENERGY (0.4 probes per minislot) for each arm, then held fixed across that world's
-    configurations. The one exception is the tight-budget configuration, whose whole point is
-    a different energy: it gets its own per-world calibration to BUDGET_LEVELS["tight"]. Recalibrating per
-    configuration would confound the configuration's effect with a moving threshold.
+  * lambda is calibrated per world AND per configuration, each arm to a common realised energy:
+    NOMINAL_ENERGY (0.4 probes per minislot), or BUDGET_LEVELS["tight"] for the tight-budget
+    configuration. This matches the sweeps, which are energy-matched per point since the
+    publication-clock campaign (2026-10-28). Holding each world's nominal lambda across its
+    configurations, as the reference protocol did, compares the arms at a fixed price, and the
+    realised energies then drift apart along the axis (at C*gamma=4, FRESH spent 2.2x
+    PreFACE's energy), so the table measured spending rather than allocation.
   * 3 traffic seeds per (world, config, arm), averaged, before the between-world statistics.
 
     python3 run_worlds.py --workers 50
@@ -53,8 +55,11 @@ CONFIGS = [
     # not under the LRU the sweeps substitute, so the nominal point is repeated under LU.
     ("nominal_lu", dict(cachePolicy="lu")),
 ]
-# configurations calibrated to their own energy target rather than the nominal one
-CONFIG_TARGET = {"tight": BUDGET_LEVELS["tight"]}
+# every configuration other than the nominal point gets its own per-world calibration; the
+# LU repeat of the nominal point differs only in retention and shares the nominal lambda
+CONFIG_TARGET = {label: TARGET_ENERGY for label, _ in CONFIGS
+                 if label not in ("nominal", "nominal_lu")}
+CONFIG_TARGET["tight"] = BUDGET_LEVELS["tight"]
 ARMS = ("proposed", "fresh")
 RUNS_CSV = OUT / "worlds_runs.csv"
 LAM_JSON = OUT / "worlds_lambda.json"
@@ -74,7 +79,7 @@ def calibrate(job):
     lo, hi = 0.0, 200.0
     for _ in range(14):
         mid = (lo + hi) / 2
-        f = flags_for(arm, mid, 1, world=world)
+        f = flags_for(arm, mid, 1, world=world, **dict(CONFIGS)[label])
         f["nSlots"] = CAL_SLOTS
         e = run_sim(f).get("mean_energy_per_slot", float("nan"))
         if e != e:

@@ -85,6 +85,12 @@ private:
   /// land mid-way through the producer's real on/off period.
   Time m_phaseOffset;
   double m_linkSuccessRate;
+  /// "publication" (default): a reading is published at each period boundary, and the Data
+  /// carries what is left of its life, FreshnessPeriod = Freshness - (now - period start), so
+  /// every cached copy of it expires at publication + R_D (Eq. rtof). "episode": the full
+  /// Freshness from whenever the Data is sent, the behaviour before 2026-10-28.
+  std::string m_freshnessClock;
+  Time m_freshnessCap;              ///< the configured Freshness (R_D), read at start-up
   bool m_on;
   Ptr<UniformRandomVariable> m_dutyRand;
   Ptr<UniformRandomVariable> m_linkRand;

@@ -59,11 +59,13 @@ def binary() -> Path:
 BASE = dict(nProducers=50, nConsumers=200, gamma=0.05, zipfS=0.8, slotMs=10, tdSlots=40,
             nSlots=20000, cacheSize=10, probeBudget=1, radioCap=1, cachePolicy="lru")
 
-# The baseline calibration held fixed across the fixed-lambda sweeps: each arm's lambda bisected
-# at the nominal point to the nominal energy target (spec.NOMINAL_ENERGY, 0.4 probes/minislot),
-# lambda.json["nominal:0.4:<arm>"], calibrate.py, 2026-10-23. (The B=5 campaign held E5's
-# 1.5930 / 12.2131.) LA has no price, so its entry is inert.
-LAM_FIXED = {"proposed": 3.3142, "fresh": 20.9045, "la": 2.0}
+# The baseline calibration: each arm's lambda bisected at the nominal point to the nominal
+# energy target (spec.NOMINAL_ENERGY, 0.4 probes/minislot), lambda.json["nominal:0.4:<arm>"],
+# calibrate.py; run_b2_chain.sh writes it here (2026-10-28, sim-v7, publication clock). The
+# runners that take one nominal price read it (curves, learned, nominal_satd, shared_lambda);
+# the sweeps are energy-matched per point since this campaign. (sim-v6 held 3.3142 / 20.9045,
+# the B=5 campaign E5's 1.5930 / 12.2131.) LA has no price, so its entry is inert.
+LAM_FIXED = {"proposed": 2.7039, "fresh": 16.7542, "la": 2.0}
 
 WORLD_SEED = 1          # the single producer population every forwarding sweep runs on
 SEEDS = list(range(1, 11))   # traffic realisations (Python's seed=0..9)

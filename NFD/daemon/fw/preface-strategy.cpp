@@ -157,6 +157,17 @@ PrefaceStrategy::processParams(const PartialName& parsed)
       else if (f == "demand-weighted") {
         m_demandWeighted = boost::lexical_cast<bool>(s);
       }
+      else if (f == "clock") {
+        if (s == "publication") {
+          m_publicationClock = true;
+        }
+        else if (s == "episode") {
+          m_publicationClock = false;
+        }
+        else {
+          NDN_THROW(std::invalid_argument("clock must be publication or episode, got: " + s));
+        }
+      }
       else if (f == "estimated") {
         m_estimated = boost::lexical_cast<bool>(s);
       }
@@ -189,7 +200,7 @@ PrefaceStrategy::processParams(const PartialName& parsed)
       else {
         NDN_THROW(std::invalid_argument(
           "Parameter should be one of probe-budget, probe-cost, lambda, link-estimate, "
-          "initial-belief, slot-duration, period, slot-offset, demand-weighted, policy"));
+          "initial-belief, slot-duration, period, slot-offset, demand-weighted, clock, policy"));
       }
     }
     catch (const boost::bad_lexical_cast&) {
@@ -265,7 +276,7 @@ double
 PrefaceStrategy::remainingSlots(const NameState& state, time::nanoseconds now) const
 {
   double periodSlots = toSeconds(m_dutyPeriod) / toSeconds(m_slotInterval);
-  double ageSlots = toSeconds(now - state.episodeStart) / toSeconds(m_slotInterval);
+  double ageSlots = toSeconds(now - state.clockStart) / toSeconds(m_slotInterval);
   return periodSlots - ageSlots;
 }
 
@@ -362,6 +373,11 @@ PrefaceStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoi
     // episode pending, so this request opens one.
     state.episodeActive = true;
     state.episodeStart = now;
+    // refreshPeriod() above has set periodIndex to the producer's current period, whose
+    // boundary is the publication the residual freshness is counted from (Eq. rtof).
+    state.clockStart = m_publicationClock
+      ? state.info->phase + state.periodIndex * m_dutyPeriod
+      : now;
     state.waiting = 0;
     state.probeOutstanding = false;
   }
@@ -376,7 +392,7 @@ PrefaceStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoi
   // one Interest lifetime from the last arrival, which is far shorter than the T_D window the
   // model gives an episode -- and the strategy, not NFD, is what ends an episode here (on
   // fetch, give-up, or expiry).
-  auto remaining = state.episodeStart + m_dutyPeriod - now;
+  auto remaining = state.clockStart + m_dutyPeriod - now;
   if (remaining <= time::nanoseconds::zero()) {
     endEpisode(name, state, EpisodeEnd::EXPIRED, now);
     return;
@@ -426,6 +442,7 @@ PrefaceStrategy::endEpisode(const Name& name, NameState& state, EpisodeEnd why,
     return;
   }
   double ageSlots = toSeconds(now - state.episodeStart) / toSeconds(m_slotInterval);
+  double freshAgeSlots = toSeconds(now - state.clockStart) / toSeconds(m_slotInterval);
   uint64_t waiting = state.waiting;
 
   state.episodeActive = false;
@@ -440,7 +457,7 @@ PrefaceStrategy::endEpisode(const Name& name, NameState& state, EpisodeEnd why,
     this->rejectPendingInterest(pe);
   }
 
-  afterEpisodeEnded(name, waiting, why, ageSlots);
+  afterEpisodeEnded(name, waiting, why, ageSlots, freshAgeSlots);
 }
 
 bool

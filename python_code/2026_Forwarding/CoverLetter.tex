@@ -29,8 +29,8 @@ IEEE Transactions on Green Communications and Networking}
 \opening{Dear Editor-in-Chief,}
 
 We are pleased to submit our manuscript entitled \textbf{``PreFACE:
-Price-Driven Forwarding and Caching with Energy-Constrained Wireless Edge
-NDN Router with Duty-Cycling Producers''} by Tharakeswararaju Buchipalli,
+Price-Driven Forwarding and Caching for an Edge NDN Router with
+Duty-Cycling Producers''} by Tharakeswararaju Buchipalli,
 V.~Mahendran and Venkataramana Badarla, for consideration as a regular paper
 in the IEEE Transactions on Green Communications and Networking.
 
@@ -43,13 +43,20 @@ decide how long to keep probing a producer, but not which items deserve that
 energy, and existing cache replacement policies do not account for the
 energy needed to re-fetch what they evict. In this manuscript, a novel utility-driven and
 energy-efficient forwarding and caching framework, namely PreFACE, is
-proposed to address this problem.
+proposed to address this problem. PreFACE extends our ACM MSWiM 2023
+forwarding framework, FRESH, from a single consumer and a single request
+to many consumers with random demand, a Content Store and an energy
+budget.
 
 The major contributions of the manuscript are summarized as follows.
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=2pt]
-\item The retrieval problem is modelled as the maximization of delivered
-freshness under an average energy constraint, which is relaxed with a single
-Lagrange multiplier that prices energy for forwarding.
+\item Building on the FRESH model, whose assumptions and threshold
+theorem are restated in the manuscript, the retrieval problem is modelled
+as the maximization of delivered freshness under an average energy
+constraint, which is relaxed with a single Lagrange multiplier that prices
+energy for forwarding. Each item's retrieval within a duty-cycle period is
+then a finite-horizon partially observed Markov decision process over the
+producer's hidden sleep state, with every component of the tuple defined.
 \item The structural result of this formulation is investigated. Since the
 router knows from its FIB which producer holds each item, the probing
 decision follows a closed-form, popularity-weighted threshold rule that is
@@ -66,8 +73,11 @@ replacement policies. Over \prefaceNnWorlds{} producer populations at equal
 energy, PreFACE achieves \prefaceNpopNomLuSATRel\% higher satisfaction,
 \prefaceNpopNomLuHRRel\% higher cache hit rate and
 \prefaceNpopNomLuJRel\% more delivered freshness than a freshness-only
-forwarding strategy, and its link-aware cache replacement policy achieves up
-to 8.5\% higher satisfaction than CFPC.
+forwarding strategy, and its link-aware cache replacement policy achieves
+\prefaceNcaluOverCfpcLo--\prefaceNcaluOverCfpcHi\% higher satisfaction than
+CFPC across cache capacities and
+\prefaceNcaluOverCfpcLinkLo--\prefaceNcaluOverCfpcLinkHi\% across channel
+states.
 \end{enumerate}
 
 \textbf{Relevance to the journal.} The manuscript treats energy as the
@@ -77,27 +87,45 @@ router can deliver for the same energy. We therefore believe it fits the
 scope of the Transactions on energy-efficient networking and green
 Internet of Things.
 
-\textbf{Relation to our prior conference paper.} A preliminary version of
-the forwarding component appeared in our ACM MSWiM 2023 paper, ``How Fresh
-is the Data? An Optimal Learning-Based End-to-End Pull-Based Forwarding
-Framework for NDNoTs'' (pp.~285--289), which is cited as~[6] in the
-manuscript. The present manuscript differs from it in substance:
+\textbf{Relation to our prior conference paper.} The manuscript is an
+extension of our ACM MSWiM 2023 paper, ``How Fresh is the Data? An Optimal
+Learning-Based End-to-End Pull-Based Forwarding Framework for NDNoTs''
+(pp.~285--289), cited as~[1] in the manuscript and acknowledged in the
+first-page footnote. The manuscript first defines one universal model
+and its joint Markov decision process (Section~III, Figs.~4 and~5), and
+then solves three cases of it, each containing the one before
+(Table~IV). The conference model is the first case: Section~IV restates
+its assumptions (A8--A11), its Markov decision process with every
+component of the tuple, and its monotonicity lemma and threshold theorem
+with their proofs. The present manuscript differs from it in substance:
 \begin{itemize}[leftmargin=*,itemsep=2pt]
-\item The conference paper assumed content-agnostic forwarding, so its
-threshold carried a content-matching factor and no demand term. Here, the
-router's FIB knowledge removes that factor, retrieval becomes a
-single-armed optimal-stopping problem, and the threshold is re-derived under
-Bernoulli--Zipf demand with PIT aggregation and weighted by content
-popularity. The earlier rule is recovered exactly as the special case of
-equally popular content (Remark~4 of the manuscript).
+\item In the conference paper a single consumer issued one request and did
+not know which producer held the data, so forwarding was a search over
+producers, solved greedily, with a threshold that carried no demand term.
+Here, the router's FIB identifies each item's producer, so retrieval becomes
+a single-armed optimal-stopping problem; requests arrive at random from many
+consumers under Bernoulli--Zipf demand with PIT aggregation; the router has
+one radio and duty-cycling producers; and the threshold is re-derived as a
+per-item partially observed decision problem and weighted by content
+popularity. The conference rule is recovered exactly as the special case of
+equally popular content and no cache (Remark~4 of the manuscript).
+\item The conference Markov decision process is generalized to a joint
+state that holds every producer's belief, its PIT entry and its Content
+Store entry (Section~III-G). Its second case, PreFACE forwarding without
+a cache, is solved in Section~V, and its third, with a finite Content
+Store, in Section~VI.
 \item In-network caching, absent from the conference paper, is added and
-coupled to forwarding through the same energy budget.
+coupled to forwarding through the same energy budget. The
+state-of-the-art popularity--freshness replacement rule (LU) is improved
+with the channel and duty-cycle knowledge only the router holds (CALU,
+Section~VI-A).
 \item The analytical characterization, the online estimators, the
 packet-level ndnSIM evaluation and the deployment guidance are new.
 \end{itemize}
-% AUTHOR ACTION: check this list line by line against the MSWiM'23 paper,
-% and "Remark 4" (\label{rem:reductions}) and the citation number [6]
-% against the compiled manuscript. If the
+% AUTHOR ACTION: check this list line by line against the MSWiM'23 paper.
+% Remark 4, [1], Table IV, Figs. 4--5, A8--A11 and Sections III-G, IV, V,
+% VI, VI-A were checked against the compiled manuscript on 2026-11-11;
+% re-check after any renumbering. If the
 % "two-thirds of the body" figure is confirmed, add it here.
 
 \textbf{Reproducibility.} All simulators, scripts and recorded data used to

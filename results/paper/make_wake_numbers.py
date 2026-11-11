@@ -9,6 +9,8 @@ import csv, math, statistics as st
 from collections import defaultdict
 from pathlib import Path
 
+from spec import NOMINAL_ENERGY
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SRC = HERE / "wake" / "wake_runs.csv"
@@ -46,6 +48,12 @@ def main():
         e, _ = mean_sem([float(r["mean_energy_per_slot"]) for r in arms["proposed"]
                          + arms["fresh"]])
         macros[f"prefaceNwake{tag}Energy"] = f"{e:.2f}"
+    # Calibration accuracy, for the prose: each arm's mean realized energy against the
+    # matched-energy target, and the most PreFACE spends above FRESH under any schedule.
+    def energy(arm, g):
+        return st.mean(float(r["mean_energy_per_slot"]) for r in d[g][arm])
+    macros["prefaceNwakeCalibErrMax"] = f"{max(100 * abs(energy(a, g) / NOMINAL_ENERGY - 1) for g in d for a in ('proposed', 'fresh')):.1f}"
+    macros["prefaceNwakePaOverFrEnergyMax"] = f"{max(100 * (energy('proposed', g) / energy('fresh', g) - 1) for g in d):.1f}"
     macros["prefaceNwakeSeeds"] = str(len(d["bernoulli"]["proposed"]))
     macros["prefaceNwakeSlots"] = "5000"
 

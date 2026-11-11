@@ -45,6 +45,24 @@ public:
   static void
   ClearLinkWeights();
 
+  /** \brief register producer i's duty cycle d_i for names under \p prefix (CALU's
+   *         duty-cycle term)
+   *
+   *  A copy older than its producer's period (counted from publication) was fetched in an
+   *  earlier period, so whether the producer is awake now is known only through d_i: the
+   *  utility is then divided by d_i, the belief p^_i of Eq. lu. A copy of the current period
+   *  has p^_i = 1 (the producer answered). Without a registration, or with no periods set,
+   *  p^_i = 1 always.
+   */
+  static void
+  SetDutyCycle(const Name& prefix, double d);
+
+  /** \brief the duty-cycle period T_D and the freshness cap R_D, both in seconds, so that a
+   *         copy's age since publication is R_D - FreshnessPeriod + time in store
+   */
+  static void
+  SetPeriods(double periodSeconds, double capSeconds);
+
   /** \brief register content c's true, oracle-known popularity-weighted arrival rate
    *         for names under \p prefix
    *  \note longest-prefix match, same as SetLinkWeight()
@@ -90,6 +108,18 @@ private:
 
   static std::map<Name, double>&
   getLinkWeights();
+
+  static double
+  dutyCycle(const Name& name);
+
+  static std::map<Name, double>&
+  getDutyCycles();
+
+  static double&
+  periodSeconds();
+
+  static double&
+  capSeconds();
 
   static bool
   tryOracleRho(const Name& name, double& rho);

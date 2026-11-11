@@ -124,9 +124,11 @@ def main():
     m["prefaceNdelPaP99"] = f"{pd['p99_delay_slots']:.2f}"
     m["prefaceNdelPaEnergy"] = f"{pd['mean_energy_per_slot']:.2f}"
     m["prefaceNdelP99Ratio"] = f"{brd['p99_delay_slots'] / pd['p99_delay_slots']:.0f}"
-    # the nominal operating point
-    from harness import LAM_FIXED
-    nom = stats[("preface", str(LAM_FIXED["proposed"]))]
+    # the nominal operating point: the frontier's price grid need not contain the nominal
+    # calibration (harness.LAM_FIXED), so read the point nearest the nominal energy target
+    from spec import NOMINAL_ENERGY
+    nom = stats[min((k for k in stats if k[0] == "preface"),
+                    key=lambda k: abs(stats[k]["mean_energy_per_slot"] - NOMINAL_ENERGY))]
     m["prefaceNdelNomP50"] = f"{nom['p50_delay_slots']:.2f}"
     m["prefaceNdelNomP95"] = f"{nom['p95_delay_slots']:.2f}"
     m["prefaceNdelNomP99"] = f"{nom['p99_delay_slots']:.2f}"

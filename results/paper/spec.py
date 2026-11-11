@@ -41,18 +41,20 @@ FIGURES = {
     # no price, so it runs once per point at its own (radio-limited) energy.
     "energy": dict(xs=ENERGY_X, lam="calibrated", arms=ARMS_WITH_LA,
                    overrides=lambda x: dict(cacheSize=10)),
-    # fig:producers -- catalogue size at fixed C_H=10, same fixed lambda
-    "producers": dict(xs=PRODUCERS_X, lam="fixed", arms=ARMS_WITH_LA,
+    # fig:producers -- catalogue size at fixed C_H=10. Energy-matched (2026-10-28): lambda is
+    # bisected per (point, arm) to NOMINAL_ENERGY. Under one fixed lambda the arms' realised
+    # energies drift apart along the axis (at N = 100, 0.19 against 0.69 probes/minislot), and
+    # the curves then compare budgets rather than rules.
+    "producers": dict(xs=PRODUCERS_X, lam="calibrated", arms=ARMS_WITH_LA,
                       overrides=lambda x: dict(nProducers=x, cacheSize=10)),
     # the catalogue axis again with the cache held at a fixed fraction, H = 0.2|Prod|, the control
     # that separates catalogue size from cache pressure
-    "producers_fixedratio": dict(xs=PRODUCERS_X, lam="fixed", arms=ARMS_WITH_LA,
+    "producers_fixedratio": dict(xs=PRODUCERS_X, lam="calibrated", arms=ARMS_WITH_LA,
                                  overrides=lambda x: dict(nProducers=x, cacheSize=max(1, round(0.2 * x)))),
-    # Sec. VII-C's skew control and the demand-rate axis. Both hold lambda at the baseline
-    # calibration, as run_r6_analytical.py does for every fixed-lambda sweep.
-    "skew": dict(xs=SKEW_X, lam="fixed", arms=ARMS_WITH_LA,
+    # Sec. VII-C's skew control and the demand-rate axis, energy-matched like fig:producers.
+    "skew": dict(xs=SKEW_X, lam="calibrated", arms=ARMS_WITH_LA,
                  overrides=lambda x: dict(zipfS=x, cacheSize=10)),
-    "gamma": dict(xs=GAMMA_X, lam="fixed", arms=ARMS_WITH_LA,
+    "gamma": dict(xs=GAMMA_X, lam="calibrated", arms=ARMS_WITH_LA,
                   overrides=lambda x: dict(gamma=x, cacheSize=10)),
     # fig:cache -- cache capacity at matched realised energy, LU retention, lambda per point
     "cache": dict(xs=CACHE_X, lam="calibrated", arms=ARMS_WITH_LA,

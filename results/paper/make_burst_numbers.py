@@ -12,6 +12,8 @@ import csv, math, statistics as st
 from collections import defaultdict
 from pathlib import Path
 
+from spec import NOMINAL_ENERGY
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SRC = HERE / "burst" / "burst_runs.csv"
@@ -52,6 +54,12 @@ def main():
         # Mean bad run 1/((1-zeta) n_i) at the population's mean n_i, for the prose.
         macros[f"prefaceNburst{tag}Zeta"] = zeta
 
+    # Calibration accuracy, for the prose: each arm's mean realized energy against the
+    # matched-energy target, and the most PreFACE spends above FRESH under any channel.
+    def energy(arm, g):
+        return st.mean(float(r["mean_energy_per_slot"]) for r in d[g][arm])
+    macros["prefaceNburstCalibErrMax"] = f"{max(100 * abs(energy(a, g) / NOMINAL_ENERGY - 1) for g in d for a in ('proposed', 'fresh')):.1f}"
+    macros["prefaceNburstPaOverFrEnergyMax"] = f"{max(100 * (energy('proposed', g) / energy('fresh', g) - 1) for g in d):.1f}"
     macros["prefaceNburstSeeds"] = str(len(d["0.0"]["proposed"]))
     macros["prefaceNburstSlots"] = "5000"
     macros["prefaceNburstRuns"] = str(len(rows))

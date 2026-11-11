@@ -168,3 +168,60 @@ def analytical_prediction_period(cfg: SimConfig, world: World, use_rho: bool, la
     HR = float(np.sum(w * hc) / np.sum(w))
     J_norm = float(np.sum(w * (hc * cfg.T_D / 2 + (sat_c - hc) * cfg.T_D)) / np.sum(w))
     return SAT, J_norm, HR
+
+
+# ---------------------------------------------------------------------------
+# Random arrivals (Section V of the drafts). Per item and per period, requests arrive
+# A_t ~ Bin(C, gamma p_c) at the start of each minislot, the PIT count is carried in the
+# state, freshness is R_D - t from publication at the period start, and the radio is relaxed
+# to its average (Theorem 1). The deployed rule is count-oblivious: probe while
+# d^(m) n_i w_c(t) >= lam eps, with w_c(t) = rho_c (R_D - t) (PreFACE) or R_D - t (FRESH);
+# after a success a non-resident item re-fetches from the producer, now known on, while
+# n_i w_c(t) >= lam eps. Performance is the exact forward recursion of Proposition 8.
+# Under the one-probe radio these values are upper bounds (Proposition 10).
+#
+# The resident set: a fetched copy stays in the store until it expires, which holds when a
+# period fetches no more distinct items than the store holds, sum_c P_s(c) <= C_H. Otherwise
+# the store is taken to keep the C_H fetched items of largest demand.
+# ---------------------------------------------------------------------------
+
+def resident_set(ps: np.ndarray, rho: np.ndarray, C_H: int) -> np.ndarray:
+    """Items whose fetched copy is kept until it expires, from each item's per-period success
+    probability ps under the rule."""
+    if C_H <= 0:
+        return np.zeros(len(ps), dtype=bool)
+    if ps.sum() <= C_H:
+        return np.ones(len(ps), dtype=bool)
+    keep = np.zeros(len(ps), dtype=bool)
+    fetched = np.flatnonzero(ps > 0)
+    keep[fetched[np.argsort(-rho[fetched])][:C_H]] = True
+    return keep
+
+
+def analytical_prediction_random(cfg: SimConfig, world: World, use_rho: bool, lam: float,
+                                 return_totals: bool = False):
+    """SAT / J_norm / HR of the count-oblivious rule under random arrivals (relaxed radio)."""
+    from .arrivals_mdp import QMAX, arrival_pmf, belief_seq, evaluate
+
+    T = cfg.T_D
+    r = cfg.T_D - np.arange(T)
+    has_q = np.arange(QMAX + 1) >= 1
+    sols = []
+    for c in range(cfg.N):
+        d, n = world.D_TRUE[c], world.N_LINK[c]
+        w = (world.RHO[c] if use_rho else 1.0) * r
+        p = belief_seq(d, n, T + 1) * n
+        probe = (p[None, :] * w[:, None] >= lam * cfg.C_ENERGY)          # [t, m]
+        a, pa = arrival_pmf(cfg.C, cfg.GAMMA * world.p_pop[c])
+        sols.append(dict(a=a, pa=pa,
+                         P_search=probe[:, :, None] & has_q[None, None, :],
+                         P_conf=(n * w >= lam * cfg.C_ENERGY)[:, None] & has_q[None, :]))
+    # the searching phase, and so P_s(c), does not depend on residency
+    outs = [evaluate(world.D_TRUE[c], world.N_LINK[c], T, sols[c], True) for c in range(cfg.N)]
+    keep = resident_set(np.array([o["ps"] for o in outs]), world.RHO, cfg.C_H)
+    for c in np.flatnonzero(~keep):
+        outs[c] = evaluate(world.D_TRUE[c], world.N_LINK[c], T, sols[c], False)
+    tot = {k: sum(o[k] for o in outs) for k in ("served", "hits", "fresh", "issued", "probes")}
+    tot["distinct"] = sum(o["ps"] for o in outs)     # distinct items fetched per period
+    pred = (tot["served"] / tot["issued"], tot["fresh"] / tot["issued"], tot["hits"] / tot["issued"])
+    return (pred, tot, keep) if return_totals else pred
