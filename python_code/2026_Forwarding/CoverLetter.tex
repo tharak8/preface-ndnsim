@@ -93,8 +93,9 @@ Learning-Based End-to-End Pull-Based Forwarding Framework for NDNoTs''
 (pp.~285--289), cited as~[1] in the manuscript and acknowledged in the
 first-page footnote. The manuscript first defines one system model
 and its joint Markov decision process (Section~III, Figs.~4 and~5), and
-then solves three cases of it, each containing the one before
-(Section~III-I, Table~IV). The conference model is the first case: Section~IV restates
+then solves two cases of it, PreFACE with an infinite and with a finite
+Content Store (Section~III-I, Table~IV). The conference model is the
+single-request form of the first case: Section~IV-A restates
 its assumptions (A8--A11), its Markov decision process with every
 component of the tuple, and its monotonicity lemma and threshold theorem
 with their proofs. The present manuscript differs from it in substance:
@@ -108,17 +109,17 @@ consumers under Bernoulli--Zipf demand with PIT aggregation; the router has
 one radio and duty-cycling producers; and the threshold is re-derived as a
 per-item partially observed decision problem and weighted by content
 popularity. The conference rule is recovered exactly as the special case of
-equally popular content and no cache (Remark~4 of the manuscript).
+equally popular content (Remark~4 of the manuscript).
 \item The conference Markov decision process is generalized to a joint
 state that holds every producer's belief, its PIT entry and its Content
-Store entry (Section~III-G). Its second case, PreFACE forwarding without
-a cache, is solved in Section~V, and its third, with a finite Content
-Store, in Section~VI.
+Store entry (Section~III-G). Its first case, PreFACE with an infinite
+Content Store, is solved in Section~IV, and its second, with a finite
+Content Store, in Section~V.
 \item In-network caching, absent from the conference paper, is added and
 coupled to forwarding through the same energy budget. The
 state-of-the-art popularity--freshness replacement rule (LU) is improved
 with the channel and duty-cycle knowledge only the router holds (CALU,
-Section~VI-A).
+Section~V-A).
 \item The analytical characterization, the online estimators, the
 packet-level ndnSIM evaluation and the deployment guidance are new.
 \end{itemize}
