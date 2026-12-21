@@ -25,6 +25,7 @@
 
 #include "best-route-strategy.hpp"
 #include "algorithm.hpp"
+#include "one-shot.hpp"
 
 #include <boost/lexical_cast.hpp>
 #include "common/logger.hpp"
@@ -107,6 +108,15 @@ void
 BestRouteStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoint& ingress,
                                         const shared_ptr<pit::Entry>& pitEntry)
 {
+  if (one_shot::enabled()) {
+    // One probe per PIT entry, and the entry ends with its producer's period (one-shot.hpp).
+    this->setExpiryTimer(pitEntry, one_shot::untilPeriodEnd(pitEntry->getName()));
+    if (one_shot::alreadyForwarded(*pitEntry)) {
+      NFD_LOG_DEBUG(interest << " from=" << ingress << " one-shot: already forwarded");
+      return;
+    }
+  }
+
   RetxSuppressionResult suppression = m_retxSuppression.decidePerPitEntry(*pitEntry);
   if (suppression == RetxSuppressionResult::SUPPRESS) {
     NFD_LOG_DEBUG(interest << " from=" << ingress << " suppressed");

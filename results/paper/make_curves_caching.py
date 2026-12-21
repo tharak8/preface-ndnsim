@@ -85,6 +85,7 @@ def do_curves(dry):
 CACHING_FILES = {
     "retention_matched": ("2026_1caching_retention_matched.csv", "X_cache_capacity"),
     "cap_long": ("2026_1caching_cap_long.csv", "X_cache_capacity"),
+    "cap_long_op": ("2026_1caching_cap_long_op.csv", "X_cache_capacity"),
     "link_sweep": ("2026_1caching_link_sweep.csv", "X_link_high"),
     "isolated_cap": ("2026_1caching_isolatedfig_cap.csv", "X_cache_capacity"),
     "isolated_link": ("2026_1caching_isolatedfig_link.csv", "X_link_high"),

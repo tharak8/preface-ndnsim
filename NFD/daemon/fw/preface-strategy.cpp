@@ -286,8 +286,11 @@ PrefaceStrategy::estLink(const NameState& state) const
   if (!m_estimated) {
     return state.info->linkQuality;
   }
+  if (state.linkEm >= 0.0) {
+    return state.linkEm;            // joint EM over the period records and the clean trials
+  }
   if (state.nTrials == 0) {
-    return m_linkEstimate;          // nothing clean observed yet
+    return m_linkEstimate;          // nothing observed yet
   }
   // Eq. (7). Clamped away from 0 and 1: q = 1-(1-n)^M in estDuty() divides by this, and a
   // run of failures early on would otherwise make n_hat = 0 and the duty estimate undefined.
@@ -304,16 +307,20 @@ PrefaceStrategy::estDuty(const NameState& state) const
   if (state.dPeriods == 0) {
     return std::max(m_beliefFloor, m_initialBelief);
   }
-  // Eq. (8): E[Z] = d (1 - (1-n)^M), inverted at the mean M actually spent. M is the
-  // policy's own choice, so a threshold that keeps M at 1 keeps q small and the estimate
+  // Eq. (dhat): E[Z_r] = d q_r with q_r = 1 - (1-n)^{M_r}, M_r the probes of period r, so
+  // d_hat = sum_r Z_r / sum_r q_r. M_r is the policy's own choice and changes from period to
+  // period, so the q_r are summed per period rather than taken at the mean M (which Jensen's
+  // inequality biases). A threshold that keeps M at 1 keeps every q_r small and the estimate
   // noisy -- Remark 9's feedback loop, which m_beliefFloor and m_explore exist to break.
-  double mBar = static_cast<double>(state.dProbeTotal) / static_cast<double>(state.dPeriods);
-  double q = 1.0 - std::pow(1.0 - estLink(state), std::max(1.0, mBar));
-  if (q <= 1e-9) {
+  double miss = 1.0 - estLink(state);
+  double qSum = 0.0;
+  for (size_t m = 1; m < state.dPeriodsByM.size(); ++m) {
+    qSum += static_cast<double>(state.dPeriodsByM[m]) * (1.0 - std::pow(miss, static_cast<double>(m)));
+  }
+  if (qSum <= 1e-9) {
     return std::max(m_beliefFloor, m_initialBelief);
   }
-  double zBar = static_cast<double>(state.dAnswered) / static_cast<double>(state.dPeriods);
-  return std::min(1.0, std::max(m_beliefFloor, zBar / q));
+  return std::min(1.0, std::max(m_beliefFloor, static_cast<double>(state.dAnswered) / qSum));
 }
 
 double
@@ -338,11 +345,73 @@ PrefaceStrategy::closePeriod(NameState& state)
   }
   ++state.dPeriods;
   state.dProbeTotal += state.probesThisPeriod;
+  if (state.dPeriodsByM.size() <= state.probesThisPeriod) {
+    state.dPeriodsByM.resize(state.probesThisPeriod + 1, 0);
+  }
+  ++state.dPeriodsByM[state.probesThisPeriod];
   if (state.answeredThisPeriod) {
     ++state.dAnswered;
   }
+  if (m_estimated) {
+    if (state.answeredThisPeriod && state.firstAnswerK > 0) {
+      ++state.emAnswered;
+      state.emAnswerKSum += state.firstAnswerK;
+    }
+    else if (!state.answeredThisPeriod) {
+      if (state.emUnansweredByJ.size() <= state.probesThisPeriod) {
+        state.emUnansweredByJ.resize(state.probesThisPeriod + 1, 0);
+      }
+      ++state.emUnansweredByJ[state.probesThisPeriod];
+    }
+    updateLinkEm(state);
+  }
   state.probesThisPeriod = 0;
   state.answeredThisPeriod = false;
+  state.firstAnswerK = 0;
+}
+
+void
+PrefaceStrategy::updateLinkEm(NameState& state) const
+{
+  // Likelihood per period: answered at probe k -> w (1-n)^{k-1} n; unanswered after j probes
+  // -> (1-w) + w (1-n)^j. Clean post-confirmation trials add n^s (1-n)^{t-s}. EM treats the
+  // duty state of an unanswered period as missing: its posterior of being awake is
+  // p_j = w(1-n)^j / ((1-w) + w(1-n)^j). The policy's stopping depends only on what it
+  // observed, so it does not enter the likelihood.
+  uint64_t unanswered = 0;
+  for (auto u : state.emUnansweredByJ) {
+    unanswered += u;
+  }
+  if (state.emAnswered == 0 && state.nTrials == 0) {
+    return;                          // no success seen yet: n is not identified
+  }
+  double w = 0.5;
+  double n = state.linkEm >= 0.0 ? state.linkEm : 0.5;
+  for (int it = 0; it < 200; ++it) {
+    double awakeU = 0.0, awakeProbesU = 0.0;
+    for (size_t j = 1; j < state.emUnansweredByJ.size(); ++j) {
+      if (state.emUnansweredByJ[j] == 0) {
+        continue;
+      }
+      double a = w * std::pow(1.0 - n, static_cast<double>(j));
+      double p = a / ((1.0 - w) + a);
+      awakeU += p * state.emUnansweredByJ[j];
+      awakeProbesU += p * state.emUnansweredByJ[j] * static_cast<double>(j);
+    }
+    double periods = static_cast<double>(state.emAnswered + unanswered);
+    double wNew = periods > 0 ? (state.emAnswered + awakeU) / periods : w;
+    double trials = static_cast<double>(state.emAnswerKSum) + awakeProbesU + state.nTrials;
+    double nNew = trials > 0 ? (state.emAnswered + state.nSuccesses) / trials : n;
+    wNew = std::min(0.999, std::max(0.001, wNew));
+    nNew = std::min(0.999, std::max(0.001, nNew));
+    bool done = std::abs(wNew - w) < 1e-7 && std::abs(nNew - n) < 1e-7;
+    w = wNew;
+    n = nNew;
+    if (done) {
+      break;
+    }
+  }
+  state.linkEm = n;
 }
 
 void
@@ -405,6 +474,16 @@ PrefaceStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoi
 }
 
 void
+PrefaceStrategy::afterContentStoreHit(const Data& data, const FaceEndpoint& ingress,
+                                      const shared_ptr<pit::Entry>& pitEntry)
+{
+  if (m_estimated) {
+    ++getOrCreateState(pitEntry->getName()).arrivals;   // rho_hat counts every request
+  }
+  Strategy::afterContentStoreHit(data, ingress, pitEntry);
+}
+
+void
 PrefaceStrategy::beforeSatisfyInterest(const Data& data, const FaceEndpoint& ingress,
                                        const shared_ptr<pit::Entry>& pitEntry)
 {
@@ -423,6 +502,9 @@ PrefaceStrategy::beforeSatisfyInterest(const Data& data, const FaceEndpoint& ing
   // infinite, gain -- a confirmed producer's requests still compete for PROBE_BUDGET.
   if (state.probeOutstanding && state.probePostConfirmed) {
     ++state.nTrials; ++state.nSuccesses;   // clean Bernoulli(n_i) trial, eq. (7)
+  }
+  if (state.probeOutstanding && !state.answeredThisPeriod) {
+    state.firstAnswerK = state.probesThisPeriod;   // this period's answering probe (EM record)
   }
   state.answeredThisPeriod = true;
   state.belief = 1.0;

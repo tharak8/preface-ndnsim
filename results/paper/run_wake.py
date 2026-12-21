@@ -21,7 +21,7 @@ from __future__ import annotations
 import argparse, csv
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-from harness import BASE, OUT, SEEDS, flags_for, run_sim
+from harness import CEILING_LAM, BASE, OUT, SEEDS, flags_for, run_sim
 
 SCHEDULES = ["bernoulli", "deterministic", "jittered"]
 NSLOTS = 5000
@@ -40,6 +40,8 @@ def energy_of(arm, lam, sched, seed=1):
 
 def calibrate(arm, sched, lo=0.05, hi=200.0, iters=13):
     """Bisect lambda to TARGET. Realized energy falls as lambda rises."""
+    if TARGET >= 1.0:
+        return CEILING_LAM   # see harness.CEILING_LAM
     for _ in range(iters):
         mid = (lo * hi) ** 0.5
         e = energy_of(arm, mid, sched)

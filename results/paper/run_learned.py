@@ -70,7 +70,11 @@ CONFIGS = {
                                          coverage=COVERAGE * 0.75),
 }
 
-RUNS_CSV = OUT / "learned" / "learned_runs.csv"
+import os
+# LEARNED_TAG writes a separate campaign (e.g. "v14": the joint EM link estimator and CS-hit
+# demand counting of 2026-12-19) next to the original, which stays untouched.
+_TAG = os.environ.get("LEARNED_TAG", "")
+RUNS_CSV = OUT / "learned" / (f"learned_{_TAG}_runs.csv" if _TAG else "learned_runs.csv")
 KEYS = ["config", "arm", "lam", "seed", "rc", "wall_s", "issued", "served", "hits",
         "SAT", "HR", "J", "RToF", "energy_spent", "mean_energy_per_slot", "probes",
         "probe_successes", "mean_delay_slots", "episodes_started", "episodes_gave_up",
@@ -100,12 +104,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--configs", nargs="+", default=list(CONFIGS))
     a = ap.parse_args()
 
     RUNS_CSV.parent.mkdir(parents=True, exist_ok=True)
     done, rows = load_done()
     seeds = SEEDS[:a.seeds]
-    jobs = [(c, arm, s) for c in CONFIGS for arm in ARMS for s in seeds
+    jobs = [(c, arm, s) for c in a.configs for arm in ARMS for s in seeds
             if (c, arm, s) not in done]
     print(f"{len(jobs)} runs to do, {len(done)} already complete", flush=True)
 

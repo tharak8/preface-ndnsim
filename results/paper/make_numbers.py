@@ -33,7 +33,11 @@ NOM_X = str(NOMINAL_ENERGY)
 E_LO, E_HI = str(ENERGY_X[0]), str(ENERGY_X[-1])
 
 def put(name, value, fmt="{:.3f}"):
-    macros[name] = fmt.format(value) if isinstance(value, float) else str(value)
+    v = fmt.format(value) if isinstance(value, float) else str(value)
+    # a value that rounds to zero prints as 0, not "-0.0"
+    if v.startswith("-") and v.lstrip("-").replace("0", "").replace(".", "") == "":
+        v = v[1:]
+    macros[name] = v
 
 
 def load(path, keyfn):
@@ -76,7 +80,7 @@ def main():
         # (0.46) fall below the reported median (0.69), which no nonnegative right-skewed
         # distribution can do. Dividing back by the served-hit fraction recovers the fetch
         # mean, exactly rather than approximately, and puts it on the percentiles' population.
-        put(f"nomDelay{tag}", mean(rows, "mean_delay_slots"))
+        put(f"nomDelay{tag}", mean(rows, "mean_delay_slots"), "{:.3g}")
         hit_frac = [float(r["hits"]) / float(r["served"]) for r in rows if float(r["served"])]
         if hit_frac and max(hit_frac) < 1.0:
             fetch = [float(r["mean_delay_slots"]) / (1.0 - float(r["hits"]) / float(r["served"]))
@@ -87,6 +91,23 @@ def main():
     if ("energy", NOM_X, "proposed") in runs and ("energy", NOM_X, "fresh") in runs:
         gap = mean(runs[("energy", NOM_X, "proposed")], "SAT") - mean(runs[("energy", NOM_X, "fresh")], "SAT")
         put("nomSATgap", gap)
+        # tab:headline is one population; its relative lead is quoted beside the population
+        # mean so the text can say which of the two numbers is the headline
+        put("nomSATRel", 100.0 * gap / mean(runs[("energy", NOM_X, "fresh")], "SAT"), "{:.1f}")
+
+    # --- PreFACE at the radio's ceiling (E* = 1), the row of tab:headline that LA and BestRoute,
+    #     which take no energy price and run at the ceiling, are compared with at equal energy.
+    #     Read off the same energy sweep as the nominal row (2026-11-24 mixed rule). ---
+    _ceil = runs.get(("energy", "1.0", "proposed"), [])
+    if _ceil:
+        put("ceilSATPreface", mean(_ceil, "SAT"))
+        put("ceilHRPreface", mean(_ceil, "HR"))
+        put("ceilRToFPreface", mean(_ceil, "RToF"), "{:.1f}")
+        put("ceilDelayPreface", mean(_ceil, "mean_delay_slots"), "{:.3g}")
+        put("ceilEnergyPreface", mean(_ceil, "mean_energy_per_slot"), "{:.2f}")
+        _la = runs.get(("energy", NOM_X, "la"), [])
+        if _la:
+            put("ceilSATOverLa", 100.0 * (mean(_ceil, "SAT") / mean(_la, "SAT") - 1.0), "{:.1f}")
 
     # the same nominal comparison read off the single-population sweeps, which is what the
     # figures plot and what the population figures are contrasted against
@@ -164,6 +185,10 @@ def main():
             continue
         put(f"cacheAdvOne{tag}", 100.0 * (lo - flo) / flo, "{:.1f}")
         put(f"cacheAdvTen{tag}", 100.0 * (hi - fhi) / fhi, "{:.1f}")
+        # tab:sweeps sweeps capacity to 30, so its hit-rate cell ends there too
+        top, ftop = hr_at(fig, 30, "proposed"), hr_at(fig, 30, "fresh")
+        if top is not None and ftop:
+            put(f"cacheAdvThirty{tag}", 100.0 * (top - ftop) / ftop, "{:.1f}")
         put(f"cacheHROne{tag}Preface", lo, "{:.4f}")
         put(f"cacheHROne{tag}Fresh", flo, "{:.4f}")
     # what changing the retention rule alone does to each arm at one cache slot
@@ -243,6 +268,8 @@ def main():
     # both arms, which is what the plotted data carries.
     import glob as _glob
     _by: dict[str, list[float]] = {}
+    _relx: list[float] = []
+    _signed: list[float] = []
     for _f in sorted(_glob.glob(str(DATA / "2026_1forwarding_*.csv"))):
         with open(_f) as _fh:
             _head = _fh.readline()
@@ -262,12 +289,34 @@ def main():
                     continue
                 if _v:
                     _by.setdefault(_metric, []).append(abs(_a - _v) / abs(_v))
+                    _signed.append((_a - _v) / abs(_v))
+                    try:
+                        _relx.append(abs(float(_r[f"Y_{_arm}_relaxed"]) - _v) / abs(_v))
+                    except (KeyError, TypeError, ValueError):
+                        pass
+    if _relx:
+        # the relaxed forms (radio relaxed to its average), on the same pairs: what ignoring
+        # the one-probe limit costs (make_analytical.py writes them as Y_*_relaxed)
+        put("modelRelaxedMare", 100.0 * st.mean(_relx), "{:.1f}")
     if _by:
         _all = [e for v in _by.values() for e in v]
         put("modelPoints", len(_all))
         put("modelMare", 100.0 * st.mean(_all), "{:.1f}")
         for _m, _v in _by.items():
             put(f"modelMare{_m}", 100.0 * st.mean(_v), "{:.1f}")
+        # signed: the model sits above ndnSIM on average by this much
+        put("modelBias", 100.0 * st.mean(_signed), "{:.1f}")
+    # NFD management Interests counted in every run's 'issued' (MGMT in
+    # analysis_finite_cs/evaluate.py, which removes them for the retention suite). The sweeps
+    # above keep them; their share of the sweeps' issued requests is what they can bias by.
+    import re as _re
+    _ev = (REPO / "python_code" / "2026_Forwarding" / "analysis_finite_cs" / "evaluate.py").read_text()
+    _mgmt = int(_re.search(r"^MGMT = (\d+)", _ev, _re.M).group(1))
+    _sw = [float(r["issued"]) for k, v in runs.items()
+           if k[0] in ("energy", "cache", "producers", "producers_fixedratio", "skew", "gamma")
+           and k[2] in ("proposed", "fresh") for r in v if r.get("issued")]
+    if _sw:
+        put("mgmtShareSweeps", 100.0 * st.mean(_mgmt / i for i in _sw), "{:.1f}")
 
     # --- the catalogue axis: relative leads and the interpolated crossings ---
     def relgap(fig, x, metric):
@@ -360,6 +409,13 @@ def main():
              and energy_gap(f, x) is not None]
     if _gaps:
         put("matchedEnergyGapMax", max(_gaps), "{:.1f}")
+    # the same tolerance per axis, for tab:sweeps
+    for fig, tag in (("energy", "Energy"), ("cache", "Cache"), ("producers", "Producers"),
+                     ("skew", "Skew"), ("gamma", "Gamma")):
+        g = [abs(energy_gap(f, x)) for (f, x, _a) in runs
+             if f == fig and _a == "proposed" and energy_gap(f, x) is not None]
+        if g:
+            put(f"matchedEnergyGap{tag}", max(g), "{:.1f}")
     for name, fig, x in (("skewZeroEnergyGap", "skew", "0.0"),
                          ("skewOneFiveEnergyGap", "skew", "1.5"),
                          ("prodEnergyGapTen", "producers", "10"),
@@ -386,6 +442,7 @@ def main():
         put("skewZeroHRPreface", mean(pa, "HR"), "{:.4f}")
         put("skewZeroHRFresh", mean(fr, "HR"), "{:.4f}")
         put("skewZeroHRGap", abs(mean(pa, "HR") - mean(fr, "HR")), "{:.4f}")
+        put("skewZeroHRRel", rel("skew", "0.0", "HR"), "{:+.1f}")
 
     from spec import FIGURES as _FIG
     GAMX = [str(x) for x in _FIG["gamma"]["xs"]]
@@ -394,6 +451,11 @@ def main():
     if pts:
         put("gammaLowAdv", pts[0][1], "{:.1f}")
         put("gammaHighAdv", pts[-1][1], "{:.1f}")
+        hrs = [(float(x), rel("gamma", x, "HR")) for x in GAMX]
+        hrs = [(x, v) for x, v in hrs if v is not None]
+        if hrs:
+            put("gammaLowHRAdv", hrs[0][1], "{:.1f}")
+            put("gammaHighHRAdv", hrs[-1][1], "{:.1f}")
         for (x0, v0), (x1, v1) in zip(pts, pts[1:]):
             if v0 < 0 <= v1:
                 put("gammaCross", x0 + (x1 - x0) * (-v0) / (v1 - v0), "{:.3f}")
@@ -440,6 +502,11 @@ def main():
         def interp(pts, e, field):
             """PreFACE's frontier read at BestRoute's energy, so the two are compared at equal
             cost rather than at whatever operating point each happens to sit on."""
+            # On the common period PreFACE's frontier tops out just below the baselines' full-duty
+            # energy (0.988 at lambda = 0.05 against 1.0): within 2% above its top it is read at
+            # its top, i.e. at slightly less energy than the baseline, which can only understate it.
+            if pts and pts[-1]["E"] < e <= pts[-1]["E"] * 1.02:
+                return pts[-1][field]
             if not pts or e < pts[0]["E"] or e > pts[-1]["E"]:
                 return None
             for a, b in zip(pts, pts[1:]):
@@ -478,7 +545,8 @@ def main():
             d = point(("best-route", "10"))
             put("brEnergy", d["E"], "{:.2f}")
             put("brSAT", d["SAT"])
-            put("brDelay", d["delay"], "{:.1f}")
+            put("brHR", d["HR"])
+            put("brDelay", d["delay"], "{:.0f}")
             put("brJ", d["J"], "{:.1f}")
             # PreFACE's frontier read at BestRoute's own operating energy
             for f in ("SAT", "HR", "J"):
@@ -591,6 +659,15 @@ def main():
     # --- fig:retention: the paper's rule against the conventional ones ---
     cach = load(OUT / "caching_runs.csv", lambda r: (r["figure"], r["X"], r["rule"]))
     if cach:
+        # the retention suite's energy-matching tolerance: at each point the largest realized
+        # energy over the six rules against the smallest, the worst point over the suite
+        _eg = []
+        for f, x in {(k[0], k[1]) for k in cach}:
+            es = [mean(v, "mean_energy_per_slot") for k, v in cach.items() if k[:2] == (f, x)]
+            if len(es) > 1 and min(es) > 0:
+                _eg.append(100.0 * (max(es) / min(es) - 1))
+        if _eg:
+            put("cachingEnergyGapMax", max(_eg), "{:.1f}")
         def hr(x, rule):
             rows = cach.get(("retention_matched", str(x), rule))
             return mean(rows, "HR") if rows else None
@@ -758,6 +835,36 @@ def main():
             put("clPoints", len(cl))
             for rival, tag in (("cfpc", "Cfpc"), ("pfc", "Pfc")):
                 put(f"clCaluOver{tag}Hi", max(rel("cap_long", x, "calu", rival) for x in cl), "{:.1f}")
+            # the oracle ablation: LU/CALU ranking by demand estimated as CFPC estimates it
+            if all(cach.get(("cap_long", x, "calu_est")) for x in cl):
+                for rule, tag in (("calu_est", "CaluEst"), ("lu_est", "LuEst")):
+                    for rival, rtag in (("cfpc", "Cfpc"), ("pfc", "Pfc")):
+                        g = [rel("cap_long", x, rule, rival) for x in cl]
+                        put(f"cl{tag}Over{rtag}Lo", min(g), "{:.1f}")
+                        put(f"cl{tag}Over{rtag}Hi", max(g), "{:.1f}")
+                g = [rel("cap_long", x, "calu_est", "calu") for x in cl]
+                put("clCaluEstVsOracleLo", min(g), "{:.1f}")
+                put("clCaluEstVsOracleHi", max(g), "{:.1f}")
+            # fig:retention's caption: seeds per point, and how close the rules sit below the
+            # first plotted point of rows 2 and 3
+            put("clSeeds", min(len(cach[("cap_long", x, r)]) for x in cl
+                               for r in ("lru", "lfu", "cfpc", "pfc", "lu", "calu")))
+            def spread(fig, below):
+                out = []
+                for x in xs(fig):
+                    if float(x) < below:
+                        v = [sat(fig, x, r) for r in ("lru", "lfu", "cfpc", "pfc", "lu", "calu")]
+                        v = [u for u in v if u is not None]
+                        if v:
+                            out.append(100.0 * (max(v) / min(v) - 1))
+                return max(out) if out else 0.0
+            put("retLowSpread", max(spread("link_sweep", 0.35), spread("skew_sweep", 0.2)), "{:.1f}")
+        rm = xs("retention_matched")
+        if rm and all(cach.get(("retention_matched", x, "calu_est")) for x in rm):
+            for rival, rtag in (("cfpc", "Cfpc"), ("pfc", "Pfc")):
+                g = [rel("retention_matched", x, "calu_est", rival) for x in rm]
+                put(f"caluEstOver{rtag}Lo", min(g), "{:.1f}")
+                put(f"caluEstOver{rtag}Hi", max(g), "{:.1f}")
 
     # --- tab:worlds: the between-population denominator the paper quotes claims in ---
     wpath = OUT / "worlds_runs.csv"

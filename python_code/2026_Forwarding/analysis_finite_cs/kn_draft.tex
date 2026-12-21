@@ -1,0 +1,100 @@
+% Draft for review: the K < N result for PreFACE.tex, Section V (Case 2). Not in the paper yet.
+% Numbers here are placeholders; in PreFACE.tex they become generator macros.
+\documentclass[11pt]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\newtheorem{proposition}{Proposition}
+\newcommand{\cH}{K}
+\newcommand{\SAT}{\mathrm{SAT}}
+\newcommand{\HR}{\mathrm{HR}}
+\newcommand{\new}[1]{\textcolor{blue}{#1}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\begin{document}
+\section*{Draft: Case 2 at $R_D=T_D$ (for review)}
+
+\textbf{Where it goes.} A new subsection of Section~V, after ``From LU to CALU'' and before
+``A Retention Chain''. The retention chain (Prop.~6) stays for $R_D>T_D$; this subsection
+replaces it at $R_D=T_D$. Assumption~1 (one transmission per minislot) holds throughout; nothing
+is relaxed.
+
+\textbf{New notation} (blue below; none clashes with the paper):
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+$w_c=\rho_c/\beta_{i(c)}^{\alpha}$ & fixed weight of item $c$ under LU ($\alpha=0$) / CALU ($\alpha=1$) at $R_D=T_D$\\
+$\Phi_c(t)$ & probability that $c$ has been retrieved by minislot $t$ of the period\\
+$G_c(t)$ & probability that $c$ is blocked: $\cH$ items of larger weight retrieved by $t$\\
+$g_c(t)$ & probability that $c$'s probe gets the minislot (Assumption~1)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\hrule\medskip
+
+\subsection*{V-B\quad Retention at $R_D=T_D$}
+With $R_D=T_D$ every copy in the store was published at the start of the current period, so
+all copies carry the same residual $R_D-t$ and $\hat p_i=1$. The utility~(lu) then orders
+copies by a weight that does not change within the period, \new{$w_c=\rho_c/\beta_{i(c)}^{\alpha}$},
+and the store at minislot $t$ holds the $\cH$ items of largest weight among those retrieved so
+far in the period. An item is therefore refused, or evicted, from the minislot in which $\cH$
+items of larger weight have been retrieved. Let \new{$\Phi_c(t)$} be the probability that $c$
+has been retrieved by minislot $t$. Retrievals of different items are independent given the
+minislot, so the probability that $c$ is blocked by $t$ is the Poisson-binomial tail
+\begin{equation}\label{eq:block}
+\new{G_c(t)}=\Pr\Big(\textstyle\sum_{c':\,w_{c'}>w_c}\mathbb{1}[\text{$c'$ retrieved by $t$}]\ge \cH\Big),
+\end{equation}
+computed over the $\Phi_{c'}(t)$ in $O(N\cH)$ per minislot. Being blocked never ends within a
+period, so it is a Markov indicator that switches on at minislot $t$ with probability
+$h_c(t)=\big(G_c(t)-G_c(t-1)\big)/\big(1-G_c(t-1)\big)$.
+
+The one radio (Assumption~1) goes, in each minislot, to the waiting item of largest index
+$\rho_c\,b\,\beta_{i(c)}(R_D-t)$. An item whose index at $t$ is $v$ gets it with probability
+\begin{equation}\label{eq:grant}
+\new{g_c(t)}=\textstyle\prod_{c'\neq c}\big(1-W_{c'}(t,v)\big),
+\end{equation}
+where $W_{c'}(t,v)$ is the probability that $c'$ waits at $t$ with an index above $v$.
+
+\begin{proposition}[Retention at $R_D=T_D$]\label{prop:retention-td}
+Let $R_D=T_D$. Each item evolves on the chain of Fig.~6(b) with the states $E$ (no request yet),
+$P_m$ (waiting, $m$ unanswered probes), $R$ (resident), $F$ (retrieved, not resident) and $Q$
+(waiting again, producer known awake), each paired with the blocked indicator. A probe from
+$P_m$ is sent with probability $g_c(t)$ and answered with probability $b_m\beta_i$; one from $Q$
+with $g_c(t)\beta_i$. A retrieval enters $R$ unless the item is blocked, and a resident copy
+moves to $F$ when the item becomes blocked. Then
+\begin{itemize}
+\item[(a)] the per-period requests served $S_c$, hits $H_c$, freshness delivered $F_c$ and probes
+follow from one forward pass over the period, all items together, and $\SAT$, $\HR$, $J$ and
+$\mathcal E$ follow from (sat)--(energy);
+\item[(b)] if every item had its own radio ($g_c\equiv1$), the chain is exact, with
+$\Pr(c\in R \text{ at } t)=\Phi_c(t-1)\big(1-G_c(t-1)\big)$ and
+$H_c=\rho_c\sum_{t\ge1}\Phi_c(t-1)\big(1-G_c(t-1)\big)$;
+\item[(c)] $\cH=0$ gives $G_c\equiv1$ (no store) and $\cH\ge N$ gives $G_c\equiv0$, the
+quantities of Proposition~5 with the grant~\eqref{eq:grant}.
+\end{itemize}
+\end{proposition}
+\textit{Proof sketch.} Equal residuals make (lu) a fixed ranking, so the store holds the
+$\cH$ largest weights among the items retrieved, and $c$ is resident iff it has been retrieved,
+is not blocked, and has not been blocked since. The blocked indicator is monotone, hence Markov
+with hazard $h_c$; with $g_c\equiv1$ first retrievals are independent across items, which makes
+(\ref{eq:block}) and the chain exact. Under Assumption~1, $g_c$ treats the other items as
+independent given $t$. \qed
+
+\textbf{Accuracy} (Section~VII-J; numbers become macros). On the short-retention sweep
+($\cH=1,\dots,10$, LU and CALU, 20 seeds), against ndnSIM with one common period, the
+proposition is within $0.3\%$ on $\SAT$, $3.3\%$ on $\HR$ and $0.5\%$ on RToF; Proposition~6
+is within $3.0\%$ and $7.2\%$. ndnSIM measures freshness when a request arrives, a probe leaves
+and a fetch returns within the minislot, and counts $236$ management Interests as requests; the
+comparison evaluates the model at the same instants and removes those Interests.
+
+\hrule\medskip
+\textbf{Also needed for ``one probe per minislot everywhere'' (not drafted yet):}
+\begin{enumerate}
+\item Case 1: drop ``One simplification'' (radio relaxed to its time average) and the
+``upper bound'' statements (Prop.~5(c), Network Metrics), using the grant~\eqref{eq:grant} in
+Prop.~5. Its accuracy numbers (Section~VII-J) would need recomputing.
+\item The Fig.~11 ``retention\_matched'' row: rerun with \texttt{--stagger=false} (done:
+20 seeds, K=1..10, LU and CALU at the paper's $\lambda$); the other 4 rules (LRU, LFU, CFPC,
+PFC) would also need rerunning so the figure stays on one protocol.
+\item The toy handout: the one-radio section becomes the main steps.
+\end{enumerate}
+\end{document}

@@ -100,6 +100,16 @@ def load_runs():
     return by
 
 
+# Column stem per arm: the NFD strategies get a short stem the plot macros can name
+# (tools/inline_data.py strips non-letters). BestRoute stands for BestRoute/Multicast/ASF.
+COL = {"best-route": "br"}
+# BestRoute has no deadline and serves stale requests after their period ends; its satisfaction
+# column is SATd, so that every arm's satisfaction counts in-time deliveries (for the others
+# SATd = SAT, Section res-setup).
+FIELD = {("best-route", "SAT"): "SATd"}
+ADDED_ARMS = ("best-route",)   # arms whose columns are created when the released CSV lacks them
+
+
 def update_sweep(figure, metric, by, dry):
     fname, xcol = TARGETS[(figure, metric)]
     path = DATA / fname
@@ -130,6 +140,14 @@ def update_sweep(figure, metric, by, dry):
                 if "analytical" in col:
                     r[col] = "nan"
     arms = [a for a in arms_of(figure) if any(k[0] == figure and k[2] == a for k in by)]
+    for arm in arms:
+        if arm in ADDED_ARMS:
+            for suf in ("", "_error", "_ci95"):
+                col = f"Y_{COL.get(arm, arm)}{suf}"
+                if col not in header:
+                    header.append(col)
+                    for r in rows:
+                        r[col] = "nan"
     for r in rows:
         x = normx(r[xcol])
         for arm in arms:
@@ -137,9 +155,10 @@ def update_sweep(figure, metric, by, dry):
             if not runs:
                 raise SystemExit(f"{fname}: no ndnSIM runs for X={x} arm={arm} -- the sweep "
                                  f"does not cover this figure's released X grid")
-            mean, sem, ci = agg([float(v[metric]) for v in runs])
-            for col, val in ((f"Y_{arm}", mean), (f"Y_{arm}_error", sem),
-                             (f"Y_{arm}_ci95", ci)):
+            mean, sem, ci = agg([float(v[FIELD.get((arm, metric), metric)]) for v in runs])
+            stem = COL.get(arm, arm)
+            for col, val in ((f"Y_{stem}", mean), (f"Y_{stem}_error", sem),
+                             (f"Y_{stem}_ci95", ci)):
                 if col in header:
                     r[col] = repr(val)
                     owned.append(col)

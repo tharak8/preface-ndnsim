@@ -1,4 +1,4 @@
-"""Checks for the random-arrival analysis (PreFACE-analysis-random-arrivals.tex)."""
+"""Checks for the random-arrival analysis (the note PreFACE-analysis-random-arrivals.tex, removed 2026-11-15; see git history)."""
 import sys, time
 import numpy as np
 sys.path.insert(0, "/Users/tharak/ndnSIM/python_code/2026_Forwarding")

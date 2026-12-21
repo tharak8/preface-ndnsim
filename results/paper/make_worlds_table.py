@@ -27,14 +27,16 @@ ROWS = [
     # sigma, which made the text appear to cite numbers the table did not contain.
     ("nominal", r"nominal, LRU"),
     ("nominal_lu", r"nominal, LU"),
+    # Section VI-E quotes the tight budget over the same populations, so it is a row here
+    ("tight", r"$\Estar=0.1$"),
     ("gamma0.02", r"$C\gamma=4$"),
     ("gamma0.03", r"$C\gamma=6$"),
     ("cacheK1", r"$\cH=1$"),
     ("cacheK2", r"$\cH=2$"),
-    ("N80", r"$|\Prod|=80$"),
-    ("N90", r"$|\Prod|=90$"),
-    ("N100", r"$|\Prod|=100$"),
-    ("N100_ratio", r"$|\Prod|=100$, ratio"),
+    ("N80", r"$N=80$"),
+    ("N90", r"$N=90$"),
+    ("N100", r"$N=100$"),
+    ("N100_ratio", r"$N=100$, ratio"),
 ]
 
 

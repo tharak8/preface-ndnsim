@@ -25,6 +25,7 @@
 
 #include "asf-strategy.hpp"
 #include "algorithm.hpp"
+#include "one-shot.hpp"
 #include "common/global.hpp"
 #include "common/logger.hpp"
 
@@ -112,6 +113,15 @@ void
 AsfStrategy::afterReceiveInterest(const Interest& interest, const FaceEndpoint& ingress,
                                   const shared_ptr<pit::Entry>& pitEntry)
 {
+  if (one_shot::enabled()) {
+    // One probe per PIT entry, and the entry ends with its producer's period (one-shot.hpp).
+    this->setExpiryTimer(pitEntry, one_shot::untilPeriodEnd(pitEntry->getName()));
+    if (one_shot::alreadyForwarded(*pitEntry)) {
+      NFD_LOG_DEBUG(interest << " from=" << ingress << " one-shot: already forwarded");
+      return;
+    }
+  }
+
   const auto& fibEntry = this->lookupFib(*pitEntry);
 
   // Check if the interest is new and, if so, skip the retx suppression check

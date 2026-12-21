@@ -29,6 +29,14 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from harness import OUT, run_sim
 
 RULES = ["lru", "lfu", "cfpc", "pfc", "lu", "calu"]
+# LU and CALU ranking by demand estimated from request counts as CFPC estimates it
+# (--csRho=estimated), on the two capacity sweeps the paper's CFPC/PFC comparisons quote.
+EST_RULES = ["lu_est", "calu_est"]
+EST_FIGURES = ("retention_matched", "cap_long", "cap_long_op")
+
+
+def rules_for(fig):
+    return RULES + (EST_RULES if fig in EST_FIGURES else [])
 SEEDS = list(range(1, 21))          # the reference's N_SEEDS = 20
 TARGET_SEEDS = list(range(1, 21))
 FIXED_LAM = 0.005                   # the reference's FIXED_LAM, used only to set the target
@@ -58,6 +66,10 @@ FIGURES = {
     # tab:cachegrid's R_D=10T_D, [0.01,0.8] cell (which the paper reports in full)
     "cap_long": dict(xs=[1, 2, 3, 4, 6, 8, 10],
                      over=lambda x: dict(cacheSize=x, linkLow=0.01, linkHigh=0.8)),
+    # the same capacity sweep on the operating point's channel, [0.5,0.95] (tab:cachegrid's
+    # starred row), so fig:retention can plot the operating point beside the wide channel
+    "cap_long_op": dict(xs=[1, 2, 3, 4, 6, 8, 10],
+                        over=lambda x: dict(cacheSize=x)),
     "isolated_cap": dict(xs=[2, 3, 4, 5, 6, 8, 10],
                          over=lambda x: dict(cacheSize=x, zipfS=0.0)),
     "isolated_link": dict(xs=[0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8],
@@ -74,8 +86,10 @@ KEYS = ["figure", "X", "rule", "seed", "lam", "rc", "wall_s", "issued", "served"
 def flags(fig, x, rule, lam, seed, slots=None):
     f = dict(BASE)
     f.update(FIGURES[fig]["over"](x))
-    f.update({"cachePolicy": rule, "lambda": lam, "worldSeed": WORLD, "trafficSeed": seed,
-              "rngRun": seed, "demandWeighted": "true"})
+    f.update({"cachePolicy": rule.removesuffix("_est"), "lambda": lam, "worldSeed": WORLD,
+              "trafficSeed": seed, "rngRun": seed, "demandWeighted": "true"})
+    if rule.endswith("_est"):
+        f["csRho"] = "estimated"
     if slots:
         f["nSlots"] = slots
     return f
@@ -159,7 +173,7 @@ def main():
 
     # 2. lambda per (point, rule) at that target
     cal = [(f, x, rule, targets[f"{f}:{x}"]) for f in a.figures for x in FIGURES[f]["xs"]
-           for rule in RULES if f"{f}:{x}:{rule}" not in lams]
+           for rule in rules_for(f) if f"{f}:{x}:{rule}" not in lams]
     if cal:
         print(f"calibrating {len(cal)} lambdas")
         with ProcessPoolExecutor(max_workers=a.workers) as pool:
@@ -170,7 +184,7 @@ def main():
     # 3. the sweep itself
     done = done_keys()
     jobs = [(f, x, rule, s, lams[f"{f}:{x}:{rule}"], a.nSlots)
-            for f in a.figures for x in FIGURES[f]["xs"] for rule in RULES for s in SEEDS
+            for f in a.figures for x in FIGURES[f]["xs"] for rule in rules_for(f) for s in SEEDS
             if (f, str(x), rule, str(s)) not in done]
     print(f"{len(jobs)} runs to do ({len(done)} already complete)")
     with ProcessPoolExecutor(max_workers=a.workers) as pool:

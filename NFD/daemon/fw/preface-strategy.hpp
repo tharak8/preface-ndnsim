@@ -90,6 +90,16 @@ public: // triggers
   beforeSatisfyInterest(const Data& data, const FaceEndpoint& ingress,
                         const shared_ptr<pit::Entry>& pitEntry) override;
 
+  /** \brief a request served from the Content Store still counts toward rho_hat
+   *
+   *  A CS hit never reaches afterReceiveInterest, so without this rho_hat would count only
+   *  the requests that miss the store and understate the demand of cached items. Counted
+   *  only when the parameters are estimated; the oracle path is unchanged.
+   */
+  void
+  afterContentStoreHit(const Data& data, const FaceEndpoint& ingress,
+                       const shared_ptr<pit::Entry>& pitEntry) override;
+
 public: // instrumentation
   /** \brief why an episode ended: fetched, gave up, or expired */
   enum class EpisodeEnd {
@@ -186,8 +196,18 @@ private:
     /// d_hat: eq. (8) inverts E[Z] = d(1-(1-n)^M) over periods in which any probe was spent.
     /// M is the policy's own choice, which is why Remark 8 calls the precision endogenous.
     uint64_t dPeriods = 0, dAnswered = 0, dProbeTotal = 0;
+    std::vector<uint64_t> dPeriodsByM;   // periods that spent M probes, by M (Eq. dhat)
     uint32_t probesThisPeriod = 0;
     bool answeredThisPeriod = false;
+    /// Joint (w, n) estimate by EM over each period's record (Section VIII): the index of the
+    /// answering probe in an answered period, or the number of probes in an unanswered one.
+    /// The duty state is fixed over a period, so every probe up to the answer was sent to an
+    /// awake producer; this is what lets n_hat learn when no probe follows a success (an
+    /// infinite CS never re-fetches). The clean post-confirmation trials enter as well.
+    uint32_t firstAnswerK = 0;           ///< probe index of this period's first answer, 0 if none
+    uint64_t emAnswered = 0, emAnswerKSum = 0;
+    std::vector<uint64_t> emUnansweredByJ;   ///< unanswered periods with j probes, by j
+    double linkEm = -1.0;                ///< cached EM estimate, < 0 until one exists
     /// rho_hat: every Interest, *including* those PIT-aggregated onto an open episode.
     /// Counting PIT insertions instead measures 1-(1-gamma p_c)^C and understates demand by
     /// the factor m_c -- 49% for the head item here.
@@ -239,6 +259,10 @@ private:
   /** \brief fold the closing period into the d_hat accumulators (called on rollover) */
   void
   closePeriod(NameState& state);
+
+  /** \brief EM for the joint maximum-likelihood (w, n) of one producer; caches n in linkEm */
+  void
+  updateLinkEm(NameState& state) const;
 
   /** \brief one step of the projected dual descent that maintains lambda from realized
    *         energy, run once per slot when a target is configured */

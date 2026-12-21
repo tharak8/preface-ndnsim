@@ -1,0 +1,5 @@
+Snapshot of the E*=1 (radio ceiling) campaign, finished 2026-11-24 10:03 IST (1615 runs, 0 failures).
+- runs.csv, lambda.json, worlds_*, nominal_satd.csv, learned/, wake/: raw runs at E*=1
+- spec.py, harness.py, calibrate.py, run_*.py: scripts as run (NOMINAL_ENERGY=1.0, CEILING_LAM=200/2**15)
+- paper-results/, paper-data/: generated macros and plotted CSVs at E*=1; PreFACE.tex at that time
+The 0.4 counterpart is ../archive-e04/. To switch: copy the raw files back and rerun the make_* generators + tools/inline_data.py.

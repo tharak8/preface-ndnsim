@@ -35,6 +35,9 @@ def main():
             by[(int(r["n"]), float(r["lo"]), float(r["hi"]), r["point"])][r["rule"]][r["seed"]] = r
     seeds = len({s for v in by.values() for s in v["calu"]})
     lines, pos = [], 0
+    # the same count per retention regime and metric, and the cells resolved negative: the
+    # text has to say that at R_D = T_D CALU's satisfaction gain is mostly within noise
+    split = defaultdict(lambda: [0, 0])
     rows = sorted({k[:3] for k in by})
     for n, lo, hi in rows:
         cells = [f"{n}", f"$[{lo:g},{hi:g}]$"]
@@ -42,6 +45,8 @@ def main():
             for m in ("SAT", "HR"):
                 g, z = gain(by[(n, lo, hi, pt)], m)
                 pos += g > 0 and z >= 2
+                split[(pt, m)][0] += g > 0 and z >= 2
+                split[(pt, m)][1] += g < 0 and z <= -2
                 cells.append(f"${g:+.1f}$ $({z:+.1f})$")
         if (n, lo, hi) == CHOSEN:
             cells[0] += r"$^\star$"
@@ -54,7 +59,10 @@ def main():
             "}",
             f"\\newcommand{{\\prefaceNcgSeeds}}{{{seeds}}}",
             f"\\newcommand{{\\prefaceNcgCells}}{{{4 * len(rows)}}}",
-            f"\\newcommand{{\\prefaceNcgResolvedPos}}{{{pos}}}"]
+            f"\\newcommand{{\\prefaceNcgResolvedPos}}{{{pos}}}",
+            f"\\newcommand{{\\prefaceNcgRows}}{{{len(rows)}}}",
+            *[f"\\newcommand{{\\prefaceNcg{'Short' if pt == 'cap' else 'Long'}{m}{k}}}{{{v}}}"
+              for (pt, m), (a, b) in sorted(split.items()) for k, v in (("Pos", a), ("Neg", b))]]
     # the skew grid behind fig:retention's row 3 (run_caching_skew.py): the cells not plotted
     sk = defaultdict(lambda: defaultdict(dict))
     for r in csv.DictReader(open(OUT / "caching_skew_runs.csv")):

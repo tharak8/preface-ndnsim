@@ -52,7 +52,13 @@ ConsumerZipfMandelbrot::GetTypeId(void)
       .AddAttribute("s", "parameter of power", StringValue("0.7"),
                     MakeDoubleAccessor(&ConsumerZipfMandelbrot::SetS,
                                        &ConsumerZipfMandelbrot::GetS),
-                    MakeDoubleChecker<double>());
+                    MakeDoubleChecker<double>())
+
+      .AddAttribute("TieTop", "fraction of the most popular contents that share one "
+                    "probability, their mean (0 = plain Zipf-Mandelbrot)", DoubleValue(0.0),
+                    MakeDoubleAccessor(&ConsumerZipfMandelbrot::SetTieTop,
+                                       &ConsumerZipfMandelbrot::GetTieTop),
+                    MakeDoubleChecker<double>(0.0, 1.0));
 
   return tid;
 }
@@ -61,6 +67,7 @@ ConsumerZipfMandelbrot::ConsumerZipfMandelbrot()
   : m_N(100) // needed here to make sure when SetQ/SetS are called, there is a valid value of N
   , m_q(0.7)
   , m_s(0.7)
+  , m_tieTop(0.0)
   , m_seqRng(CreateObject<UniformRandomVariable>())
 {
   // SetNumberOfContents is called by NS-3 object system during the initialization
@@ -86,8 +93,32 @@ ConsumerZipfMandelbrot::SetNumberOfContents(uint32_t numOfContents)
 
   for (uint32_t i = 1; i <= m_N; i++) {
     m_Pcum[i] = m_Pcum[i] / m_Pcum[m_N];
+  }
+
+  // the top k ranks share their total mass equally: the cumulative is linear up to k
+  uint32_t k = static_cast<uint32_t>(std::lround(m_tieTop * m_N));
+  if (k > 1) {
+    double top = m_Pcum[k];
+    for (uint32_t i = 1; i <= k; i++) {
+      m_Pcum[i] = top * i / k;
+    }
+  }
+  for (uint32_t i = 1; i <= m_N; i++) {
     NS_LOG_LOGIC("Cumulative probability [" << i << "]=" << m_Pcum[i]);
   }
+}
+
+void
+ConsumerZipfMandelbrot::SetTieTop(double f)
+{
+  m_tieTop = f;
+  SetNumberOfContents(m_N);
+}
+
+double
+ConsumerZipfMandelbrot::GetTieTop() const
+{
+  return m_tieTop;
 }
 
 uint32_t

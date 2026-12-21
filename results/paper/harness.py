@@ -65,7 +65,13 @@ BASE = dict(nProducers=50, nConsumers=200, gamma=0.05, zipfS=0.8, slotMs=10, tdS
 # runners that take one nominal price read it (curves, learned, nominal_satd, shared_lambda);
 # the sweeps are energy-matched per point since this campaign. (sim-v6 held 3.3142 / 20.9045,
 # the B=5 campaign E5's 1.5930 / 12.2131.) LA has no price, so its entry is inert.
-LAM_FIXED = {"proposed": 2.7039, "fresh": 16.7542, "la": 2.0}
+# 2026-11-23: the nominal target is now E* = 1, the radio's ceiling. Realized energy never exceeds
+# 1, so every bisection to it halves the upper end each step and returns the same price,
+# 200 / 2**15, for every arm and configuration; it is used directly, with no calibration runs.
+CEILING_LAM = 200.0 / 2 ** 15
+LAM_FIXED = {"proposed": 1.9714, "fresh": 13.1653, "la": 2.0, "best-route": 1.9714}
+NFD_ARMS = ("best-route", "multicast", "asf")   # lambda is inert for these, as for LA
+PRICELESS_ARMS = ("la",) + NFD_ARMS
 
 WORLD_SEED = 1          # the single producer population every forwarding sweep runs on
 SEEDS = list(range(1, 11))   # traffic realisations (Python's seed=0..9)
@@ -99,6 +105,17 @@ def flags_for(arm: str, lam: float, seed: int, world: int | None = None, **overr
     # LA (engine.py's forward_step_la) has no marginal-gain threshold and no probe budget, so
     # lambda and demandWeighted are inert for it; run_r11_cache_matched.py likewise leaves LA
     # at cfg.LAM rather than calibrating it.
+    if arm in NFD_ARMS:
+        # NFD's own strategies (run_curves.py's deployed points): no price, no probe budget;
+        # they retransmit an unsatisfied Interest every retxInitialMs, the NFD default 10 ms.
+        # With one face per producer BestRoute, Multicast and ASF coincide (curves_runs.csv,
+        # within 0.1% on SAT), so the sweeps run BestRoute for all three.
+        f["strategy"] = arm
+        f.setdefault("retxInitialMs", 10)
+        # 2026-11-26: the stock baselines run one-shot -- one probe per PIT entry, never
+        # re-forwarded on later arrivals, the entry dropped at its producer's period end
+        # (NFD/daemon/fw/one-shot.hpp). The re-forwarding runs are archived in archive-reforward/.
+        f.setdefault("oneShot", "true")
     f["policy"] = "la" if arm == "la" else "preface"
     f["demandWeighted"] = "true" if arm in ("proposed", "la") else "false"
     f["worldSeed"] = WORLD_SEED if world is None else world
@@ -120,7 +137,13 @@ def run_sim(flags: dict, log: Path | None = None) -> dict:
     """
     cmd = [str(binary())] + [f"--{k}={v}" for k, v in flags.items()]
     t0 = time.time()
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    # PREFACE_LIB pins the ndnSIM dylib too (a pinned binary links ns-3/build/lib by absolute
+    # path). It is passed as DYLD_LIBRARY_PATH to the child directly: macOS strips DYLD_*
+    # from the environment of /usr/bin/python3 itself, so exporting it in the shell is not
+    # enough.
+    lib = os.environ.get("PREFACE_LIB")
+    env = dict(os.environ, DYLD_LIBRARY_PATH=lib) if lib else None
+    p = subprocess.run(cmd, capture_output=True, text=True, env=env)
     row = {"rc": p.returncode, "wall_s": round(time.time() - t0, 1)}
     if log is not None:
         log.parent.mkdir(parents=True, exist_ok=True)

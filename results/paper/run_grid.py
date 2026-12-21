@@ -15,7 +15,7 @@ import json
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from harness import LAM_FIXED, OUT, SEEDS, WORLD_SEEDS, flags_for, run_sim
+from harness import LAM_FIXED, OUT, PRICELESS_ARMS, SEEDS, WORLD_SEEDS, flags_for, run_sim
 from spec import FIGURES, arms_of
 
 RUNS_CSV = OUT / "runs.csv"
@@ -23,7 +23,9 @@ MCRANK_DIR = OUT / "mcrank"
 KEYS = ["figure", "X", "arm", "seed", "lam", "rc", "wall_s", "issued", "served", "hits",
         "SAT", "HR", "J", "RToF", "energy_spent", "mean_delay_slots", "probes",
         "probe_successes", "mean_energy_per_slot", "episodes_started", "episodes_fetched",
-        "episodes_gave_up", "episodes_expired", "error"]
+        "episodes_gave_up", "episodes_expired", "error",
+        # in-time satisfaction: BestRoute serves stale requests after their period (make_paper_csvs)
+        "SATd", "served_in_time"]
 
 
 def lam_for(figure: str, x, arm: str, table: dict) -> float:
@@ -95,9 +97,9 @@ def main():
             for arm in (a.arms if a.arms else arms_of(fig)):
                 if a.arms and arm not in arms_of(fig):
                     continue
-                # LA ignores lambda entirely, so it needs no calibrated entry even on the
-                # figures whose other arms have one.
-                lam = LAM_FIXED["la"] if arm == "la" else lam_for(fig, x, arm, lam_table)
+                # LA and the NFD strategies ignore lambda entirely, so they need no calibrated
+                # entry even on the figures whose other arms have one.
+                lam = LAM_FIXED[arm] if arm in PRICELESS_ARMS else lam_for(fig, x, arm, lam_table)
                 seeds = WORLD_SEEDS if FIGURES[fig].get("seed_axis") == "world" else SEEDS
                 for s in seeds:
                     if (fig, str(x), arm, str(s)) not in done:

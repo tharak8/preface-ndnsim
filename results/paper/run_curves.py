@@ -31,7 +31,7 @@ from harness import BASE, LAM_FIXED, OUT, SEEDS, WORLD_SEED, flags_for, run_sim
 # 3.3142 is the nominal calibration)
 LAMBDAS = [0.05, 1.0, 1.75, 2.25, 2.75, 3.3142, 4.0, 5.0, 6.5, 8.0, 11.0, 16.0]
 # BestRoute's frontier: the suppression interval, in ms
-RETX_MS = [10, 20, 40, 80, 160, 320, 640]
+RETX_MS = [10]   # one-shot (2026-11-26): no re-forwarding, so the suppression interval is inert
 
 RUNS_CSV = OUT / "curves_runs.csv"
 KEYS = ["arm", "X", "seed", "rc", "wall_s", "issued", "served", "hits", "SAT", "HR", "J",
@@ -66,6 +66,7 @@ def run_one(job):
                   "trafficSeed": seed, "rngRun": seed, "strategy": arm})
         if arm == "best-route":
             f["retxInitialMs"] = x
+        f["oneShot"] = "true"
     row = dict(arm=arm, X=x, seed=seed)
     row.update(run_sim(f))
     print(f"[{arm} X={x} s{seed}] rc={row['rc']} SAT={row.get('SAT')} "

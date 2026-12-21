@@ -27,7 +27,7 @@ import csv
 import json
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-from harness import OUT, flags_for, run_sim
+from harness import CEILING_LAM, OUT, flags_for, run_sim
 
 WORLDS = list(range(1, 21))
 SEEDS = [1, 2, 3]
@@ -76,6 +76,8 @@ def lam_key(world, arm, label):
 def calibrate(job):
     world, arm, label = job
     target = CONFIG_TARGET.get(label, TARGET_ENERGY)
+    if target >= 1.0:
+        return lam_key(world, arm, label), CEILING_LAM   # see harness.CEILING_LAM
     lo, hi = 0.0, 200.0
     for _ in range(14):
         mid = (lo + hi) / 2

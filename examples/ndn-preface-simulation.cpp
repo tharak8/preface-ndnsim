@@ -32,9 +32,12 @@
  * ---------------------------------------------------------------------------------------
  * Duty-cycle phase
  * ---------------------------------------------------------------------------------------
- * The model draws an independent phase per producer, uniform over the period, so producers
- * redraw their on/off state at staggered times. Each producer here gets the same treatment
- * via DutyCycleProducer's PhaseOffset, and the *same* phase is handed to
+ * The paper's system model has one common period: every producer redraws its on/off state at
+ * the same boundaries, so --stagger defaults to false and every phase is 0. --stagger=true
+ * gives each producer an independent phase, uniform over the period (the default before
+ * 2026-11-14). The phase is drawn either way, so a given --worldSeed draws the same d_i and
+ * beta_i with or without staggering. Each producer's phase reaches DutyCycleProducer's
+ * PhaseOffset, and the *same* phase is handed to
  * PrefaceStrategy::SetOracleInfo() so the router's belief resets land exactly on the
  * producer's own toggle boundaries -- otherwise Assumption 3 ("confirmed on for the rest of
  * this period") is asserted across a toggle.
@@ -75,6 +78,7 @@
 #include "ns3/ndnSIM/NFD/daemon/fw/best-route-strategy.hpp"
 #include "ns3/ndnSIM/NFD/daemon/fw/multicast-strategy.hpp"
 #include "ns3/ndnSIM/NFD/daemon/fw/asf-strategy.hpp"
+#include "ns3/ndnSIM/NFD/daemon/fw/one-shot.hpp"
 #include "ns3/ndnSIM/model/ndn-l3-protocol.hpp"
 #include "ns3/ndnSIM/NFD/daemon/table/pit-entry.hpp"
 #include "ns3/ndnSIM/NFD/daemon/table/pit.hpp"
@@ -117,6 +121,37 @@ static void
 CfpcTick()
 {
   nfd::cs::CfpcPolicy::Tick();
+}
+
+/// LU/CALU with estimated popularity (--csRho=estimated): every content request is counted,
+/// and on CFPC's interval boundary each item's count is folded into an EWMA with CFPC's own
+/// weight, so the two rules estimate demand from the same requests at the same rate.
+static std::map<ndn::Name, double> g_luCounts;
+static std::map<ndn::Name, double> g_luEwma;
+static std::vector<ndn::Name> g_luNames;
+static double g_luIntervalSlots = 1.0;
+constexpr double LU_EST_ALPHA = 0.125;   // = CFPC_ALPHA (cs-policy-retention.cpp)
+
+static void
+LuEstNote(const ndn::Name& name)
+{
+  for (const auto& c : g_luNames) {
+    if (c.isPrefixOf(name)) {
+      g_luCounts[c] += 1.0;
+      return;
+    }
+  }
+}
+
+static void
+LuEstTick()
+{
+  for (const auto& c : g_luNames) {
+    double& e = g_luEwma[c];
+    e = (1 - LU_EST_ALPHA) * e + LU_EST_ALPHA * g_luCounts[c];
+    g_luCounts[c] = 0.0;
+    nfd::cs::PrefaceLuPolicy::SetOracleRho(c, e / g_luIntervalSlots);
+  }
 }
 
 /// A link whose losses arrive in bursts instead of independently.
@@ -204,6 +239,7 @@ main(int argc, char* argv[])
   uint32_t nConsumers = 200;   // C: consumers
   double gamma = 0.05;         // per-consumer per-slot request probability
   double zipfS = 0.8;          // Zipf skew exponent
+  double popTieTop = 0.0;      // fraction of the most popular items given one shared popularity
   uint32_t slotMs = 10;        // milliseconds per discrete slot (the arrival tick)
   uint32_t tdSlots = 40;       // T_D: content lifetime AND duty-cycle period length, in slots
   uint32_t nSlots = 20000;     // T_SLOTS: simulated horizon, in slots
@@ -244,8 +280,11 @@ main(int argc, char* argv[])
   double dualTarget = 0.0;     // probes/slot the controller drives realized energy to
   std::string policy = "preface";// "preface" (this tree's own rule) | "la" (the
                                // naive one-attempt-per-period baseline)
-  bool stagger = true;         // independent per-producer duty-cycle phase
+  bool stagger = false;        // true: independent per-producer duty-cycle phase
+  std::string csRho = "oracle";  // LU/CALU demand: "oracle" (true rho_c) | "estimated"
   bool retransmission = false; // consumer-side retx (the model has none)
+  bool oneShot = false;        // NFD baselines: one probe per PIT entry, entry ends with its
+                               // producer's period (NFD/daemon/fw/one-shot.hpp)
   bool traces = false;         // write cs-trace/rate-trace/app-delays (large; see header)
   uint32_t rngRun = 1;         // ns-3 RngRun (independent seed across sweep points)
   uint32_t worldSeed = 0;      // 0 -> rngRun. Seeds the producer-population draw *only*
@@ -273,6 +312,7 @@ main(int argc, char* argv[])
   cmd.AddValue("nConsumers", "Number of consumers C", nConsumers);
   cmd.AddValue("gamma", "Per-consumer per-slot request probability", gamma);
   cmd.AddValue("zipfS", "Zipf skew exponent s", zipfS);
+  cmd.AddValue("popTieTop", "Fraction f of the most popular items that share one popularity, their mean Zipf mass (0 = plain Zipf, 1 = uniform)", popTieTop);
   cmd.AddValue("slotMs", "Milliseconds per discrete slot (the arrival tick)", slotMs);
   cmd.AddValue("tdSlots", "Content lifetime / duty-cycle period, in slots (T_D)", tdSlots);
   cmd.AddValue("nSlots", "Simulated horizon, in slots (T_SLOTS)", nSlots);
@@ -298,6 +338,9 @@ main(int argc, char* argv[])
   cmd.AddValue("retxInitialMs", "best-route: retransmission-suppression interval in ms "
                "(0 = NFD's shipped default). This is BestRoute's energy knob -- how often an "
                "aggregated, unsatisfied Interest is forwarded again", retxInitialMs);
+  cmd.AddValue("oneShot", "best-route/multicast/asf: forward once per PIT entry, never "
+               "re-forward on later arrivals, and drop the entry at its producer's period end",
+               oneShot);
   cmd.AddValue("linkBimodal", "Draw N_LINK as two ramps meeting at the midpoint "
                "(caching_suite()'s N_LINK_BIMODAL) instead of uniformly", linkBimodal);
   cmd.AddValue("popularityLinkCorr",
@@ -328,8 +371,10 @@ main(int argc, char* argv[])
   cmd.AddValue("policy", "Forwarding rule: preface (the paper's own) | la (the naive "
                "one-attempt-per-duty-cycle-period baseline; ignores lambda and the probe "
                "budget, as published)", policy);
-  cmd.AddValue("stagger", "Give each producer an independent duty-cycle phase, as "
-              "the model does; false puts them all in lockstep", stagger);
+  cmd.AddValue("stagger", "Give each producer an independent duty-cycle phase; the default "
+              "false is the system model's common period", stagger);
+  cmd.AddValue("csRho", "Demand LU/CALU rank by: oracle (true rho_c) | estimated (EWMA of "
+              "request counts on CFPC's interval, CFPC's weight)", csRho);
   cmd.AddValue("retransmission", "Let consumers retransmit unanswered Interests "
               "(the model never does; the router owns retries)", retransmission);
   cmd.AddValue("traces", "Write cs-trace.txt / rate-trace.txt / app-delays.txt", traces);
@@ -433,6 +478,20 @@ main(int argc, char* argv[])
   for (uint32_t i = 1; i <= nProducers; i++) {
     zipfSum += std::pow(static_cast<double>(i), -zipfS);
   }
+  // p_pop[i], with the top round(popTieTop * N) ranks flattened to their mean (the consumers'
+  // ZipfMandelbrot draw applies the same TieTop)
+  std::vector<double> popOf(nProducers + 1, 0.0);
+  for (uint32_t i = 1; i <= nProducers; i++) {
+    popOf[i] = std::pow(static_cast<double>(i), -zipfS) / zipfSum;
+  }
+  {
+    uint32_t k = static_cast<uint32_t>(std::lround(popTieTop * nProducers));
+    if (k > 1) {
+      double top = 0.0;
+      for (uint32_t i = 1; i <= k; i++) top += popOf[i];
+      for (uint32_t i = 1; i <= k; i++) popOf[i] = top / k;
+    }
+  }
   double slotDemandRate = nConsumers * gamma;   // C * gamma
 
   // ---------------- Producer population draw ---------------------------------------------
@@ -464,9 +523,9 @@ main(int argc, char* argv[])
       linkSuccessRates[i] = worldRand->GetValue(linkLow, linkHigh);
     }
     // Phase offset, uniform over the period.
-    phaseSlots[i] = stagger
-      ? static_cast<uint32_t>(worldRand->GetValue(0.0, static_cast<double>(tdSlots))) % tdSlots
-      : 0;
+    // Drawn whether or not it is used, so the population does not depend on --stagger.
+    double phaseDraw = worldRand->GetValue(0.0, static_cast<double>(tdSlots));
+    phaseSlots[i] = stagger ? static_cast<uint32_t>(phaseDraw) % tdSlots : 0;
   }
 
   // Popularity-link correlation: only the assignment of the drawn link qualities to ranks
@@ -491,10 +550,15 @@ main(int argc, char* argv[])
     }
   }
 
+  if (oneShot) {
+    nfd::fw::one_shot::Enable(::ndn::time::nanoseconds(period.GetNanoSeconds()));
+  }
   for (uint32_t i = 1; i <= nProducers; i++) {
     ndn::Name contentName(rootPrefix);
     contentName.appendSequenceNumber(i);
     producerNames[i] = contentName;
+    nfd::fw::one_shot::SetPhase(contentName, ::ndn::time::nanoseconds(
+      MilliSeconds(static_cast<int64_t>(phaseSlots[i]) * slotMs).GetNanoSeconds()));
 
     if (cachePolicy == "calu") {
       // CALU (Eq. lu): rho_c R_c / (p^_i beta_i) -- the channel term here, the duty-cycle
@@ -504,13 +568,19 @@ main(int argc, char* argv[])
     }
 
     if (oracleInfo) {
-      double pPop = std::pow(static_cast<double>(i), -zipfS) / zipfSum;
+      double pPop = popOf[i];
       double rho = slotDemandRate * pPop;   // per slot -- see header
       auto phaseNs = ::ndn::time::nanoseconds(
         MilliSeconds(static_cast<int64_t>(phaseSlots[i]) * slotMs).GetNanoSeconds());
       nfd::fw::PrefaceStrategy::SetOracleInfo(contentName, dutyCycles[i], linkSuccessRates[i],
                                               rho, phaseNs);
-      nfd::cs::PrefaceLuPolicy::SetOracleRho(contentName, rho);
+      if (csRho == "oracle") {
+        nfd::cs::PrefaceLuPolicy::SetOracleRho(contentName, rho);
+      }
+    }
+    if (csRho == "estimated") {
+      g_luNames.push_back(contentName);
+      nfd::cs::PrefaceLuPolicy::SetOracleRho(contentName, 0.0);   // no requests seen yet
     }
   }
 
@@ -673,6 +743,7 @@ main(int argc, char* argv[])
   consumerHelper.SetAttribute("NumberOfContents", StringValue(std::to_string(nProducers)));
   consumerHelper.SetAttribute("q", StringValue("0"));
   consumerHelper.SetAttribute("s", StringValue(std::to_string(zipfS)));
+  consumerHelper.SetAttribute("TieTop", DoubleValue(popTieTop));
   consumerHelper.SetAttribute("SlotDuration", TimeValue(slot));
   consumerHelper.SetAttribute("SlotProbability", DoubleValue(gamma));
   // A request is worth chasing for T_D slots (the episode window), so its Interest
@@ -773,6 +844,9 @@ main(int argc, char* argv[])
     forwarder->afterCsHit.connect(
       [&, slot, residualCap](const ndn::Interest& interest, const ndn::Data& data) {
         ++csHits;
+        if (csRho == "estimated") {
+          LuEstNote(interest.getName());
+        }
         if (cachePolicy == "cfpc") {
           nfd::cs::CfpcPolicy::NoteRequest(interest.getName());
         }
@@ -794,6 +868,9 @@ main(int argc, char* argv[])
       ++csMisses;
       if (!rootPrefix.isPrefixOf(interest.getName())) {
         return;   // NFD management traffic, not content -- see the note on `issued` below
+      }
+      if (csRho == "estimated") {
+        LuEstNote(interest.getName());
       }
       if (cachePolicy == "cfpc") {
         nfd::cs::CfpcPolicy::NoteRequest(interest.getName());
@@ -900,7 +977,7 @@ main(int argc, char* argv[])
       auto index = std::make_shared<std::map<ndn::Name, uint32_t>>();
       for (uint32_t i = 1; i <= nProducers; i++) {
         (*index)[producerNames[i]] = i;
-        double pPop = std::pow(static_cast<double>(i), -zipfS) / zipfSum;
+        double pPop = popOf[i];
         *log << "H " << i << " " << dutyCycles[i] << " " << linkSuccessRates[i] << " "
              << slotDemandRate * pPop << " " << phaseSlots[i] << "\n";
       }
@@ -976,6 +1053,22 @@ main(int argc, char* argv[])
     for (Time t = tickEvery; t < Seconds(simSeconds); t += tickEvery) {
       Simulator::Schedule(t, &CfpcTick);
     }
+  }
+
+  if (csRho == "estimated") {
+    if (cachePolicy != "lu" && cachePolicy != "calu") {
+      std::cerr << "FATAL: --csRho=estimated applies to --cachePolicy=lu|calu" << std::endl;
+      return 2;
+    }
+    g_luIntervalSlots = residualCap;
+    Time tickEvery = MilliSeconds(static_cast<int64_t>(residualCap) * slotMs);
+    for (Time t = tickEvery; t < Seconds(simSeconds); t += tickEvery) {
+      Simulator::Schedule(t, &LuEstTick);
+    }
+  }
+  else if (csRho != "oracle") {
+    std::cerr << "FATAL: unknown --csRho=" << csRho << std::endl;
+    return 2;
   }
 
   Simulator::Stop(Seconds(simSeconds));
@@ -1101,6 +1194,7 @@ main(int argc, char* argv[])
             << " pit_detached_erases=" << nfd::pit::Pit::getDetachedErases()
             << " strategy=" << strategy
             << " cache_policy=" << cachePolicy
+            << " stagger=" << (stagger ? 1 : 0) << " cs_rho=" << csRho
             << " wake_schedule=" << wakeSchedule
             << std::endl;
 

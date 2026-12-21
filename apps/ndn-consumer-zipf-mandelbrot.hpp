@@ -90,10 +90,17 @@ private:
   double
   GetS() const;
 
+  void
+  SetTieTop(double f);
+
+  double
+  GetTieTop() const;
+
 private:
   uint32_t m_N;               // number of the contents
   double m_q;                 // q in (k+q)^s
   double m_s;                 // s in (k+q)^s
+  double m_tieTop;            // top fraction of ranks sharing one probability
   std::vector<double> m_Pcum; // cumulative probability
 
   Ptr<UniformRandomVariable> m_seqRng; // RNG
